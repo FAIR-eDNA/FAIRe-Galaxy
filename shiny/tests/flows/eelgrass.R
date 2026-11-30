@@ -39,7 +39,8 @@ testServer(app, {
   next_is(journey_now(), "Complete the mandatory project information")
   # values typed by hand
   cat("missing-terms form lists:", paste(pv_left(), collapse = ", "), "\n")
-  session$setInputs(mt_value_pcr_0_1 = "1", mt_value_project_id = "NS.eelgrass", mt_add = 1)
+  expect(!"pcr_0_1" %in% pv_left(), "metabarcoding: pcr_0_1 is not asked for (apply mapping writes 1)")
+  session$setInputs(mt_value_project_id = "NS.eelgrass", mt_add = 1)
   cat("after a project_id with a space, still missing:", paste(pv_left(), collapse = ", "), "\n")
   session$setInputs(mt_value_project_id = "NS_eelgrass_eDNA", mt_value_project_contact = "Nick Jeffery (Nick.Jeffery@dfo-mpo.gc.ca)",
                     mt_value_recordedBy = "missing: not provided", mt_add = 2)
@@ -57,6 +58,7 @@ testServer(app, {
                     ap_drop_unmapped = FALSE, run_apply = 1)
   res <- rv$res$apply
   cat("apply ok:", res$ok, "\n")
+  expect(project_value(workbook_facts(rv$workbook), "pcr_0_1") == "1", "metabarcoding: the workbook has pcr_0_1 = 1")
   next_is(journey_now(), "Check the workbook")
   cat(grep("^WARNING|^INFO: wrote", strsplit(res$log, "\n")[[1]], value = TRUE), sep = "\n")
   session$setInputs(ck_wb = "__current__", ck_version = "auto", run_fairefier = 1)

@@ -68,6 +68,8 @@ def terms_to_ask(terms, covered, levels, assay_type, extra=()):
     for t in terms:
         if t.name in covered or t.name in ('checkls_ver', 'assay_type'):
             continue
+        if t.name == 'pcr_0_1' and (assay_type or '').lower() == 'metabarcoding':
+            continue   # apply mapping writes 1: metabarcoding always uses PCR
         if t.kind == 'identifier' and t.level != 'project':   # each sample has its own, e.g. samp_name, lib_id
             continue
         if not any(t.requirement == LEVELS[lv] for lv in levels) and t.name not in extra:

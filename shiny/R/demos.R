@@ -189,7 +189,7 @@ DEMOS <- list(
       tags$li(HTML("<em>2. Find the other method details</em>: the reliable values come ticked. Before you add them, correct",
                    "sequencing_location: the notes say the 2019 samples were sequenced at the Pacific Biological",
                    "Station in Nanaimo and the 2023 samples at The Centre for Applied Genomics in Toronto. Then, in",
-                   "step 3, add by hand: pcr_0_1 <em>1</em>; project_contact <em>Nick Jeffery (Nick.Jeffery@dfo-mpo.gc.ca)</em> and",
+                   "step 3, add by hand: project_contact <em>Nick Jeffery (Nick.Jeffery@dfo-mpo.gc.ca)</em> and",
                    "license, from the notes; and recordedBy <em>missing: not provided</em>, as no file says who",
                    "collected the water.")),
       tags$li(HTML("In <em>e.</em>, the species table is filled in as otuFinal. Build the workbook: it says",

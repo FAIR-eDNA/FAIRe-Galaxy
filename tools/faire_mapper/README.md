@@ -26,7 +26,7 @@ model is used, as agreed; the tools are built so one can be added later (see bel
 
 ## Status
 
-- Version 0.13.3. `planemo lint`: passes with no warnings. `pyflakes`: clean.
+- Version 0.13.4. `planemo lint`: passes with no warnings. `pyflakes`: clean.
 - Goes to Galaxy Australia as an early version with the wrapped FAIRe tools (decided 6 November
   2026). Each tool's help starts with a note saying so, which asks users to check the results and
   send problems to the Galaxy Australia help desk (to confirm with Galaxy Australia, question 8).
@@ -42,6 +42,11 @@ model is used, as agreed; the tools are built so one can be added later (see bel
 <details>
 <summary><b>Version history</b> (newest first, with the reviews and trials behind each change)</summary>
 
+- New in 0.13.4 (30 November 2026), from Oliver's use of the Shiny app: for metabarcoding, *apply
+  mapping* writes pcr_0_1 = 1 when no value is given, as metabarcoding always uses PCR, and warns if it
+  is given as 0. *Propose mapping* no longer lists pcr_0_1 among the mandatory terms with no value, and
+  *find method details* no longer proposes it. A targeted study still gives it, as some targeted
+  methods, such as LAMP, use primers without PCR.
 - New in 0.13.3 (28 November 2026): the chart of the reviewer's decisions, in the workbook's README
   sheet, has its legend below the bars rather than over them, the value axis at the bottom and no title
   of its own (the heading above names it), and colours that read for red-green colour blindness:

@@ -74,6 +74,8 @@ $S --work "$W" set targetTaxonomicAssay Actinopterygii --assay 16S_Fish > /dev/n
 $S --work "$W" set targetTaxonomicAssay Metazoa --assay COI_Leray > /dev/null
 $S --work "$W" set neg_cont_0_1 1 > /dev/null
 $S --work "$W" set pos_cont_0_1 0 > /dev/null
+mand=$($S --work "$W" gaps)   # metabarcoding always uses PCR: apply mapping writes pcr_0_1, so it is not asked
+! grep -q "pcr_0_1" <<< "$mand" || { echo "FAIL day-night: gaps asks for pcr_0_1 in a metabarcoding study"; fail=1; }
 gaps=$($S --work "$W" gaps --recommended)   # the optional terms offered as one checklist
 grep -q "samp_vol_we_dna_ext:" <<< "$gaps" || { echo "FAIL day-night: gaps --recommended misses samp_vol_we_dna_ext"; fail=1; }
 ! grep -q "probeReporter" <<< "$gaps" || { echo "FAIL day-night: gaps --recommended lists qPCR probe terms"; fail=1; }

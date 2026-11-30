@@ -34,7 +34,7 @@ from pathlib import Path
 
 import pandas as pd
 
-__version__ = '0.13.3'
+__version__ = '0.13.4'
 
 # Excel saves a drop-down that lists cells of another sheet (the review sheet's replacement terms) in a
 # newer form that openpyxl does not read. Only the cell values are read here, so the warning says
@@ -1786,8 +1786,10 @@ def propose(df, terms, k=5, overrides=None, answered_by=None, descriptions=None,
 
 def missing_mandatory(terms, proposals, assay_type=None):
     """Mandatory terms no column provides, leaving out those the run settings supply
-    (the checklist version, the assay type) and those conditional on the other assay type."""
-    settings = {'checkls_ver'} | ({'assay_type'} if assay_type else set())
+    (the checklist version, the assay type, and pcr_0_1 for metabarcoding, which always uses PCR)
+    and those conditional on the other assay type."""
+    settings = {'checkls_ver'} | ({'assay_type'} if assay_type else set()) | \
+        ({'pcr_0_1'} if (assay_type or '').lower() == 'metabarcoding' else set())
     mapped = {p.term for p in proposals if p.term} | {t for p in proposals if p.term for t in p.also_terms()}
     hinted = set()
     for p in proposals:
