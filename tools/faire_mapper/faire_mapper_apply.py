@@ -1342,6 +1342,16 @@ def build_workbook(args, df, rows, terms, by_name, log, others=()):
         log.add('Warnings', 'several assays: values from the table and the methods are in project_level; give '
                             'any that differ between assays an assay column in the project values file, or move '
                             'them to the assay columns')
+    # Metabarcoding amplifies DNA by PCR, so pcr_0_1 is 1 unless given. A targeted study can use a method
+    # without PCR, such as LAMP, so it is left to the person.
+    if args.assay_type == 'metabarcoding' and 'pcr_0_1' in project_terms:
+        given_pcr = project.get('pcr_0_1')
+        if _blank(given_pcr) and all(_blank(v.get('pcr_0_1')) for v in by_assay.values()):
+            project['pcr_0_1'] = 1
+            written.add('pcr_0_1')
+            log.add('Project values', 'pcr_0_1 = 1, as metabarcoding amplifies DNA by PCR')
+        elif str(given_pcr).strip() in ('0', '0.0'):
+            log.add('Warnings', 'pcr_0_1 is 0 (no PCR), but metabarcoding amplifies DNA by PCR: check it')
 
     def when(term):
         cond = by_name[term].condition if term in by_name else ''

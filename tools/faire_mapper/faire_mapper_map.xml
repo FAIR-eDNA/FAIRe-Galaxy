@@ -123,6 +123,8 @@ python '$__tool_directory__/faire_mapper.py' map
                 <assert_contents>
                     <has_line_matching expression="^geo_loc_name\tsampleMetadata\t.*"/>
                     <not_has_text text="decimalLatitude"/>
+                    <!-- metabarcoding always uses PCR: apply mapping writes pcr_0_1 = 1 -->
+                    <has_line_matching expression="^pcr_0_1\t.*" negate="true"/>
                 </assert_contents>
             </output>
             <output name="summary">

@@ -38,8 +38,22 @@ find_rscript <- function() {
   if (file.exists(p)) p else unname(Sys.which("Rscript"))
 }
 
+# The Python packages each tool needs, checked on the start page
+SETUP_MODULES <- c(core = "pandas, openpyxl, pypdf", "FAIRe-fier" = "pydantic, jinja2", "FAIRe2NCBI" = "yaml",
+                   edna2obis = "pyworms, pygbif, multiprocess, requests, rich, pyfiglet")
+
+# One Python run prints its version and whether each group of packages imports: starting Python once for
+# each group took several seconds on a laptop, during which the app could not respond.
+setup_script <- function() {
+  groups <- vapply(names(SETUP_MODULES), function(nm) sprintf(paste(
+    "try:", "    import %s", "    print('%s\\tok', flush=True)",
+    "except BaseException:", "    print('%s\\tmissing', flush=True)", sep = "\n"), SETUP_MODULES[[nm]], nm, nm), "")
+  paste(c("import sys", "print('version\\t' + sys.version.split()[0], flush=True)", groups), collapse = "\n")
+}
+
 # Check that Python and each tool's packages are there; returns a data frame for the start page.
-check_setup <- function() {
+# python_output is what setup_script() printed, when it was run in the background; NULL runs it here.
+check_setup <- function(python_output = NULL) {
   py <- find_python()
   rows <- list()
   add <- function(item, ok, detail) rows[[length(rows) + 1]] <<- data.frame(item = item, ok = ok, detail = detail)
@@ -48,24 +62,54 @@ check_setup <- function() {
   if (!nzchar(py)) {
     add("Python", FALSE, "not found: run setup.R, or set FAIRE_PYTHON to a Python 3.10 or later")
   } else {
-    v <- tryCatch(processx::run(py, c("-c", "import sys; print(sys.version.split()[0])"),
-                                error_on_status = FALSE)$stdout, error = function(e) "")
-    add("Python", nzchar(trimws(v)), paste(py, trimws(v)))
-    mods <- c(core = "pandas, openpyxl, pypdf", "FAIRe-fier" = "pydantic, jinja2", "FAIRe2NCBI" = "yaml",
-              edna2obis = "pyworms, pygbif, multiprocess, requests, rich, pyfiglet")
-    for (nm in names(mods)) {
-      code <- sprintf("import %s", mods[[nm]])
-      r <- tryCatch(processx::run(py, c("-c", code), error_on_status = FALSE), error = function(e) list(status = 1))
+    out <- if (is.null(python_output)) {
+      tryCatch(processx::run(py, c("-c", setup_script()), error_on_status = FALSE)$stdout, error = function(e) "")
+    } else python_output
+    kv <- strsplit(grep("\t", strsplit(out, "\r?\n")[[1]], value = TRUE), "\t", fixed = TRUE)
+    got <- setNames(vapply(kv, function(x) x[2], ""), vapply(kv, function(x) x[1], ""))
+    v <- if ("version" %in% names(got)) trimws(got[["version"]]) else ""
+    add("Python", nzchar(v), paste(py, v))
+    for (nm in names(SETUP_MODULES)) {
+      ok <- identical(unname(got[nm]), "ok")
       label <- if (nm == "core") "Python packages for all tools" else paste("Python packages for", nm)
-      add(label, r$status == 0, if (r$status == 0) mods[[nm]] else paste("missing one of:", mods[[nm]]))
+      add(label, ok, if (ok) SETUP_MODULES[[nm]] else paste("missing one of:", SETUP_MODULES[[nm]]))
     }
   }
+  # Installed is enough here: loading them (dplyr especially) is slow, and FAIRe-ator and FAIRe2MDT run
+  # in their own R process
   rpk <- c("readxl", "openxlsx", "dplyr", "tibble", "RColorBrewer", "here")
-  have <- vapply(rpk, requireNamespace, logical(1), quietly = TRUE)
+  have <- vapply(rpk, function(p) nzchar(system.file(package = p)), logical(1))
   add("R packages for FAIRe-ator and FAIRe2MDT", all(have),
       if (all(have)) paste(rpk, collapse = ", ") else paste("missing:", paste(rpk[!have], collapse = ", ")))
   do.call(rbind, rows)
 }
+
+# The setup check runs in the background from when the app starts, so the start page and its buttons
+# (Load a demonstration) respond at once. result() is NULL until it is done, then the same table for
+# every session.
+setup_check <- local({
+  proc <- NULL; started <- NULL; result <- NULL
+  list(
+    start = function() {
+      result <<- NULL; proc <<- NULL; started <<- Sys.time()
+      py <- find_python()
+      if (nzchar(py)) {
+        proc <<- tryCatch(processx::process$new(py, c("-c", setup_script()), stdout = "|", stderr = NULL),
+                          error = function(e) NULL)
+      }
+      invisible(NULL)
+    },
+    result = function() {
+      if (!is.null(result)) return(result)
+      if (!is.null(proc) && proc$is_alive()) {
+        if (difftime(Sys.time(), started, units = "secs") < 120) return(NULL)
+        proc$kill()   # stuck: report what it printed
+      }
+      out <- if (is.null(proc)) NULL else tryCatch(proc$read_all_output(), error = function(e) "")
+      result <<- check_setup(out)
+      result
+    })
+})
 
 new_run_dir <- function(session_dir, tool) {
   runs <- file.path(session_dir, "runs")

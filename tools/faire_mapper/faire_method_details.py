@@ -39,7 +39,7 @@ from pathlib import Path
 
 import faire_mapper_text as ft
 
-__version__ = '0.13.3'
+__version__ = '0.13.4'
 
 HERE = Path(__file__).resolve().parent
 VOCABULARY = HERE / 'method_details' / 'vocabulary.tsv'
@@ -1332,6 +1332,8 @@ def load_terms(checklist, assay_type=None):
         sec = r['section']
         if assay_type == 'metabarcoding' and sec == 'Targeted assay detection':
             continue
+        if assay_type == 'metabarcoding' and r['term_name'] == 'pcr_0_1':
+            continue   # apply mapping writes 1: metabarcoding always uses PCR
         if assay_type == 'targeted' and sec in ('Library preparation sequencing', 'Bioinformatics'):
             continue
         sheet = 'projectMetadata' if r['data_type'].strip() == 'projectMetadata' else 'sampleMetadata'

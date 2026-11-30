@@ -239,6 +239,7 @@ python '$__tool_directory__/faire_mapper_apply.py'
                     <has_text text="detected_notDetected for CmaeND2: 'not applicable' for 2 samples"/>
                     <has_text text="CmaeCOI: 1 reactions have a Cq above pcr_cycles (40)"/>
                     <has_text text="assay_name in project_level: CmaeCOI | CmaeND2"/>
+                    <not_has_text text="as metabarcoding amplifies DNA by PCR"/>
                 </assert_contents>
             </output>
         </test>
@@ -291,6 +292,7 @@ python '$__tool_directory__/faire_mapper_apply.py'
                     <has_text text="'Control' to neg_cont_0_1: skos:closeMatch (for review)"/>
                     <has_text text="kept as user-defined fields in sampleMetadata: Control, Notes"/>
                     <has_text text="samp_category (sampleMetadata)"/>
+                    <has_text text="pcr_0_1 = 1, as metabarcoding amplifies DNA by PCR"/>
                 </assert_contents>
             </output>
         </test>
@@ -1639,6 +1641,9 @@ job's messages (stderr), so you see them without opening the log.
   defines a number is kept, and the log warns that FAIRe-fier will report it. The README sheet names
   the exact checklist (*FAIRe_checklist_v1.0.2.xlsx*). FAIRe-ator writes the file name here, which
   FAIRe-fier reports as an error.
+- For metabarcoding, ``pcr_0_1`` is written as 1 when you do not give it, as metabarcoding always uses
+  PCR. For a targeted study, give it in the values for the whole project: some targeted methods, such
+  as LAMP, use primers without PCR.
 - Values from the table and the methods text are written to *project_level*. For values that differ
   between assays, add an ``assay`` column to the values for the whole project, or move the values to
   the assay columns yourself.
