@@ -117,6 +117,23 @@ def colour_free(pg, what):
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
 
+    print('== 0. Start page')
+    pg = open_app(b)
+    # The setup check runs in the background, so a demonstration loads without waiting for it
+    pg.check('input[name=demo_choice][value=eelgrass]')
+    pg.click('#load_demo')
+    try:
+        pg.wait_for_selector('.shiny-notification:has-text("demonstration files")', timeout=10000)
+        check(True, 'start page: a demonstration loads at once')
+    except Exception:
+        check(False, 'start page: a demonstration loads at once')
+    try:
+        pg.wait_for_function("() => document.querySelectorAll('table.setup tr').length === 7", timeout=60000)
+        check(True, 'start page: the setup table shows its 7 checks')
+    except Exception:
+        check(False, 'start page: the setup table shows its 7 checks')
+    pg.close()
+
     print('== 1. Blank template (FAIRe-ator)')
     pg = open_app(b)
     expect_card(pg, 'Add your files to start', 'empty')

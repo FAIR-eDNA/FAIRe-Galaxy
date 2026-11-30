@@ -112,6 +112,7 @@ local({
   }
 
   fresh <- FALSE
+  latest <- NULL
   if (own_copy) {
     say("Using your own copy of FAIRe-Galaxy in ", home, ". To update it, download it again or use git pull.")
   } else {
@@ -155,5 +156,7 @@ local({
   say("\nThe FAIRe tools app is in ", home)
   say("Starting it. It opens in your web browser; to stop it, press Esc in the R console ",
       "(or Stop in RStudio).")
+  # The app's notice of a newer version uses this check, rather than asking GitHub again as it opens
+  if (!is.null(latest)) options(faire.latest_commit = latest)
   run_script("run_app.R")
 })

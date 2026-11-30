@@ -13,7 +13,7 @@ sheet, to the one the same steps give from the command line (`dev/faire_mapper_s
 the same files and the same values for the whole project.
 
 This version is a demonstration that runs on one computer. It is written so that it can later be
-hosted on a server (see *Hosting later*, below). The current version is 0.10.2 (28 November 2026).
+hosted on a server (see *Hosting later*, below). The current version is 0.10.3 (30 November 2026).
 
 <details>
 <summary><b>Version history</b> (oldest first)</summary>
@@ -170,6 +170,19 @@ page. QIIME 2 is no longer said to need a target_subfragment for each assay on t
 it converts each on its own and names its files by assay, as `tests/conversions.R` now checks on
 FAIRe2QIIME's own test workbook. The Galaxy converters' help says what each needs from the workbook,
 and the assistant's `convert check` reports the same for its conversions.
+
+Version 0.10.3 (30 November 2026), from Oliver's use of the app: the Start page responds as soon as it
+appears. Its setup table started Python five times, one after another, to check Python and each tool's
+packages, and the app could not respond until it had finished, so a demonstration loaded straight away
+could take several seconds on a laptop. The check now starts Python once, in the background from when
+the app starts, and the table shows the result when it is ready. The app also turns off R's byte
+compiler while it runs (R's setting comes back when the app stops): it recompiled every output and
+observer for each new page. And start.R passes on the commit it has just found on GitHub, so the notice
+of a newer version doesn't ask GitHub again. On the test computer, a demonstration loaded as soon as
+the page appeared took 2 to 4.5 s, and now takes about 1 s; once the page has settled it takes 0.3 s.
+For metabarcoding, *d* no longer asks for pcr_0_1: FAIRe mapper 0.13.4 writes 1, as metabarcoding
+always uses PCR. A targeted study is still asked, as some targeted methods, such as LAMP, use primers
+without PCR.
 
 </details>
 

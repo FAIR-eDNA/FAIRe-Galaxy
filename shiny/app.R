@@ -15,8 +15,17 @@ for (f in c("runner.R", "tools.R", "helpers.R", "demos.R", "journey.R", "convert
   source(file.path(getOption("faire.app_dir"), "R", f), local = FALSE)
 
 options(shiny.maxRequestSize = 500 * 1024^2, DT.fillContainer = FALSE)
+# Checked in the background while the page loads; the start page shows the result when it is ready
+setup_check$start()
+# R compiles each function the first time it runs, and Shiny makes a new function of every output and
+# observer in each session, so compiling them held up the first page by a second or two. The work is done
+# by the tools, outside R, so the app runs as fast without it. R's own setting comes back when the app stops.
+local({
+  jit <- compiler::enableJIT(0)
+  shiny::onStop(function() compiler::enableJIT(jit))
+})
 
-APP_VERSION <- "0.10.2"
+APP_VERSION <- "0.10.3"
 
 # Colours from the logo: petrol, teal, navy, red, orange and yellow (darkened where white text sits
 # on them, to keep it readable).
@@ -195,7 +204,11 @@ server <- function(input, output, session) {
 
   # ------------------------------------------------------------ start page
   output$setup_table <- renderUI({
-    s <- check_setup()
+    s <- setup_check$result()
+    if (is.null(s)) {
+      invalidateLater(300)
+      return(div(class = "text-muted small", icon("spinner", class = "fa-spin"), " Checking Python and the tools' packages ..."))
+    }
     tags$table(class = "table table-sm setup", tags$tbody(lapply(seq_len(nrow(s)), function(i) tags$tr(
       tags$td(if (s$ok[i]) icon("circle-check", class = "text-success", role = "img", `aria-label` = "ready")
               else icon("circle-xmark", class = "text-danger", role = "img", `aria-label` = "missing")),

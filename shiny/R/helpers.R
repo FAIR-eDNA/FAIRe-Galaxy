@@ -333,7 +333,11 @@ newer_app_available <- local({
     home <- dirname(normalizePath(getOption("faire.app_dir", "."), winslash = "/", mustWork = FALSE))
     marker <- file.path(home, ".faire_app_version")
     installed <- if (file.exists(marker)) readLines(marker, warn = FALSE)[1] else NA_character_
-    latest <- if (is.na(installed) || installed == "unknown") NA_character_ else latest_app_commit()
+    # start.R passes the commit it has just found on GitHub (NA when it could not reach it), so the
+    # app need not ask again while its first page loads
+    known <- getOption("faire.latest_commit")
+    latest <- if (is.na(installed) || installed == "unknown") NA_character_
+              else if (!is.null(known)) known else latest_app_commit()
     found <<- !is.na(installed) && !is.na(latest) && !identical(installed, latest)
     found
   }
