@@ -32,7 +32,7 @@ from pathlib import Path
 import pandas as pd
 from openpyxl import Workbook
 from openpyxl.comments import Comment
-from openpyxl.styles import Font, PatternFill
+from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 
@@ -1611,6 +1611,7 @@ def write_changes_sheet(wb, changes, table_name, bold):
     ws.append(['Sample (samp_name)', 'Your column', 'FAIRe term', 'As written in your table', 'In the workbook'])
     for row in changes:
         ws.append(list(row))
+        ws.cell(ws.max_row, 5).alignment = Alignment(horizontal='left')   # numbers beside the text they came from
     for c in ws[2]:
         c.font = bold
     ws['A1'].font = bold
