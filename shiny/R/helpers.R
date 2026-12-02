@@ -94,7 +94,14 @@ csv_copy <- function(path) {
 read_review_sheet <- function(path) {
   sheets <- readxl::excel_sheets(path)
   if (!"Review" %in% sheets) stop("this file has no Review sheet, so it is not a review sheet from propose mapping")
-  r <- as.data.frame(readxl::read_excel(path, sheet = "Review", col_types = "text"), check.names = FALSE)
+  # The headings are in row 1 in sheets from FAIRe mapper 0.13 and before, and below a title and the
+  # count of decisions still needed in later ones
+  top <- suppressMessages(readxl::read_excel(path, sheet = "Review", col_names = FALSE, col_types = "text",
+                                             n_max = 10, .name_repair = "minimal"))
+  hr <- which(apply(top, 1, function(x) any(trimws(x) %in% REVIEW_COLS[["input"]])))[1]
+  if (is.na(hr)) hr <- 1
+  r <- as.data.frame(readxl::read_excel(path, sheet = "Review", col_types = "text", skip = hr - 1),
+                     check.names = FALSE)
   need <- REVIEW_COLS[c("input", "decision", "replacement")]
   if (!all(need %in% names(r)))
     stop("the review sheet needs the columns ", paste(need, collapse = ", "))

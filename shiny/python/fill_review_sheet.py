@@ -19,12 +19,16 @@ def main(sheet, decisions, out):
         given = {r['input'].strip(): r for r in csv.DictReader(f, delimiter='\t', quoting=csv.QUOTE_NONE)}
     wb = load_workbook(sheet)
     ws = wb['Review']
-    head = [str(c.value or '').strip() for c in ws[1]]
+    # The headings are in row 1 in sheets from FAIRe mapper 0.13 and before, and below a title and the
+    # count of decisions still needed in later ones
+    hr = next((i for i, row in enumerate(ws.iter_rows(min_row=1, max_row=10, values_only=True), 1)
+               if any(str(c or '').strip() == 'Input term' for c in row)), 1)
+    head = [str(c.value or '').strip() for c in ws[hr]]
     col_input, col_decision, col_replacement = (
         head.index(h) + 1 for h in ('Input term', "Reviewer's decision", 'Replacement FAIRe term'))
     col_call = head.index("Mapper's call") + 1 if "Mapper's call" in head else None
     n = 0
-    for r in range(2, ws.max_row + 1):
+    for r in range(hr + 1, ws.max_row + 1):
         d = given.get(str(ws.cell(r, col_input).value or '').strip())
         if d is None:
             continue

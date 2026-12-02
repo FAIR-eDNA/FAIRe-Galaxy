@@ -404,14 +404,23 @@ def open_review(w):
         raise Stop('No review sheet yet. Run map first.')
     wb = load_workbook(reviewed)
     ws = wb['Review']
-    head = [str(c.value or '').strip() for c in ws[1]]
+    head = [str(c.value or '').strip() for c in ws[review_header_row(ws)]]
     return wb, ws, {h: i for i, h in enumerate(head)}
+
+
+def review_header_row(ws):
+    """The row of the Review sheet's headings: row 1 in sheets from FAIRe mapper 0.13 and before, below a
+    title and the count of decisions still needed in later ones."""
+    for i, row in enumerate(ws.iter_rows(min_row=1, max_row=10, values_only=True), 1):
+        if any(str(c or '').strip() == 'Input term' for c in row):
+            return i
+    return 1
 
 
 def review_rows(w):
     wb, ws, at = open_review(w)
     rows = []
-    for r in ws.iter_rows(min_row=2, values_only=True):
+    for r in ws.iter_rows(min_row=review_header_row(ws) + 1, values_only=True):
         if not r[at['Input term']]:
             continue
         rows.append({h: ('' if r[i] is None else r[i]) for h, i in at.items() if i < len(r)})
@@ -581,13 +590,13 @@ def cmd_decide(args):
     if decision == 'Change' and not term:
         raise Stop('Change needs the replacement term, for example: decide "Volume (L)" change samp_vol_we_dna_ext')
     choices = choices_for(w)
-    row = None
-    for r in range(2, ws.max_row + 1):
+    row, first = None, review_header_row(ws) + 1
+    for r in range(first, ws.max_row + 1):
         if str(ws.cell(r, at['Input term'] + 1).value or '').strip() == args.column.strip():
             row = r
             break
     if row is None:
-        names = [str(ws.cell(r, at['Input term'] + 1).value or '') for r in range(2, ws.max_row + 1)]
+        names = [str(ws.cell(r, at['Input term'] + 1).value or '') for r in range(first, ws.max_row + 1)]
         near = difflib.get_close_matches(args.column, names, n=3)
         raise Stop(f"No column '{args.column}' in the review sheet." + (f" Did you mean: {', '.join(near)}?" if near else ''))
     replacement = None
@@ -650,7 +659,8 @@ def cmd_load_review(args):
     if args.kind == 'columns':
         from openpyxl import load_workbook
         ws = load_workbook(src, read_only=True)['Review']
-        names = {str(r[0]).strip() for r in ws.iter_rows(min_row=2, values_only=True) if r and r[0]}
+        names = {str(r[0]).strip() for r in ws.iter_rows(min_row=review_header_row(ws) + 1, values_only=True)
+                 if r and r[0]}
         cols = set(table_examples(load_state(w)))
         extra, missing = sorted(names - cols), sorted(cols - names)
         if cols and (extra or missing):
