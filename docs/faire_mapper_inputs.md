@@ -161,10 +161,13 @@ table of primers built into the tools.
 ## Reviewing the matches
 
 The *propose mapping* tool writes a **review sheet**, an Excel workbook with one row for each
-column of the table you gave it: the input term (the column heading), the proposed FAIRe term, its
-score, the mapper's call (accept, review or no match), the mapper's reasoning, your decision and a
-replacement term. The mapper's call is coloured: yellow for review, grey for no match and green for
-accept. For each row, choose a decision from the drop-down:
+column of the table you gave it: the input term (the column heading), a few of its values, the
+proposed FAIRe term, its score, the mapper's call (accept, review or no match), your decision, a
+replacement term, anything else to check for that column, and the mapper's reasoning. The mapper's
+call is coloured: yellow for review, grey for no match and green for accept. The rows that need a
+decision come first, highlighted until you choose one, and a count at the top says how many are
+left. The rows the mapper accepted follow, in grey. For each row, choose a decision from the
+drop-down:
 
 - **Accept**: the proposed term is right. Rows the mapper accepted are marked Accept already. When
   no FAIRe term fits, the mapper may propose a MIxS or Darwin Core term instead, as the FAIRe
@@ -175,10 +178,10 @@ accept. For each row, choose a decision from the drop-down:
   column's five best candidates first (with a MIxS or Darwin Core term first, when the mapper found
   one for a column it matched to a FAIRe term), then a blank line, then every FAIRe term.
 
-A row with no decision is applied as the mapper called it. You can sort or filter the rows, for
-example to bring the rows to review to the top, but don't delete any. Hover over a proposed term to
-see what it means. The workbook also lists the additional checks to make. Save it as Excel and upload it as the input
-for the *apply mapping* tool.
+A row with no decision is applied as the mapper called it. You can sort or filter the rows, but
+don't delete any, and don't delete or rename the sheets. Hover over a proposed term to see what it
+means. The workbook also lists the additional checks to make, and notes them on the rows they
+concern. Save it as Excel and upload it as the input for the *apply mapping* tool.
 
 The review sheet is built from the **crosswalk**, the table of matches in SSSOM, a standard format,
 which the tool writes too. Each of its matches is rated for how certain it is:
