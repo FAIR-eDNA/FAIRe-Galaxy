@@ -412,7 +412,8 @@ python '$__tool_directory__/faire_mapper.py' map
                         <has_text text="&lt;conditionalFormatting sqref=&quot;A5:A12 F5:F12&quot;&gt;"/>
                         <has_text text="Example values"/>
                         <has_text text="Also check"/>
-                        <has_text text="often confused terms: Often confused with samp_vol_we_dna_ext"/>
+                        <has_text text="&gt;Often confused with samp_vol_we_dna_ext"/>
+                        <not_has_text text="often confused terms: Often"/>
                         <has_text text="Replacement FAIRe term"/>
                         <has_text text="Mapper&apos;s call"/>
                         <has_text text="choose Change and pick &apos;phosphate (MIxS term)&apos;, first in the replacement list"/>
@@ -428,7 +429,8 @@ python '$__tool_directory__/faire_mapper.py' map
                         <has_text text="F0CC3C"/>
                         <has_text text="5B6770"/>
                         <has_text text="1D7F74"/>
-                        <has_text text="F8CBAD"/>
+                        <!-- Excel draws a conditional fill from bgColor, LibreOffice from fgColor -->
+                        <has_text text="&lt;bgColor rgb=&quot;00F8CBAD&quot;/&gt;"/>
                         <not_has_text text="FBEFD9"/>
                     </has_archive_member>
                     <!-- named as the user sees it in Galaxy, not by its file name (dataset_N.dat) -->

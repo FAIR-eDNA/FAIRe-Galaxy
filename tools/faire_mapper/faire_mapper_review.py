@@ -52,8 +52,10 @@ LAYOUT = [INPUT, EXAMPLES, PROPOSED, SCORE, CALL_HEAD, DECISION, REPLACEMENT, AL
 WIDTHS = {INPUT: 24, EXAMPLES: 30, PROPOSED: 30, SCORE: 7, CALL_HEAD: 12, DECISION: 14, REPLACEMENT: 30,
           ALSO: 40, REASON: 70, KEPT: 26}
 TOP = 3   # rows above the headings: the title, what to do, and the decisions still needed
-NEEDS = PatternFill('solid', fgColor='F8CBAD')   # a decision still to make (pale orange, unlike review's yellow)
-DONE = PatternFill('solid', fgColor='D5EDE9')    # no decisions left (pale green)
+# Fills for conditional formatting give both colours: Excel draws a conditional fill from its background
+# colour, LibreOffice from its foreground colour, so a fill with one shows in LibreOffice only.
+NEEDS = PatternFill('solid', start_color='F8CBAD', end_color='F8CBAD')   # a decision still to make (pale orange)
+DONE = PatternFill('solid', start_color='D5EDE9', end_color='D5EDE9')    # no decisions left (pale green)
 MUTED = Font(name='Calibri', size=11, color='595959')   # lighter text: rows that need no work (accepted, carried over)
 EARLIER = 'Earlier review'
 CARRIED = 'carried over: '
@@ -318,7 +320,10 @@ def also_check(review_rows, columns):
         what, cols, todo = str(r[0]), str(r[1]), r[3] if len(r) > 3 else ''
         named = [cols] if cols in columns else [c.strip() for c in cols.split(',') if c.strip() in columns]
         first, cut = _first_sentence(todo)
-        note = f'{what}: {first}' + (' (more in Additional checks to make)' if cut else '')
+        # no label when the check opens with it ('often confused terms: Often confused with ...')
+        label = ' '.join(what.lower().split()[:2])
+        note = (first if first.lower().startswith(label) else f'{what}: {first}') + (
+            ' (more in Additional checks to make)' if cut else '')
         for c in named:
             out.setdefault(c, []).append(note)
     return {c: '\n'.join(v) for c, v in out.items()}

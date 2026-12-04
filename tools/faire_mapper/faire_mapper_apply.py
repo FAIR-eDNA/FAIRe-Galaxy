@@ -282,7 +282,7 @@ def write_readme(ws, readme, log, warnings, project_id, stamp, facts):
         ws.merge_cells(start_row=r, start_column=1, end_row=r, end_column=6)
         c = ws.cell(r, 1)
         c.fill, c.alignment = fills[fill] if fill else PatternFill(), wrap
-        ws.row_dimensions[r].height = 15.5 * (1 + len(text) // 85)
+        ws.row_dimensions[r].height = 15.5 * (1 + (len(text) - 1) // 100)   # columns A to F hold about 100 characters
         # a link to each sheet it concerns, on a line of its own (LibreOffice does not wrap a linked cell)
         for where in ([sheet] if isinstance(sheet, str) else sheet or []):
             ws.append(['\u2192 Go to ' + where])
@@ -346,8 +346,9 @@ def write_readme(ws, readme, log, warnings, project_id, stamp, facts):
     if not review and not empty:
         boxed('FAIRe mapper flagged nothing. The values still rest on the review: check them, and run FAIRe-fier.',
               'good')
-    boxed('Run FAIRe-fier on the workbook: it checks the format and the required fields, not whether the values '
-          'are right.', 'warn' if review or empty else 'good')
+    if not first.startswith('Check the workbook with FAIRe-fier'):   # the next step says it already
+        boxed('Run FAIRe-fier on the workbook: it checks the format and the required fields, not whether the values '
+              'are right.', 'warn' if review or empty else 'good')
 
     # how complete the workbook is: the Mandatory and Highly recommended terms of this study, filled or not
     rows = [[f'{sheet}: {label}', c['filled'], c['partly'], c['empty']]
@@ -1619,7 +1620,7 @@ def build_workbook(args, df, rows, terms, by_name, log, others=()):
             # itself (an assay's), has a value
             k, last = ws.max_row, get_column_letter(len(row))
             ws.conditional_formatting.add(f'D{k}:{last}{k}', FormulaRule(
-                formula=[f'AND(LEN(TRIM($D{k}))=0,LEN(TRIM(D{k}))=0)'], fill=PatternFill('solid', fgColor=EMPTY_FILL)))
+                formula=[f'AND(LEN(TRIM($D{k}))=0,LEN(TRIM(D{k}))=0)'], fill=empty_fill()))
     for c in ws[1]:
         c.font = bold
     ws.freeze_panes = 'D2'
@@ -2363,11 +2364,17 @@ def _cell(v):
     return v
 
 
+def empty_fill():
+    """The pale red of an empty Mandatory cell, for conditional formatting: Excel draws a conditional fill from
+    its background colour and LibreOffice from its foreground colour, so the fill gives both."""
+    return PatternFill('solid', start_color=EMPTY_FILL, end_color=EMPTY_FILL)
+
+
 def highlight_empty(ws, terms, empty, first_row):
     """Highlight the cells of Mandatory terms left empty (pale red), as {term: [row indices]}, with conditional
     formatting, so each highlight clears when the cell is filled in. Only the rows a term applies to: the
     negative controls for neg_cont_type, for example."""
-    fill = PatternFill('solid', fgColor=EMPTY_FILL)
+    fill = empty_fill()
     for j, t in enumerate(terms, 1):
         rows = empty.get(t)
         if not rows:

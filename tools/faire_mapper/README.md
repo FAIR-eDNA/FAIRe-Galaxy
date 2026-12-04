@@ -26,7 +26,7 @@ model is used, as agreed; the tools are built so one can be added later (see bel
 
 ## Status
 
-- Version 0.15.0. `planemo lint`: passes with no warnings. `pyflakes`: clean.
+- Version 0.15.1. `planemo lint`: passes with no warnings. `pyflakes`: clean.
 - Goes to Galaxy Australia as an early version with the wrapped FAIRe tools (decided 6 November
   2026). Each tool's help starts with a note saying so, which asks users to check the results and
   send problems to the Galaxy Australia help desk (to confirm with Galaxy Australia, question 8).
@@ -42,6 +42,14 @@ model is used, as agreed; the tools are built so one can be added later (see bel
 <details>
 <summary><b>Version history</b> (newest first, with the reviews and trials behind each change)</summary>
 
+- New in 0.15.1 (4 December 2026), from opening the review sheet and workbook in Excel (they had
+  been checked in LibreOffice only). The pale orange of decisions still to make in the review sheet,
+  and the pale red of empty Mandatory cells in the workbook, now show in Excel: Excel draws a
+  conditional fill from its background colour, LibreOffice from its foreground colour, and the fills
+  gave only the foreground. Also check no longer repeats its label (*Often confused with ...*, not
+  *often confused terms: Often confused with ...*). The README sheet no longer asks for FAIRe-fier
+  twice when it is the next step, and a one-line bullet no longer takes two rows. In Excel's Protected
+  View the count of decisions still needed stays blank until you click Enable Editing.
 - New in 0.15.0 (4 December 2026), to point the person to what to do next. The workbook's README
   sheet now opens as the FAIRe tools app does: *Your progress*, the app's seven stages with the same
   names and states (a symbol and a word as well as the app's colours), and a *Next step* box with the
