@@ -2278,7 +2278,7 @@ def cmd_summary(args):
             L.append(f'- Commonly confused term to double-check: {short(e, 300)}')
     else:
         L.append('- The workbook has not been written in this session. Load the review sheet, the method details '
-                 'review sheet and project_values.tsv into FAIRe mapper: apply mapping (Shiny app or Galaxy), with the '
+                 'review sheet and project_values.tsv into Add DNA results and build the workbook (Shiny app or Galaxy), with the '
                  'full sample table and OTU tables.')
     c = s.get('checked')
     if c and c.get('ran'):

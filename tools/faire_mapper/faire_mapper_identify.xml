@@ -1,5 +1,5 @@
-<tool id="faire_mapper_identify" name="FAIRe mapper: identify your files" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@" license="MIT">
-    <description>say what each file is and where it goes</description>
+<tool id="faire_mapper_identify" name="Prepare files" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@" license="MIT">
+    <description>FAIRe mapper step 1: say what each file is and where it goes</description>
     <macros>
         <import>macros.xml</import>
         <import>faire_guide.xml</import>

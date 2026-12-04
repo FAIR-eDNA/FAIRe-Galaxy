@@ -1,5 +1,5 @@
 <tool id="edna2obis_match_taxa" name="edna2obis: match taxa" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@" license="MIT">
-    <description>look up eDNA taxonomy strings in WoRMS or GBIF for review</description>
+    <description>FAIRe step 7: look up eDNA taxonomy strings in WoRMS or GBIF for review</description>
     <macros>
         <import>macros.xml</import>
         <import>faire_guide.xml</import>

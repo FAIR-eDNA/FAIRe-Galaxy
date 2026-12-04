@@ -6,25 +6,25 @@ FAIRe mapper tool in Galaxy. Edit both together. -->
 Start with what you have. A sample table is all you need to begin, and each other file you add will
 improve the result.
 
-If you are not sure which of your files is which, start with **FAIRe mapper: identify your files**.
+If you are not sure which of your files is which, start with **Prepare files**.
 It tells you what each file looks like and which field of which tool it goes in.
 
 ## The steps to create FAIRe-formatted metadata with the help of AI, in order
 
-1. **FAIRe mapper: propose mapping** proposes a FAIRe term for each column in your sample table.
+1. **Map sample information** proposes a FAIRe term for each column in your sample table.
 2. You **review** the matches, as described under *Reviewing the matches* below. If you like,
-   **FAIRe mapper: ask a language model** can answer the columns marked for review, and you then
+   **Review matches with a language model** can answer the columns marked for review, and you then
    check its answers.
-3. **FAIRe mapper: find primers** finds the primer pairs that your methods name, cite or give as
+3. **Find primers** finds the primer pairs that your methods name, cite or give as
    sequences, such as "the MiFish primers", "Pochon et al., 2013" or
    "TAReuk454FWD1 (CCAGCASCYGCGGTAATTCC)". It lists each candidate pair with its sequences, target
    gene and reference, so you can check them and copy the right ones into your values for the whole
    project.
-4. **FAIRe mapper: find method details** reads the same methods for the filtration, extraction, PCR,
+4. **Find method details** reads the same methods for the filtration, extraction, PCR,
    sequencing and bioinformatics, and proposes a FAIRe value for each term it recognises, with a
    snippet of text from the source so that you can check it. You accept, reject or change each one in its review sheet, and fill in what
    it did not find.
-5. **FAIRe mapper: apply mapping** writes the FAIRe workbook, based on your reviews.
+5. **Add DNA results and build the workbook** writes the FAIRe workbook, based on your reviews.
 6. **FAIRe-fier** checks the workbook. You can then use the submission tools to submit it to your
    chosen repository - now in a FAIR format!
 

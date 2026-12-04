@@ -1,5 +1,5 @@
-<tool id="faire_primers_find" name="FAIRe mapper: find primers" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@" license="MIT">
-    <description>look up primer sequences from names, citations or methods text</description>
+<tool id="faire_primers_find" name="Find primers" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@" license="MIT">
+    <description>FAIRe mapper step 4: look up primer sequences from names, citations or methods text</description>
     <macros>
         <import>macros.xml</import>
         <import>faire_guide.xml</import>
@@ -72,11 +72,11 @@ $search.names
             <when value="bundled"/>
             <when value="both">
                 <param name="own" type="data" format="tabular" label="My own primer table"
-                    help="A table made by FAIRe mapper: build primer table, or a TSV with the same columns. Its rows replace rows of the reference table with the same sequences."/>
+                    help="A table made by Build a primer table, or a TSV with the same columns. Its rows replace rows of the reference table with the same sequences."/>
             </when>
             <when value="own">
                 <param name="own" type="data" format="tabular" label="My own primer table"
-                    help="A table made by FAIRe mapper: build primer table, or a TSV with the same columns."/>
+                    help="A table made by Build a primer table, or a TSV with the same columns."/>
             </when>
         </conditional>
     </inputs>
@@ -222,7 +222,7 @@ different sequences. Check each candidate against the original paper before you 
 - **Or a list** of primer names, assay names or citations, one per line.
 - **Reference table of primers to check against**: the reference table built into this tool
   (described below), your own table, or both. Use your own when your primers are not in the reference
-  table. You can make one with **FAIRe mapper: build primer table**.
+  table. You can make one with **Build a primer table**.
 
 **Output**
 

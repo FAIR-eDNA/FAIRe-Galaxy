@@ -26,7 +26,7 @@ NAME = {
     'taxonomy': 'a taxonomy table (one row per sequence, with its taxonomy and no read counts)',
     'library': 'a library table or run report (library names, sequence files or run accessions)',
     'amp': 'qPCR or ddPCR results (one row per reaction, with the sample, the assay and the Cq or copies)',
-    'crosswalk': 'a crosswalk (SSSOM) from FAIRe mapper: propose mapping',
+    'crosswalk': 'a crosswalk (SSSOM) from Map sample information',
     'dictionary': 'a data dictionary (column names with their descriptions)',
     'project_values': 'a table of values for the whole project (FAIRe term names with their values)',
     'primers': 'a primer table (primer names and sequences)',
@@ -39,19 +39,19 @@ SHORT = {'sample': 'sample table', 'otu': 'OTU or ASV table', 'taxonomy': 'taxon
          'project_values': 'project values', 'primers': 'primer table', 'sequences': 'sequences (FASTA)',
          'text': 'text', 'unknown': 'not recognised'}
 WHERE = {
-    'sample': "'Your table' in FAIRe mapper: profile a table, propose mapping and apply mapping",
-    'otu': "'OTU or ASV table' in FAIRe mapper: apply mapping",
-    'taxonomy': "'Taxonomy table', beside its OTU table, in FAIRe mapper: apply mapping",
-    'library': "'Library table' in FAIRe mapper: apply mapping",
-    'amp': "'qPCR or ddPCR results' in FAIRe mapper: apply mapping (targeted assays)",
-    'crosswalk': "'Crosswalk' in FAIRe mapper: apply mapping, or 'Earlier review' in propose mapping",
-    'dictionary': "'Data dictionary' in FAIRe mapper: propose mapping",
-    'project_values': "'Values for the whole project' in FAIRe mapper: apply mapping",
-    'primers': "'My primer table' in FAIRe mapper: find primers, or 'Primer sources' in build primer table",
+    'sample': "'Your table' in Profile sample sheet columns, Map sample information and Add DNA results and build the workbook",
+    'otu': "'OTU or ASV table' in Add DNA results and build the workbook",
+    'taxonomy': "'Taxonomy table', beside its OTU table, in Add DNA results and build the workbook",
+    'library': "'Library table' in Add DNA results and build the workbook",
+    'amp': "'qPCR or ddPCR results' in Add DNA results and build the workbook (targeted assays)",
+    'crosswalk': "'Crosswalk' in Add DNA results and build the workbook, or 'Earlier review' in Map sample information",
+    'dictionary': "'Data dictionary' in Map sample information",
+    'project_values': "'Values for the whole project' in Add DNA results and build the workbook",
+    'primers': "'My primer table' in Find primers, or 'Primer sources' in Build a primer table",
     'sequences': "'Sequences of this table (FASTA)', beside the OTU table whose sequence IDs it names, in FAIRe "
                  "mapper: apply mapping",
-    'text': "'Methods text' in FAIRe mapper: find primers, if it describes the methods; a ReadMe can serve "
-            "as the 'Data dictionary' in propose mapping if it describes the columns",
+    'text': "'Methods text' in Find primers, if it describes the methods; a ReadMe can serve "
+            "as the 'Data dictionary' in Map sample information if it describes the columns",
     'unknown': 'check the file; it may need its header row or sheet set',
 }
 

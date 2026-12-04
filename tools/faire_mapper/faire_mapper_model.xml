@@ -1,5 +1,5 @@
-<tool id="faire_mapper_model" name="FAIRe mapper: ask a language model" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="25.1" license="MIT">
-    <description>to answer the columns to review</description>
+<tool id="faire_mapper_model" name="Review matches with a language model" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="25.1" license="MIT">
+    <description>FAIRe mapper step 3, optional: answer the columns marked for review</description>
     <macros>
         <import>macros.xml</import>
         <import>faire_guide.xml</import>
@@ -33,7 +33,7 @@ python '$__tool_directory__/faire_mapper_adjudicate.py' '$requests'
     ]]></command>
     <inputs>
         <param name="requests" type="data" format="json" label="Columns to review"
-            help="The 'columns to review' output of FAIRe mapper: propose mapping."/>
+            help="The 'columns to review' output of Map sample information."/>
         <param name="source" type="select" label="Language model">
             <option value="FAIRE_MAPPER_SERVER" selected="true">The model this Galaxy server provides, if it provides one</option>
             <option value="FAIRE_MAPPER_USER">My own model service, set in the credentials above</option>
@@ -115,7 +115,7 @@ python '$__tool_directory__/faire_mapper_adjudicate.py' '$requests'
 
 **What it does**
 
-This tool uses a language model to help review the mapping. **FAIRe mapper: propose mapping**
+This tool uses a language model to help review the mapping. **Map sample information**
 matches most columns on its own, and sends the columns it is unsure of to review, each with a short
 list of candidate FAIRe terms. This tool asks the model to choose the right term from each list, or
 none, so you do not have to answer every column yourself. If the model picks a term that is not on
@@ -127,10 +127,10 @@ review the columns yourself, as the help of *propose mapping* describes.
 
 **Using the answers**
 
-When the model has answered, take its **answers** back to **FAIRe mapper: propose mapping**: run it
+When the model has answered, take its **answers** back to **Map sample information**: run it
 again with the same table and settings, and give the answers as *Answers for columns to review*. In
 the new mapping report, the columns the model answered are marked *model*, which means a model chose
-the term and no person has checked it yet. **FAIRe mapper: apply mapping** treats these like
+the term and no person has checked it yet. **Add DNA results and build the workbook** treats these like
 matches you have accepted, so check them in the report before you apply the mapping. To change one,
 correct it in the crosswalk (the table of matches that *propose mapping* writes), or give your own
 answer for that column.

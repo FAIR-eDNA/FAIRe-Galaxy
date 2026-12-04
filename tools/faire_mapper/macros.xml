@@ -1,5 +1,5 @@
 <macros>
-    <token name="@TOOL_VERSION@">0.15.1</token>
+    <token name="@TOOL_VERSION@">0.16.0</token>
     <token name="@VERSION_SUFFIX@">0</token>
     <token name="@PROFILE@">23.0</token>
     <xml name="requirements">
@@ -61,21 +61,21 @@ use them, and send problems or suggestions to the Galaxy Australia help desk
 Start with what you have. A sample table is all you need to begin, and each other file you add will
 improve the result.
 
-If you are not sure which of your files is which, start with **FAIRe mapper: identify your files**.
+If you are not sure which of your files is which, start with **Prepare files**.
 It tells you what each file looks like and which field of which tool it goes in.
 
 *The steps to create FAIRe-formatted metadata with the help of AI, in order*
 
-1. **FAIRe mapper: propose mapping** proposes a FAIRe term for each column in your sample table.
+1. **Map sample information** proposes a FAIRe term for each column in your sample table.
 2. You **review** the matches, as described under *Reviewing the matches* below. If you like,
-   **FAIRe mapper: ask a language model** can answer the columns marked for review, and you then
+   **Review matches with a language model** can answer the columns marked for review, and you then
    check its answers.
-3. **FAIRe mapper: find primers** finds the primer pairs that your methods name, cite or give as
+3. **Find primers** finds the primer pairs that your methods name, cite or give as
    sequences, such as "the MiFish primers", "Pochon et al., 2013" or
    "TAReuk454FWD1 (CCAGCASCYGCGGTAATTCC)". It lists each candidate pair with its sequences, target
    gene and reference, so you can check them and copy the right ones into your values for the whole
    project.
-4. **FAIRe mapper: apply mapping** writes the FAIRe workbook, based on your review.
+4. **Add DNA results and build the workbook** writes the FAIRe workbook, based on your review.
 5. **FAIRe-fier** checks the workbook. You can then use the submission tools to submit it to your
    chosen repository - now in a FAIR format!
 
@@ -289,8 +289,8 @@ own format into `FAIRe <https://fair-edna.github.io/>`_ format. To match your co
 it uses the FAIRe checklist (version 1.0.2, which comes with the tools): the term names and their
 common alternative names, each term's type, format and allowed values, and whether the term applies
 to each sample or to the whole project. The matching itself uses no language model. If you choose,
-**FAIRe mapper: ask a language model** can answer the columns marked for review, in place of a
-person. **FAIRe mapper: apply mapping** then writes a FAIRe workbook from the crosswalk you have
+**Review matches with a language model** can answer the columns marked for review, in place of a
+person. **Add DNA results and build the workbook** then writes a FAIRe workbook from the crosswalk you have
 reviewed (the table that pairs each column of your table with a FAIRe term).
 
 The FAIRe mapper was developed by Oliver Berry (CSIRO), with Claude (Anthropic).

@@ -39,7 +39,7 @@ from pathlib import Path
 
 import faire_mapper_text as ft
 
-__version__ = '0.15.1'
+__version__ = '0.16.0'
 
 HERE = Path(__file__).resolve().parent
 VOCABULARY = HERE / 'method_details' / 'vocabulary.tsv'
@@ -1664,7 +1664,7 @@ def write_review_sheet(rows, terms, path, read, label, accept_reliable=False):
     dv.add(f'K2:K{max(2, ws.max_row)}')
     how = wb.create_sheet('How to review')
     lines = [
-        f'Values for the whole study found in {label} by FAIRe mapper: find method details {__version__}.',
+        f'Values for the whole study found in {label} by FAIRe mapper {__version__} (Find method details).',
         'Read: ' + '; '.join(read) + '.',
         '',
         'The rows come in three parts. First, values for terms the tool has found reliably in published papers it '
@@ -1693,7 +1693,7 @@ def write_review_sheet(rows, terms, path, read, label, accept_reliable=False):
         'Accept only what you have checked. A value with no decision is not used, and apply mapping lists which '
         'values came from this tool and whether a person accepted or changed them.',
         '',
-        'Give this sheet to FAIRe mapper: apply mapping as values for the whole project (with your other project '
+        'Give this sheet to Add DNA results and build the workbook as values for the whole project (with your other project '
         'values, if any). Project terms go to projectMetadata, and sample terms (filter, extraction and storage) '
         'are written for every sample, unless a column of your sample table gives them.',
         '',
@@ -1859,7 +1859,7 @@ def main(argv=None):
     for p in rows:
         sec = SECTION_NAMES.get(terms[p.term]['section'], terms[p.term]['section'])
         by_section.setdefault(sec, set()).add(p.term)
-    print(f'FAIRe mapper: find method details {__version__}')
+    print(f'FAIRe mapper {__version__} (Find method details)')
     for r in read:
         print(f'Read {r}: {sum(1 for s in sentences if s.source == r.split(": ")[0])} sentences.')
     print(f'{len(rows)} values proposed for {len({p.term for p in rows})} FAIRe terms:')

@@ -81,7 +81,7 @@ order you would use them: make a workbook, check it, then convert it for where y
 | Directory | Tools | What it does | Upstream | Status |
 |---|---|---|---|---|
 | `tools/faireator` | FAIRe-ator | **Make.** Makes a blank FAIRe metadata workbook, an Excel template set up for your study's assays and sample types, ready to fill in. | [FAIR-eDNA/FAIRe-ator](https://github.com/FAIR-eDNA/FAIRe-ator) | Lint clean; 3/3 tests pass; CC BY 4.0 licence copied in (`LICENSE.upstream`); templates open cleanly in Excel, LibreOffice and Google Sheets |
-| `tools/faire_mapper` | FAIRe mapper: identify your files; profile columns; propose mapping; find primers; find method details; build primer table; apply mapping; ask a language model (optional) | **Make.** Builds a FAIRe workbook from the tables you already have. It works out what each file is, proposes which FAIRe term each column of your sample table matches (for you to review), finds the primers and other method details in your methods text, and writes the workbook. | New code, from the project's `faire_mapper` prototype; bundled primer table from Takahashi et al. 2023 and a bacteria and archaea register | Lint clean; 85/85 tests pass (Galaxy 26.1); benchmarked, tried on four Dryad datasets, two Australian datasets, the SEA-MES record (16S, COI, 18S and Wilderlab), the day-night study of West et al. 2024 (16S and COI, `dev/faire_mapper_daynight/`) and nine FAIRe examples; model step not yet run against the API |
+| `tools/faire_mapper` | Prepare files; profile columns; propose mapping; find primers; find method details; build primer table; apply mapping; ask a language model (optional) | **Make.** Builds a FAIRe workbook from the tables you already have. It works out what each file is, proposes which FAIRe term each column of your sample table matches (for you to review), finds the primers and other method details in your methods text, and writes the workbook. | New code, from the project's `faire_mapper` prototype; bundled primer table from Takahashi et al. 2023 and a bacteria and archaea register | Lint clean; 85/85 tests pass (Galaxy 26.1); benchmarked, tried on four Dryad datasets, two Australian datasets, the SEA-MES record (16S, COI, 18S and Wilderlab), the day-night study of West et al. 2024 (16S and COI, `dev/faire_mapper_daynight/`) and nine FAIRe examples; model step not yet run against the API |
 | `tools/fairefier` | FAIRe-fier (with a new command-line version) | **Check.** Checks a FAIRe workbook against the FAIRe checklist and reports values that are missing or not in the expected form, so you can fix them before sharing. | [csiro/FAIRe-fier](https://github.com/csiro/FAIRe-fier) | Lint clean; 6/6 tests pass; outputs identical to the web app; offer the command line upstream |
 | `tools/faire2ena` | FAIRe2ENA: samples; FAIRe2ENA: experiments and runs | **Convert.** Turns the workbook into the files the European Nucleotide Archive (ENA) needs to register your samples, study, experiments and sequencing runs. | [FAIR-eDNA/FAIRe2ENA](https://github.com/FAIR-eDNA/FAIRe2ENA) | Lint clean; 13/13 tests pass; runs can be chosen by assay or sequencing run, and a library holding several assays gets one run; adds the units ENA's checklist asks for, and the size-fraction fields the right way round; paired-end and single-end runs; ENA's test server accepted samples, study, experiments and runs for three SEA-MES 18S samples |
 | `tools/faire2ncbi` | FAIRe2NCBI: BioSample; FAIRe2NCBI: SRA | **Convert.** Turns the workbook into the tables the NCBI Submission Portal needs to register your samples (BioSample) and sequence reads (SRA). | [aomlomics/FAIRe2NCBI](https://github.com/aomlomics/FAIRe2NCBI) | Lint clean; 20/20 tests pass; a library holding several assays gets one SRA row; needs a trial in the NCBI Submission Portal |
@@ -160,7 +160,7 @@ Notes for Galaxy Australia and other evaluators.
   the copies, runs in this repository's checks, and prints each set as BioContainers' builder takes
   it. To change a set, change it there and in every folder that uses it. All 160 tool
   tests pass on Galaxy release_26.1 in this repository's checks; the tools were also tested on
-  release_25.0. Tools use profile 23.0, except *FAIRe mapper: ask a language model* (25.1, for
+  release_25.0. Tools use profile 23.0, except *Review matches with a language model* (25.1, for
   Galaxy's credentials).
 - **Data to try.** Each tool's `test-data/` folder (all under 200 KB). For a fuller example,
   `demo/seames` is a small copy of CSIRO's SEA-MES eDNA data record (CC BY 4.0), with the same
@@ -198,7 +198,7 @@ Notes for Galaxy Australia and other evaluators.
   absence records for GBIF.
 - **Network.** Only *edna2obis: match taxa* needs the internet, to look up names in WoRMS and GBIF.
   It sends one request at a time by default, and at most 4.
-- **Language model (optional).** *FAIRe mapper: ask a language model* needs a model service: one
+- **Language model (optional).** *Review matches with a language model* needs a model service: one
   the server provides (set in the job rules) or the user's own key (Galaxy's credentials). Every
   other tool, and every other mapper step, works without one. It has not yet been run against a
   real model.

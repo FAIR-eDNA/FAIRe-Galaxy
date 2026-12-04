@@ -1,5 +1,5 @@
 <tool id="faire2ncbi_sra" name="FAIRe2NCBI: SRA" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@" license="MIT">
-    <description>make an NCBI SRA metadata table from a FAIRe workbook</description>
+    <description>FAIRe step 7: make an NCBI SRA metadata table from a FAIRe workbook</description>
     <macros>
         <import>macros.xml</import>
         <import>faire_guide.xml</import>

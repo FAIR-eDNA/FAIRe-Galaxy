@@ -107,7 +107,7 @@ class Log:
 
     def write(self, path):
         with open(path, 'w', encoding='utf-8') as f:
-            f.write(f'FAIRe mapper: apply mapping {__version__}\n\n{BEFORE_SUBMITTING}\n')
+            f.write(f'FAIRe mapper {__version__} (Add DNA results and build the workbook)\n\n{BEFORE_SUBMITTING}\n')
             for name, lines in self.sections.items():
                 f.write(f'\n## {name}\n\n')
                 f.write('\n'.join(f'- {x}' for x in lines) + '\n' if lines else '- none\n')
@@ -1588,7 +1588,7 @@ def build_workbook(args, df, rows, terms, by_name, log, others=()):
     stamp = dt.datetime.now().astimezone().isoformat(timespec='seconds')
     readme = ['The templates were generated using the FAIR eDNA checklist version of;', checklist_name, '',
               'Date/Time generated;', stamp, '',
-              f'Filled by FAIRe mapper: apply mapping {__version__}, from;',
+              f'Filled by FAIRe mapper {__version__} (Add DNA results and build the workbook), from;',
               f'table = {args.table_name or Path(args.table).name}',
               f'crosswalk = {args.crosswalk_name or Path(args.crosswalk).name}', '',
               'The templates were generated based on the below arguments;',

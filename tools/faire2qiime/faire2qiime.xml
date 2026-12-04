@@ -1,10 +1,10 @@
 <tool id="faire2qiime" name="FAIRe2QIIME" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="23.0" license="MIT">
-    <description>make QIIME 2 sample metadata and manifests from a FAIRe workbook</description>
+    <description>FAIRe step 7: make QIIME 2 sample metadata and manifests from a FAIRe workbook</description>
     <macros>
         <!-- Upstream has no tagged releases. The version is the date of the pinned
              commit (aomlomics/faire2qiime 13e87de). -->
         <token name="@TOOL_VERSION@">2026.07.23</token>
-        <token name="@VERSION_SUFFIX@">6</token>
+        <token name="@VERSION_SUFFIX@">7</token>
         <import>faire_guide.xml</import>
     </macros>
     <creator>

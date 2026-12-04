@@ -1,10 +1,10 @@
 <tool id="fairefier" name="FAIRe-fier" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="23.0" license="MIT">
-    <description>check FAIRe eDNA metadata against the FAIRe checklist</description>
+    <description>FAIRe step 6: check FAIRe eDNA metadata against the FAIRe checklist</description>
     <macros>
         <!-- Upstream has no tagged releases. The version is the date of the pinned
              commit (csiro/FAIRe-fier 183505d). -->
         <token name="@TOOL_VERSION@">2026.06.30</token>
-        <token name="@VERSION_SUFFIX@">3</token>
+        <token name="@VERSION_SUFFIX@">4</token>
         <import>faire_guide.xml</import>
     </macros>
     <creator>

@@ -1,5 +1,5 @@
-<tool id="faire_mapper_map" name="FAIRe mapper: propose mapping" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@" license="MIT">
-    <description>match the columns of a sample sheet to FAIRe terms</description>
+<tool id="faire_mapper_map" name="Map sample information" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@" license="MIT">
+    <description>FAIRe mapper step 2: match the columns of a sample sheet to FAIRe terms</description>
     <macros>
         <import>macros.xml</import>
         <import>faire_guide.xml</import>
@@ -505,8 +505,8 @@ python '$__tool_directory__/faire_mapper.py' map
 This tool proposes which FAIRe term each column of your table holds, so you do not have to rename
 columns by hand. The result is a **crosswalk**: a table with one row for each column of your table
 and the FAIRe term it matches, saved in SSSOM, a standard format for such tables. You check and
-correct the crosswalk, most easily in the **review sheet** it also writes, and **FAIRe mapper: apply
-mapping** then uses it to write your FAIRe workbook.
+correct the crosswalk, most easily in the **review sheet** it also writes, and **Add DNA results and build the
+workbook** then uses it to write your FAIRe workbook.
 
 Give it your sample table. You run it once, for the sample table only: your other files need no
 mapping. The OTU, taxonomy and library tables, and the values for the whole project, go straight to
@@ -577,7 +577,7 @@ value. Untick *Suggest MIxS or Darwin Core terms* to leave them out.
   this table. See *Mapping again*, above.
 - **Answers for the columns to review** (optional), as a JSON list such as
   ``[{"column": "habitat", "term": "env_broad_scale"}, {"column": "notes", "term": null}]``. The
-  answers can come from a person, or from **FAIRe mapper: ask a language model** given the *columns
+  answers can come from a person, or from **Review matches with a language model** given the *columns
   to review* output. Answers from a model should carry ``"by": "model:<name>"``, so that they are
   not shown as confirmed. Run the tool again with the answers, and it matches the rest of the table
   around them.
@@ -605,7 +605,7 @@ value. Untick *Suggest MIxS or Darwin Core terms* to leave them out.
   FAIRe term (a drop-down with the column's best candidates first, a blank line, then every FAIRe
   term) and what the column is kept as if the match is rejected (its own term). The mapper's call
   is coloured: yellow for review, grey for no match, green for accept. Hover over a proposed term to see its definition. It also has the additional checks to make and how to review. Give it to
-  **FAIRe mapper: apply mapping** as the crosswalk once the decisions are made.
+  **Add DNA results and build the workbook** as the crosswalk once the decisions are made.
 - **crosswalk (SSSOM)**: the proposed and confirmed matches in the
   `SSSOM <https://mapping-commons.github.io/sssom/>`_ format, which you can reuse with later
   datasets.
