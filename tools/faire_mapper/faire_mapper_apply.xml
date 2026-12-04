@@ -382,6 +382,32 @@ python '$__tool_directory__/faire_mapper_apply.py'
                         <has_text text="name=&quot;Drop-down values&quot; sheetId=&quot;7&quot;"/>
                         <has_text text="name=&quot;What the mapper changed&quot; sheetId=&quot;8&quot;"/>
                     </has_archive_member>
+                    <!-- The README's summary: progress through the stages of the FAIRe tools app, the next step
+                         (with links to the sheets it concerns), and how complete the workbook is. The cells of
+                         Mandatory terms left empty are highlighted (conditional formatting) in projectMetadata
+                         and sampleMetadata, on the rows each applies to (one sample's coordinates, here) -->
+                    <has_archive_member path="xl/worksheets/sheet1.xml">
+                        <has_text text="Your progress"/>
+                        <has_text text="Review applied: 10 accepted, 1 changed, 2 rejected"/>
+                        <has_text text="6 mandatory terms of projectMetadata with values missing (highlighted in red)"/>
+                        <has_text text="Give values for the 12 mandatory terms highlighted in red in projectMetadata and sampleMetadata"/>
+                        <has_text text="Look over the 12 values the mapper converted from your table"/>
+                        <has_text text="12 mandatory terms have values missing"/>
+                        <has_text text="How complete the workbook is"/>
+                    </has_archive_member>
+                    <has_archive_member path="xl/worksheets/_rels/sheet1.xml.rels">
+                        <has_text text="drawing"/>
+                    </has_archive_member>
+                    <has_archive_member path="xl/charts/chart2.xml">
+                        <has_text text="0072B2"/>
+                    </has_archive_member>
+                    <has_archive_member path="xl/worksheets/sheet2.xml">
+                        <has_text text="&lt;conditionalFormatting sqref=&quot;D2&quot;&gt;"/>
+                    </has_archive_member>
+                    <has_archive_member path="xl/worksheets/sheet3.xml">
+                        <has_text text="&lt;conditionalFormatting sqref=&quot;J7&quot;&gt;"/>
+                        <has_text text="&lt;conditionalFormatting sqref=&quot;U4:U7&quot;&gt;"/>
+                    </has_archive_member>
                     <has_archive_member path="xl/worksheets/sheet8.xml">
                         <has_text text="Values of sampleMetadata that differ from map_round2.csv"/>
                         <has_text text="As written in your table"/>
@@ -1623,6 +1649,14 @@ log says so.
 some may need correcting. The log lists every change, and the workbook's README sheet says the same.
 Run FAIRe-fier on it too: a pass means the format and the required fields are right, not that the
 values are.
+
+The README sheet opens with your progress through the seven stages of the FAIRe tools app (done, to
+do or waiting, each with a symbol and a word as well as a colour) and the next step to take, with
+links to the sheets it concerns. Below are what to review before you submit, a table and chart of how
+complete the workbook is (the Mandatory and Highly recommended terms filled, partly filled or empty)
+and the reviewer's decisions. In projectMetadata and sampleMetadata, the cells of Mandatory terms with
+no value are highlighted in red until you fill them in. The *What the mapper changed* sheet, last,
+lists each value of sampleMetadata it converted, beside the value as written.
 
 The log and the README sheet also say how the values were reviewed: how many matches and values from
 find method details the reviewer accepted, changed or rejected, and how many were applied without a

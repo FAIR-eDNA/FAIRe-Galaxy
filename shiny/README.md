@@ -175,7 +175,9 @@ Version 0.10.4 (2 December 2026): the app reads the review sheets of FAIRe mappe
 headings are below a title and a count of the decisions still needed, as well as those of earlier
 versions, and writes the decisions made on screen into them in the same way. The review sheet a person
 downloads from *c* is the new one: the rows that need a decision first and highlighted, example values,
-and the additional checks on the rows they concern. Workbooks gain the *What the mapper changed* sheet.
+and the additional checks on the rows they concern. Workbooks gain the *What the mapper changed* sheet,
+and their README sheet opens with the same progress through the seven stages and the next step as the
+app shows, with the empty cells of Mandatory terms highlighted in the sheets.
 
 Version 0.10.3 (30 November 2026), from Oliver's use of the app: the Start page responds as soon as it
 appears. Its setup table started Python five times, one after another, to check Python and each tool's

@@ -43,8 +43,8 @@ model is used, as agreed; the tools are built so one can be added later (see bel
 <summary><b>Version history</b> (newest first, with the reviews and trials behind each change)</summary>
 
 - New in 0.14.0 (2 December 2026), to make the review quicker to work through in Excel. The review
-  sheet puts the rows that need a decision first, with their decision cells highlighted until one is
-  chosen, then the rows with no match, then, in grey, the rows the mapper accepted and any decisions
+  sheet puts the rows that need a decision first, with their decision cells highlighted in orange until
+  one is chosen, then the rows with no match, then, in lighter text, the rows the mapper accepted and any decisions
   carried over from an earlier review. A count above the headings ("Decisions still needed: 2") is a
   formula, so it counts down as the reviewer works, in Excel and LibreOffice. New columns give a few of
   each column's values (*Example values*) and the additional checks for that column (*Also check*), such
@@ -57,6 +57,15 @@ model is used, as agreed; the tools are built so one can be added later (see bel
   the FAIRe sheets keep their places: each value of sampleMetadata that differs from the table, beside
   the value as written, by sample (dates, units, coordinates and durations, for example). It is for
   checking only: corrections go in the table or the review, and the workbook is written again. The
+  workbook's README sheet now opens as the FAIRe tools app does: *Your progress*, the seven stages of
+  the app with the same names and states (a symbol and a word as well as the app's colours), and a
+  *Next step* box with the one thing to do next and links to the sheets it concerns (*Go to
+  sampleMetadata*). A table and chart, *How complete the workbook is*, give the Mandatory and Highly
+  recommended terms of each sheet filled, partly filled or empty. In projectMetadata and
+  sampleMetadata, the cells of Mandatory terms with no value are highlighted in pale red, only on the
+  rows the term applies to, by conditional formatting, so each highlight clears when the cell is filled
+  in. The number of mandatory terms is the same in each place it is given; a missing
+  experimentRunMetadata is reported apart from them. The
   values written are unchanged: on the SEA-MES pipeline (`dev/faire_mapper_seames/run.sh`) and the
   app's three demonstration flows, every FAIRe sheet, FAIRe-fier's findings and every converter's
   output are the same as with 0.13.4.
