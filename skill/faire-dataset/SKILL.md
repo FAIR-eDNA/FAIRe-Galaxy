@@ -243,7 +243,9 @@ Ask for what the options need: the sequencing run ID of each table (OTU tables f
 stay separate), whether a table is raw or final (curated), and the FASTA file or taxonomy table if
 they are separate. `references/commands.md` has every option. Tell the researcher, in plain words,
 about the warnings, the commonly confused terms and any mandatory term still empty; fix what you can
-with them, and build again.
+with them, and build again. Point them to the workbook's *What the mapper changed* sheet, which puts
+every value the mapper converted (dates, coordinates split in two, yes or no written as a sample
+category) beside what their table said, and ask them to look it over.
 
 Then run `check` (FAIRe-fier). Explain errors and the most common warnings in a sentence each, and
 give the researcher `check/fairefier_highlighted.xlsx` (problem cells yellow or red, each with a
