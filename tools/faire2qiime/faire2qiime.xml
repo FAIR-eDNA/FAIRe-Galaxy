@@ -4,7 +4,7 @@
         <!-- Upstream has no tagged releases. The version is the date of the pinned
              commit (aomlomics/faire2qiime 13e87de). -->
         <token name="@TOOL_VERSION@">2026.07.23</token>
-        <token name="@VERSION_SUFFIX@">5</token>
+        <token name="@VERSION_SUFFIX@">6</token>
         <import>faire_guide.xml</import>
     </macros>
     <creator>
@@ -16,6 +16,10 @@
         <requirement type="package" version="3.12">python</requirement>
         <requirement type="package" version="2.2.3">pandas</requirement>
         <requirement type="package" version="3.1.5">openpyxl</requirement>
+        <requirement type="package" version="6.0.3">pyyaml</requirement>
+        <requirement type="package" version="5.1.0">pypdf</requirement>
+        <requirement type="package" version="2.7.0">pydantic</requirement>
+        <requirement type="package" version="3.1.6">jinja2</requirement>
     </requirements>
     <version_command>echo '@TOOL_VERSION@'</version_command>
     <command detect_errors="exit_code"><![CDATA[

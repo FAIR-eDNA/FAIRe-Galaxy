@@ -5,7 +5,7 @@
              commit (FAIR-eDNA/FAIRe-ator 95753b2). The bundled checklist is FAIRe v1.0.2
              (FAIR-eDNA/FAIRe_checklist 061d8b6). -->
         <token name="@TOOL_VERSION@">2026.11.26</token>
-        <token name="@VERSION_SUFFIX@">0</token>
+        <token name="@VERSION_SUFFIX@">1</token>
         <token name="@NAME_LIST_RE@">^\s*[A-Za-z0-9_-]+(\s*,\s*[A-Za-z0-9_-]+)*\s*$</token>
         <token name="@FIELD_LIST_RE@">^\s*([A-Za-z][A-Za-z0-9_]*(\s*,\s*[A-Za-z][A-Za-z0-9_]*)*)?\s*$</token>
         <import>faire_guide.xml</import>
@@ -20,6 +20,7 @@
         <requirement type="package" version="1.6.0">r-readxl</requirement>
         <requirement type="package" version="4.2.9">r-openxlsx</requirement>
         <requirement type="package" version="1.2.1">r-dplyr</requirement>
+        <requirement type="package" version="3.3.1">r-tibble</requirement>
         <requirement type="package" version="1.1_3">r-rcolorbrewer</requirement>
         <requirement type="package" version="1.0.2">r-here</requirement>
     </requirements>

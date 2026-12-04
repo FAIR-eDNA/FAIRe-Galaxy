@@ -3,7 +3,7 @@
     <macros>
         <!-- FAIRe2MDT.R script version 1.1.0 (16 Jul 2025), FAIR-eDNA/FAIRe2MDT commit 13d1fcc -->
         <token name="@TOOL_VERSION@">1.1.0</token>
-        <token name="@VERSION_SUFFIX@">2</token>
+        <token name="@VERSION_SUFFIX@">3</token>
         <token name="@NAME_RE@">^\s*[A-Za-z0-9_.+() -]+\s*$</token>
         <token name="@SHEET_RE@">^[A-Za-z0-9 _.,+()#-]{1,31}$</token>
         <import>faire_guide.xml</import>
@@ -19,6 +19,8 @@
         <requirement type="package" version="4.2.9">r-openxlsx</requirement>
         <requirement type="package" version="1.2.1">r-dplyr</requirement>
         <requirement type="package" version="3.3.1">r-tibble</requirement>
+        <requirement type="package" version="1.1_3">r-rcolorbrewer</requirement>
+        <requirement type="package" version="1.0.2">r-here</requirement>
     </requirements>
     <version_command>echo '@TOOL_VERSION@'</version_command>
     <command detect_errors="exit_code"><![CDATA[

@@ -2,7 +2,7 @@
     <!-- Upstream has no tagged releases. The version is the date of the pinned
          commit (aomlomics/FAIRe2NCBI ef62f3da0281596d926b1aaa6c7c6c4c728d9d90). -->
     <token name="@TOOL_VERSION@">2026.07.23</token>
-    <token name="@VERSION_SUFFIX@">7</token>
+    <token name="@VERSION_SUFFIX@">8</token>
     <token name="@CHECK_BEFORE_UPLOAD@"><![CDATA[
 .. class:: warningmark
 
@@ -19,6 +19,9 @@ accepted.
             <requirement type="package" version="2.2.3">pandas</requirement>
             <requirement type="package" version="3.1.5">openpyxl</requirement>
             <requirement type="package" version="6.0.3">pyyaml</requirement>
+            <requirement type="package" version="5.1.0">pypdf</requirement>
+            <requirement type="package" version="2.7.0">pydantic</requirement>
+            <requirement type="package" version="3.1.6">jinja2</requirement>
         </requirements>
     </xml>
     <token name="@LINK_INPUT@">ln -s '$input_file' input.xlsx &amp;&amp;</token>
