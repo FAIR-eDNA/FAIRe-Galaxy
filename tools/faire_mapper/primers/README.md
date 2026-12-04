@@ -1,7 +1,7 @@
 # Bundled primer table
 
-`faire_primers.tsv` is the primer table used by **FAIRe mapper: find primers**,
-**FAIRe mapper: build primer table** and `faire_mapper_methods.py`. One row per primer pair, with a
+`faire_primers.tsv` is the primer table used by **Find primers**,
+**Build a primer table** and `faire_mapper_methods.py`. One row per primer pair, with a
 stable `primer_pair_id` made from the two sequences, and the `source` of every row.
 
 The columns use FAIRe term names wherever FAIRe has a term (`assay_name`, `assay_type`,
@@ -83,8 +83,8 @@ attribution with any copy of the Takahashi et al. rows.
 
 ## Updating the table
 
-Users can add primers at any time in Galaxy with **FAIRe mapper: build primer table** and use their
-table in **FAIRe mapper: find primers**; nothing needs to change on the server.
+Users can add primers at any time in Galaxy with **Build a primer table** and use their
+table in **Find primers**; nothing needs to change on the server.
 
 To update the bundled table:
 

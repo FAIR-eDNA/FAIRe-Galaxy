@@ -1,5 +1,5 @@
-<tool id="faire_primers_build" name="FAIRe mapper: build primer table" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@" license="MIT">
-    <description>make or update a primer table for primer lookups</description>
+<tool id="faire_primers_build" name="Build a primer table" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@" license="MIT">
+    <description>FAIRe mapper step 4, optional: make or update a primer table for lookups</description>
     <macros>
         <import>macros.xml</import>
         <import>faire_guide.xml</import>
@@ -111,7 +111,7 @@ python '$__tool_directory__/faire_primers.py' build
 @EARLY_VERSION@
 **What it does**
 
-This tool makes a primer table for **FAIRe mapper: find primers**, or adds primers to an existing
+This tool makes a primer table for **Find primers**, or adds primers to an existing
 one. Use it to add your lab's own primers, newly published assays, or the other names your lab uses
 for primers, without waiting for a new version of the tool.
 

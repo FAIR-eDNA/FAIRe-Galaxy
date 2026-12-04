@@ -27,9 +27,9 @@ these are the ones SEA-MES published.
 | Step | Galaxy tool, or where it happens | What it does |
 |---|---|---|
 | 1 | (the data record) | The lab's files |
-| 2 | FAIRe mapper: propose mapping | Proposes a FAIRe term for each column |
+| 2 | Map sample information | Proposes a FAIRe term for each column |
 | 3 | A person, in the review sheet | Reviews the proposals |
-| 4 | FAIRe mapper: apply mapping | Writes the FAIRe workbook |
+| 4 | Add DNA results and build the workbook | Writes the FAIRe workbook |
 | 5 | FAIRe-fier | Checks the workbook against the FAIRe checklist |
 | 6 | FAIRe2ENA: samples | Writes ENA's sample XML |
 | 7 | ENA Webin Portal | Accepts the samples; registers a study |
@@ -42,7 +42,7 @@ these are the ones SEA-MES published.
 Each output is built from these inputs. Three come from the published data record and ENA; two come
 from people, and would come from any lab using the tools. Which files a lab has, and their layouts,
 differ from lab to lab: separate OTU and taxonomy tables, a sample sheet, a sequencing facility's run
-sheet. *FAIRe mapper: identify your files* says what each file looks like and which step it goes to.
+sheet. *Prepare files* says what each file looks like and which step it goes to.
 
 | Input | Where it came from | What it gives | Used in |
 |---|---|---|---|
@@ -100,13 +100,13 @@ report of its reads. Nothing in them is in FAIRe format. For 18S, three files we
 
 ## Step 2. Propose mapping
 
-*Galaxy tool: FAIRe mapper: propose mapping*
+*Galaxy tool: Map sample information*
 
 The mapper takes the sample table from step 1. It compares each column's name and values with the
 FAIRe checklist and proposes a FAIRe term, with its reasons and a score from 0 to 1. It accepts a
 match that scores well and is clearly ahead of the other candidates, and sends the rest to a person
 to review. It works by rules, so the same table always gives the same proposals. (A separate tool,
-*FAIRe mapper: ask a language model*, can give a second opinion on the columns for review. Its
+*Review matches with a language model*, can give a second opinion on the columns for review. Its
 choices wait in the review sheet until the reviewer accepts them. It was not used here.)
 
 Of the 47 columns, the mapper accepted 22, sent 11 to review and found no term for 14. Some
@@ -173,7 +173,7 @@ after the MIxS terms.
 
 ## Step 4. Apply mapping
 
-*Galaxy tool: FAIRe mapper: apply mapping*
+*Galaxy tool: Add DNA results and build the workbook*
 
 The filled-in review sheet, a short list of project-wide values (`project_values_18S.tsv`), ENA's
 run report and the ASV table go in. A FAIRe workbook in FAIRe-ator's layout comes out, with a log of

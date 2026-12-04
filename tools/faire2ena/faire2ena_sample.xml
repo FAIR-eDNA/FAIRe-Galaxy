@@ -1,5 +1,5 @@
 <tool id="faire2ena_sample" name="FAIRe2ENA: samples" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@" license="MIT">
-    <description>convert FAIRe sample metadata to ENA SAMPLE XML</description>
+    <description>FAIRe step 7: convert FAIRe sample metadata to ENA SAMPLE XML</description>
     <macros>
         <import>macros.xml</import>
         <import>faire_guide.xml</import>

@@ -1,5 +1,5 @@
-<tool id="faire_mapper_profile" name="FAIRe mapper: profile columns" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@" license="MIT">
-    <description>describe the columns of a sample sheet</description>
+<tool id="faire_mapper_profile" name="Profile sample sheet columns" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@" license="MIT">
+    <description>FAIRe mapper step 2, optional: describe the columns before mapping</description>
     <macros>
         <import>macros.xml</import>
         <import>faire_guide.xml</import>
@@ -53,7 +53,7 @@ format, DNA sequences and their length, ENVO-style labels such as *sea water [EN
 place names, yes/no values, durations and sequence file names. It also says whether the values
 differ on every row or are the same on every row.
 
-**FAIRe mapper: propose mapping** uses the same profile to match columns to FAIRe terms, so running
+**Map sample information** uses the same profile to match columns to FAIRe terms, so running
 this tool on its own is a good way to check how your table has been read.
 
 -----

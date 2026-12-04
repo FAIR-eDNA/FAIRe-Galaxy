@@ -26,7 +26,7 @@ import faire_mapper_review as fr
 
 # What to check or do next, for each kind
 NEXT = {
-    'sample': 'Run FAIRe mapper: profile a table to check how it is read, then propose mapping.',
+    'sample': 'Run Profile sample sheet columns to check how it is read, then Map sample information.',
     'otu': "Set 'Write this table as' to otuFinal and taxaFinal if these are the reads you report (after "
            "filtering and curation), or to otuRaw and taxaRaw if this is the table before that.",
     'taxonomy': 'Give it beside the OTU table whose sequence IDs it lists.',
@@ -143,7 +143,7 @@ def main(argv=None):
                    "document beside you.")
         rows.append({'file': it['name'], 'sheet': it['sheet'], 'kind': fk.SHORT[kind], 'looks like': fk.NAME[kind],
                      'why': '; '.join(why), 'give it as': fk.WHERE[kind] if kind != 'text' else
-                     "'Methods text' in FAIRe mapper: find primers, or 'Data dictionary' in propose mapping",
+                     "'Methods text' in Find primers, or 'Data dictionary' in Map sample information",
                      'then': nxt})
 
     with open(args.output, 'w', newline='', encoding='utf-8') as f:

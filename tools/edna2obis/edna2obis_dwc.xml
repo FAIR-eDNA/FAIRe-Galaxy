@@ -1,5 +1,5 @@
 <tool id="edna2obis_dwc" name="edna2obis: build Darwin Core tables" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@" license="MIT">
-    <description>for OBIS and GBIF from a FAIRe workbook and ASV tables</description>
+    <description>FAIRe step 7: for OBIS and GBIF, from a FAIRe workbook and ASV tables</description>
     <macros>
         <import>macros.xml</import>
         <import>faire_guide.xml</import>

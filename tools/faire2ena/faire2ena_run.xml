@@ -1,5 +1,5 @@
 <tool id="faire2ena_run" name="FAIRe2ENA: experiments and runs" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@" license="MIT">
-    <description>convert FAIRe run metadata to ENA EXPERIMENT and RUN XML</description>
+    <description>FAIRe step 7: convert FAIRe run metadata to ENA EXPERIMENT and RUN XML</description>
     <macros>
         <import>macros.xml</import>
         <import>faire_guide.xml</import>

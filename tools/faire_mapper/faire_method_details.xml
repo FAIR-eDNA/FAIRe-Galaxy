@@ -1,5 +1,5 @@
-<tool id="faire_method_details" name="FAIRe mapper: find method details" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@" license="MIT">
-    <description>propose FAIRe values for the laboratory and bioinformatic methods, for review</description>
+<tool id="faire_method_details" name="Find method details" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@" license="MIT">
+    <description>FAIRe mapper step 4: propose values for the laboratory and bioinformatic methods</description>
     <macros>
         <import>macros.xml</import>
         <import>faire_guide.xml</import>
@@ -110,7 +110,7 @@ kit, the PCR conditions, the sequencing instrument and kit, and the software, se
 databases of the bioinformatics. This tool reads the methods and proposes a value for each of these
 FAIRe terms it can recognise, with a snippet of text from the source so that you can check it. It
 writes a review sheet: you accept, reject or change each value, fill in what the tool did not find,
-and give the sheet to **FAIRe mapper: apply mapping** with your other values for the whole project.
+and give the sheet to **Add DNA results and build the workbook** with your other values for the whole project.
 
 The tool reads by rules, not with a language model, so it runs offline and gives the same answer each
 time. It knows the instruments, thermocyclers, master mixes, extraction kits, filters, software,
@@ -127,7 +127,7 @@ instrument of another platform, more water extracted than collected), are listed
 Within each group, Mandatory terms come first, then Highly recommended, Recommended and Optional ones.
 Apply mapping uses only the values you accept or give, and lists which ones came from this tool.
 
-Primers are left to **FAIRe mapper: find primers**, which looks them up in a table of published primers.
+Primers are left to **Find primers**, which looks them up in a table of published primers.
 
 -----
 

@@ -8,11 +8,11 @@ Developed by Oliver Berry (CSIRO), with Claude (Anthropic).
 
 | Tool | Galaxy ID | Input | Outputs |
 |---|---|---|---|
-| FAIRe mapper: profile columns | `faire_mapper_profile` | CSV, TSV or Excel table | one row per column describing its values |
-| FAIRe mapper: propose mapping | `faire_mapper_map` | the table, optional answers file | mapping report, SSSOM crosswalk, mandatory terms not covered, columns to review, additional checks to make, summary, review sheet |
-| FAIRe mapper: find primers | `faire_primers_find` | methods text, or primer names and citations; optional own primer table | candidate primer pairs with sequences, references and sources |
-| FAIRe mapper: build primer table | `faire_primers_build` | primer spreadsheets or TSVs | a primer table (added to the bundled one, or new), problems found |
-| FAIRe mapper: apply mapping | `faire_mapper_apply` | the table, the reviewed crosswalk, optional values for the whole project, optional OTU and taxonomy tables, optional library tables | FAIRe workbook in the FAIRe-ator layout, with OTU and taxonomy sheets; log |
+| Profile sample sheet columns | `faire_mapper_profile` | CSV, TSV or Excel table | one row per column describing its values |
+| Map sample information | `faire_mapper_map` | the table, optional answers file | mapping report, SSSOM crosswalk, mandatory terms not covered, columns to review, additional checks to make, summary, review sheet |
+| Find primers | `faire_primers_find` | methods text, or primer names and citations; optional own primer table | candidate primer pairs with sequences, references and sources |
+| Build a primer table | `faire_primers_build` | primer spreadsheets or TSVs | a primer table (added to the bundled one, or new), problems found |
+| Add DNA results and build the workbook | `faire_mapper_apply` | the table, the reviewed crosswalk, optional values for the whole project, optional OTU and taxonomy tables, optional library tables | FAIRe workbook in the FAIRe-ator layout, with OTU and taxonomy sheets; log |
 
 Every tool's help includes the same guide, **What inputs the FAIRe mapper can work with**
 (`@HELP_INPUTS@` in `macros.xml`; also in `docs/faire_mapper_inputs.md` at the top of the repository,
@@ -26,7 +26,7 @@ model is used, as agreed; the tools are built so one can be added later (see bel
 
 ## Status
 
-- Version 0.15.1. `planemo lint`: passes with no warnings. `pyflakes`: clean.
+- Version 0.16.0. `planemo lint`: passes with no warnings. `pyflakes`: clean.
 - Goes to Galaxy Australia as an early version with the wrapped FAIRe tools (decided 6 November
   2026). Each tool's help starts with a note saying so, which asks users to check the results and
   send problems to the Galaxy Australia help desk (to confirm with Galaxy Australia, question 8).
@@ -42,6 +42,14 @@ model is used, as agreed; the tools are built so one can be added later (see bel
 <details>
 <summary><b>Version history</b> (newest first, with the reviews and trials behind each change)</summary>
 
+- New in 0.16.0 (4 December 2026), to follow the FAIRe tools app. Each Galaxy tool is named after
+  what it does, with the app's stage names where they match, and its description gives its step:
+  *Prepare files* (step 1, was identify your files), *Map sample information* (step 2, was propose
+  mapping), *Profile sample sheet columns* (step 2, optional), *Review matches with a language model*
+  (step 3, optional), *Find method details*, *Find primers* and *Build a primer table* (step 4), and
+  *Add DNA results and build the workbook* (step 5, was apply mapping). FAIRe-fier's description says
+  step 6 and the converters' step 7. The tool IDs are unchanged, so installs and workflows still work.
+  Help, messages and documents use the new names.
 - New in 0.15.1 (4 December 2026), from opening the review sheet and workbook in Excel (they had
   been checked in LibreOffice only). The pale orange of decisions still to make in the review sheet,
   and the pale red of empty Mandatory cells in the workbook, now show in Excel: Excel draws a
@@ -578,7 +586,7 @@ sample table with few details. Counts are judged on the top half of the rows, so
 kept below the counts do not hide them. Sample details are recognised by words (date, latitude,
 depth, site, volume ...) and by the names and common names of FAIRe's sampleMetadata terms.
 
-*FAIRe mapper: identify your files* reads every file (each Excel sheet on its own), finds the
+*Prepare files* reads every file (each Excel sheet on its own), finds the
 sample tables first, and uses their sample names to recognise the OTU tables. It reports the kind,
 the reasons, the field to give the file to and what to check next. On the test data, the
 benchmark tables, the real and Australian datasets and the SEA-MES record (87 tables and texts,
@@ -798,7 +806,7 @@ as some models refuse a temperature or a token limit. Keys are read from the env
 refused key (401 or 403), a wrong address or model (404) or a service that cannot be reached stops
 the run at once with a plain message; other errors discard that column's answer.
 
-**As a Galaxy tool** (*FAIRe mapper: ask a language model*, added 6 November 2026, Galaxy 25.1 or
+**As a Galaxy tool** (*Review matches with a language model*, added 6 November 2026, Galaxy 25.1 or
 later). The user chooses where the answers come from:
 
 - *The model this Galaxy server provides*: the server's job rules set four environment variables
@@ -888,7 +896,7 @@ example with pandoc).
 <details>
 <summary>Show the details</summary>
 
-`faire_method_details.py` (Galaxy: **FAIRe mapper: find method details**) does without a model what
+`faire_method_details.py` (Galaxy: **Find method details**) does without a model what
 `faire_mapper_methods.py` does with one, for the terms about how the samples were processed. It reads
 the methods sentence by sentence and proposes a value for each FAIRe term it recognises, with the
 sentence it came from:
