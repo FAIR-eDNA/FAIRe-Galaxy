@@ -430,7 +430,7 @@ python '$__tool_directory__/faire_mapper.py' map
                         <has_text text="5B6770"/>
                         <has_text text="1D7F74"/>
                         <!-- Excel draws a conditional fill from bgColor, LibreOffice from fgColor -->
-                        <has_text text="&lt;bgColor rgb=&quot;00F8CBAD&quot;/&gt;"/>
+                        <has_text text="&lt;bgColor rgb=&quot;00F8CBAD&quot;"/>
                         <not_has_text text="FBEFD9"/>
                     </has_archive_member>
                     <!-- named as the user sees it in Galaxy, not by its file name (dataset_N.dat) -->
