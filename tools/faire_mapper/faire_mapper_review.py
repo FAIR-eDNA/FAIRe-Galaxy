@@ -9,8 +9,8 @@ FAIRe term (or a MIxS or Darwin Core term when no FAIRe term fits), the score, t
 the replacement FAIRe term (a drop-down with the column's best candidates first, a blank line, then
 every FAIRe term), what else to check for that column, the mapper's reasoning and what the column is
 kept as if the match is rejected (its own term). The rows that need a decision come first, and their
-decision cells are highlighted until one is chosen; the rows the mapper accepted, and decisions
-carried over, follow in grey. The other sheets say how to review and give the additional checks to
+decision cells are highlighted in pale orange until one is chosen; the rows the mapper accepted, and
+decisions carried over, follow in lighter text. The other sheets say how to review and give the additional checks to
 make, the full crosswalk (Crosswalk (details), hidden), which apply mapping uses to apply the
 decisions, and the drop-down lists (Choices, hidden).
 
@@ -52,9 +52,9 @@ LAYOUT = [INPUT, EXAMPLES, PROPOSED, SCORE, CALL_HEAD, DECISION, REPLACEMENT, AL
 WIDTHS = {INPUT: 24, EXAMPLES: 30, PROPOSED: 30, SCORE: 7, CALL_HEAD: 12, DECISION: 14, REPLACEMENT: 30,
           ALSO: 40, REASON: 70, KEPT: 26}
 TOP = 3   # rows above the headings: the title, what to do, and the decisions still needed
-NEEDS = PatternFill('solid', fgColor='FBE3A0')   # a decision still to make (pale amber)
+NEEDS = PatternFill('solid', fgColor='F8CBAD')   # a decision still to make (pale orange, unlike review's yellow)
 DONE = PatternFill('solid', fgColor='D5EDE9')    # no decisions left (pale green)
-MUTED = Font(name='Calibri', size=11, color='595959')   # rows that need no work: accepted or carried over
+MUTED = Font(name='Calibri', size=11, color='595959')   # lighter text: rows that need no work (accepted, carried over)
 EARLIER = 'Earlier review'
 CARRIED = 'carried over: '
 DECISIONS = ('Accept', 'Reject', 'Change')
@@ -378,8 +378,9 @@ def write_review_sheet(path, proposals, profiles, terms, review_rows, table_name
     first, last = TOP + 2, TOP + 1 + len(rows)
 
     ws.cell(1, 1, f'Review of the terms proposed for {table_name}').font = Font(bold=True, size=12)
-    ws.cell(2, 1, "Choose Accept, Reject or Change in Reviewer's decision for each highlighted row. The rows the "
-                  "mapper accepted follow, in grey: check them too. The How to review sheet explains each column."
+    ws.cell(2, 1, "Choose Accept, Reject or Change in Reviewer's decision wherever it is highlighted in orange. The rows "
+                  "the mapper accepted follow, in lighter text (their call is green): check them too. The How to review "
+                  "sheet explains each column."
             + (' Decisions from your earlier review are filled in (see Earlier review).' if carry is not None else ''))
     ws.append([])   # row 3: the count, below
     ws.append(headers)
@@ -438,7 +439,7 @@ def write_review_sheet(path, proposals, profiles, terms, review_rows, table_name
         ws.conditional_formatting.add(f'A{first}:A{last} {dcol}{first}:{dcol}{last}', rule)
         count = f'SUMPRODUCT({needs(first, last)})'
         ws['A3'] = (f'=IF({count}=0,"No decisions still needed: every match for review has one.",'
-                    f'"Decisions still needed: "&{count}&" (highlighted below)")')
+                    f'"Decisions still needed: "&{count}&" (highlighted in orange below)")')
         ws.conditional_formatting.add('A3', FormulaRule(formula=[f'{count}>0'], fill=NEEDS))
         ws.conditional_formatting.add('A3', FormulaRule(formula=[f'{count}=0'], fill=DONE))
     ws['A3'].font = Font(bold=True)
@@ -500,10 +501,10 @@ def how_to_review(table_name, earlier_name=None):
         "column is kept as your own term). The mapper's call is coloured: yellow for review, grey for no match, "
         'green for accept.',
         '',
-        'The rows that need a decision come first, and their decision cells are highlighted until you choose one. '
-        'The count at the top of the sheet says how many are left. The rows with no match follow, then, in grey, '
-        'the rows the mapper accepted: these are marked Accept already, but check them too and change any that are '
-        'wrong.',
+        'The rows that need a decision come first, and their input term and decision cells are highlighted in '
+        'orange until you choose one. The count at the top of the sheet says how many are left. The rows with no '
+        'match follow, then, in lighter text, the rows the mapper accepted (their call is green): these are marked '
+        'Accept already, but check them too and change any that are wrong.',
         '',
         "For each row, choose a Reviewer's decision:",
         '- Accept: the proposed term is right. When no FAIRe term fits, the mapper may propose a MIxS or Darwin '
@@ -538,7 +539,7 @@ def how_to_review(table_name, earlier_name=None):
             'filled in: each rejection and change, and each acceptance where the mapper still proposes the same term. '
             'The Earlier review column says what happened to each row. Look at the rows marked new column, and at '
             'those marked check again: you accepted their match before, but the mapper now proposes another term, so '
-            'they are highlighted for a decision. The rows carried over come last and need no more work, though you '
+            'they are highlighted in orange for a decision. The rows carried over come last and need no more work, though you '
             'can still change them.',
             '']
     return lines
