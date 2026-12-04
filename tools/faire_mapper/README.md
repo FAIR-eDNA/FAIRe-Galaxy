@@ -26,7 +26,7 @@ model is used, as agreed; the tools are built so one can be added later (see bel
 
 ## Status
 
-- Version 0.14.0. `planemo lint`: passes with no warnings. `pyflakes`: clean.
+- Version 0.15.0. `planemo lint`: passes with no warnings. `pyflakes`: clean.
 - Goes to Galaxy Australia as an early version with the wrapped FAIRe tools (decided 6 November
   2026). Each tool's help starts with a note saying so, which asks users to check the results and
   send problems to the Galaxy Australia help desk (to confirm with Galaxy Australia, question 8).
@@ -42,6 +42,21 @@ model is used, as agreed; the tools are built so one can be added later (see bel
 <details>
 <summary><b>Version history</b> (newest first, with the reviews and trials behind each change)</summary>
 
+- New in 0.15.0 (4 December 2026), to point the person to what to do next. The workbook's README
+  sheet now opens as the FAIRe tools app does: *Your progress*, the app's seven stages with the same
+  names and states (a symbol and a word as well as the app's colours), and a *Next step* box with the
+  one thing to do next and links to the sheets it concerns (*Go to sampleMetadata*). A table and
+  chart, *How complete the workbook is*, give the Mandatory and Highly recommended terms of
+  projectMetadata and sampleMetadata filled, partly filled or empty. In those two sheets, the cells of
+  Mandatory terms with no value are highlighted in pale red, only on the rows each term applies to, by
+  conditional formatting, so each highlight clears when the cell is filled in. The number of mandatory
+  terms is the same wherever it is given, and a missing experimentRunMetadata is reported apart from
+  them. The review sheet now describes its colours as it shows them: the rows the mapper accepted are
+  in lighter text, with their call in green (0.14.0 said "in grey", the colour of no match), and the
+  cells still needing a decision are highlighted in pale orange, which is easier to tell from the
+  yellow of review than 0.14.0's pale amber. The values written are unchanged: on the SEA-MES
+  pipeline and the app's three demonstration flows, every FAIRe sheet, FAIRe-fier's findings and every
+  converter's output are the same as with 0.14.0.
 - New in 0.14.0 (2 December 2026), to make the review quicker to work through in Excel. The review
   sheet puts the rows that need a decision first, with their decision cells highlighted until one is
   chosen, then the rows with no match, then, in grey, the rows the mapper accepted and any decisions

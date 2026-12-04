@@ -390,7 +390,7 @@ python '$__tool_directory__/faire_mapper.py' map
              column has a MIxS term too, which comes first in the replacement list. The mapper's call is
              coloured as in the Shiny app (review yellow, no match grey, accept green), and rows are not
              shaded. A title and a count of the decisions still needed (a formula) are above the headings;
-             decision cells still to fill are highlighted (conditional formatting, pale amber); commonly
+             decision cells still to fill are highlighted (conditional formatting, pale orange); commonly
              confused terms are noted on their rows (Also check); Crosswalk (details) is hidden -->
         <test expect_num_outputs="7">
             <param name="table" value="review_table.csv"/>
@@ -428,7 +428,7 @@ python '$__tool_directory__/faire_mapper.py' map
                         <has_text text="F0CC3C"/>
                         <has_text text="5B6770"/>
                         <has_text text="1D7F74"/>
-                        <has_text text="FBE3A0"/>
+                        <has_text text="F8CBAD"/>
                         <not_has_text text="FBEFD9"/>
                     </has_archive_member>
                     <!-- named as the user sees it in Galaxy, not by its file name (dataset_N.dat) -->

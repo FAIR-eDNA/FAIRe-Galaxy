@@ -32,6 +32,7 @@ from pathlib import Path
 import pandas as pd
 from openpyxl import Workbook
 from openpyxl.comments import Comment
+from openpyxl.formatting.rule import FormulaRule
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
@@ -95,6 +96,11 @@ class Log:
         self.review_details = Counter()   # and with find method details' review sheets: {(tier, outcome): n}
         self.draft_applied = []   # matches for review applied without a decision (include_review)
         self.draft_held = []      # matches for review not applied all the same: Mandatory or commonly confused terms
+        # How complete the workbook is, for the README: {sheet: {level: Counter(filled, partly, empty)}}, for the
+        # Mandatory and Highly recommended terms; and the cells of Mandatory terms left empty, to highlight
+        self.completeness = {s: {lv: Counter() for lv in ('M', 'HR')} for s in ('projectMetadata', 'sampleMetadata')}
+        self.empty_project = set()   # terms of projectMetadata
+        self.empty_sample = {}       # {term of sampleMetadata: [row indices]}
 
     def add(self, section, line):
         self.sections[section].append(line)
@@ -164,34 +170,160 @@ def review_lines(log):
     return lines, warnings
 
 
-def write_readme(ws, readme, log, warnings, project_id, stamp):
-    """The README sheet: a summary at the top (what to review before submitting, highlighted, and a table
-    and chart of the reviewer's decisions), then the lines FAIRe-ator's README has and the review lines."""
+# The stages of the FAIRe tools app and their states, shown as the app shows them (shiny/R/journey.R and
+# www/styles.css): a symbol and a word as well as a colour, so none rests on colour alone
+STATUS = {'done': ('✔ Done', '1D6B38', 'E3F1E7'), 'todo': ('! To do', '8A4B00', 'FFF0DC'),
+          'optional': ('○ Optional', '45525A', 'EEF1F2'), 'blocked': ('… Waiting', '5B6770', 'F4F5F6')}
+EMPTY_FILL = 'FFC7CE'   # a Mandatory cell with no value, in projectMetadata and sampleMetadata (pale red)
+
+
+def progress(facts, log):
+    """Where this workbook stands, in the seven stages of the FAIRe tools app, as [(stage, status, detail)],
+    and the next step, as (what to do, the sheets it concerns, then [(what to do after, sheet or None)])."""
+    n_p, n_s = len(log.empty_project), len(log.empty_sample)
+    dna = 'qPCR or ddPCR results' if facts['targeted'] else 'OTU or ASV tables'
+    left, d = facts['left_for_review'], (facts['review'] or {}).get('decisions')
+    own = f"; {_n(facts['n_own'], 'column', 'columns')} kept as your own terms" if facts['n_own'] else ''
+    if left:
+        review = ('todo', f"{_n(left, 'match', 'matches')} for review not decided, so kept as your own terms")
+    elif d:
+        review = ('done', f"Review applied: {d['Accept']} accepted, {d['Change']} changed, {d['Reject']} rejected")
+    else:
+        review = ('done', 'Mapped with a crosswalk')
+    stages = [
+        ('Prepare files', 'done',
+         f"{facts['table']}: {_n(facts['n_samples'], 'sample', 'samples')}, {_n(facts['n_columns'], 'column', 'columns')}"),
+        ('Map sample information', 'todo' if n_s else 'done',
+         (f"{_n(n_s, 'mandatory term', 'mandatory terms')} of sampleMetadata with values missing (highlighted in red)"
+          if n_s else 'sampleMetadata written') + own),
+        ('Review matches',) + review,
+        ('Complete methods and project information', 'todo' if n_p else 'done',
+         f"{_n(n_p, 'mandatory term', 'mandatory terms')} of projectMetadata with values missing (highlighted in red)"
+         if n_p
+         else f"{_n(facts['n_project_values'], 'value', 'values')} given"),
+        ('Add DNA results and build the workbook', 'done' if facts['has_dna'] else 'todo',
+         f'Workbook built with the {dna}' if facts['has_dna'] else f'Workbook built without {dna}'),
+        ('Check the workbook', 'todo', 'Not checked yet: run FAIRe-fier on this workbook'),
+        ('Export or convert', 'blocked', 'Optional, for publishing or analysis: waits for a workbook that passes '
+                                         'FAIRe-fier'),
+    ]
+    fairefier = ('Check the workbook with FAIRe-fier, and correct what it reports. It checks the format and the '
+                 'required fields, not whether the values are right.', None)
+    if n_p or n_s:
+        sheets = [x for x, k in (('projectMetadata', n_p), ('sampleMetadata', n_s)) if k]
+        first = (f"Give values for the {_n(n_p + n_s, 'mandatory term', 'mandatory terms')} highlighted in red in "
+                 f"{' and '.join(sheets)}, or a FAIRe missing-value term (such as 'missing: not collected'). Fill "
+                 f"them in here, or in your table or project values and write the workbook again.", sheets)
+    elif left:
+        first = (f"Decide the {_n(left, 'match', 'matches')} for review in the review sheet, then write the workbook "
+                 f"again.", None)
+    elif not facts['has_dna']:
+        first = (f'Add your {dna} and write the workbook again, if you will publish occurrences (GBIF or OBIS) or '
+                 f'analyse the data in QIIME 2.', None)
+    else:
+        first = fairefier
+    then = []
+    if facts['n_changes']:
+        then.append((f"Look over the {_n(facts['n_changes'], 'value', 'values')} the mapper converted from your "
+                     f"table, on the {CHANGED_SHEET} sheet.", CHANGED_SHEET))
+    if first is not fairefier:
+        then.append(fairefier)
+    then.append(('Then, if you are publishing or analysing the data, convert the workbook for NCBI, ENA, GBIF, OBIS '
+                 'or QIIME 2.', None))
+    return stages, first, then
+
+
+def _stacked_bar(ws, top, n, colours, anchor):
+    """A stacked bar chart of the table at row top (its headings) and the n rows below, beside it at anchor.
+    The heading above names the chart, so it has no title of its own (one sat on the axis numbers). The legend
+    goes below the bars, not over them. The colours read for red-green colour blindness (Okabe and Ito's), and a
+    white edge parts the stacked segments, so they do not rest on colour alone; the table gives the numbers."""
     from openpyxl.chart import BarChart, Reference
+    chart = BarChart()
+    chart.type, chart.grouping, chart.overlap = 'bar', 'stacked', 100
+    chart.title, chart.style, chart.height, chart.width = None, 10, 3.6 + 1.1 * n, 13
+    chart.add_data(Reference(ws, min_col=2, max_col=1 + len(colours), min_row=top, max_row=top + n),
+                   titles_from_data=True)
+    chart.set_categories(Reference(ws, min_col=1, min_row=top + 1, max_row=top + n))
+    for series, colour in zip(chart.series, colours):
+        series.graphicalProperties.solidFill = colour
+        series.graphicalProperties.line.solidFill = 'FFFFFF'
+        series.graphicalProperties.line.width = 12700
+    chart.y_axis.majorGridlines = None
+    chart.x_axis.scaling.orientation = 'maxMin'  # the first row of the table at the top
+    chart.y_axis.crosses = 'max'  # and so the value axis at the bottom
+    chart.y_axis.delete = chart.x_axis.delete = False
+    chart.legend.position, chart.legend.overlay = 'b', False
+    ws.add_chart(chart, anchor)
+
+
+def write_readme(ws, readme, log, warnings, project_id, stamp, facts):
+    """The README sheet: a summary at the top, then the lines FAIRe-ator's README has and the review lines. The
+    summary gives the progress through the seven stages of the FAIRe tools app and the next step, what to review
+    before submitting (highlighted), how complete the workbook is, and the reviewer's decisions, each as a table
+    with a chart beside it."""
     from openpyxl.styles import Alignment
     navy, wrap = '1F4E79', Alignment(wrap_text=True, vertical='top')
     fills = {'warn': PatternFill('solid', fgColor='FFEB9C'), 'bad': PatternFill('solid', fgColor='FFC7CE'),
-             'good': PatternFill('solid', fgColor='C6EFCE'), 'head': PatternFill('solid', fgColor='D9E1F2')}
+             'good': PatternFill('solid', fgColor='C6EFCE'), 'head': PatternFill('solid', fgColor='D9E1F2'),
+             'next': PatternFill('solid', fgColor=STATUS['todo'][2])}
     ws.column_dimensions['A'].width = 36
     for col in 'BCDEF':
         ws.column_dimensions[col].width = 13
+    ws.sheet_properties.tabColor = navy
 
     def heading(text, size=13, colour=navy):
         ws.append([text])
         ws.cell(ws.max_row, 1).font = Font(bold=True, size=size, color=colour)
 
-    def boxed(text, fill):
+    def boxed(text, fill, sheet=None):
         ws.append([text])
         r = ws.max_row
         ws.merge_cells(start_row=r, start_column=1, end_row=r, end_column=6)
         c = ws.cell(r, 1)
-        c.fill, c.alignment = fills[fill], wrap
+        c.fill, c.alignment = fills[fill] if fill else PatternFill(), wrap
         ws.row_dimensions[r].height = 15.5 * (1 + len(text) // 85)
+        # a link to each sheet it concerns, on a line of its own (LibreOffice does not wrap a linked cell)
+        for where in ([sheet] if isinstance(sheet, str) else sheet or []):
+            ws.append(['\u2192 Go to ' + where])
+            g = ws.cell(ws.max_row, 1)
+            g.hyperlink = f"#'{where}'!A1"
+            g.font = Font(color='0563C1', underline='single')
+        return c
+
+    def table_head(cells):
+        ws.append(cells)
+        for c in ws[ws.max_row][:len(cells)]:
+            c.font, c.fill = Font(bold=True), fills['head']
+        return ws.max_row
 
     heading(f'FAIRe workbook for {project_id}', size=16)
     ws.append([f'Made by FAIRe mapper {__version__} on {stamp[:10]}. Check it before you submit it anywhere.'])
     ws.cell(ws.max_row, 1).font = Font(italic=True)
     ws.append([])
+
+    # where the workbook stands, as the FAIRe tools app shows it, and the next step
+    stages, (first, sheet), then = progress(facts, log)
+    heading('Your progress')
+    table_head(['Stage', 'Status', 'Where it stands'])
+    ws.merge_cells(start_row=ws.max_row, start_column=3, end_row=ws.max_row, end_column=6)
+    for stage, status, detail in stages:
+        word, ink, paper = STATUS[status]
+        ws.append([stage, word, detail])
+        r = ws.max_row
+        ws.merge_cells(start_row=r, start_column=3, end_row=r, end_column=6)
+        ws.cell(r, 1).alignment = ws.cell(r, 3).alignment = wrap
+        b = ws.cell(r, 2)
+        b.font, b.fill = Font(bold=status in ('done', 'todo'), color=ink), PatternFill('solid', fgColor=paper)
+        b.alignment = Alignment(vertical='top')
+        ws.row_dimensions[r].height = 15.5 * max(1 + len(detail) // 60, 1 + len(stage) // 42)
+    ws.append([])
+    heading('Next step', colour=STATUS['todo'][1])
+    boxed(first, 'next', sheet)
+    for text, where in then:
+        boxed('\u2022 ' + text, None, where)
+    ws.append([])
+
     heading('To review before you submit', colour='9C0006')
     review = [w[0].upper() + w[1:] for w in warnings]
     review += [w[0].upper() + w[1:] for w in log.sections['Warnings'] if w not in warnings]
@@ -200,16 +332,40 @@ def write_readme(ws, readme, log, warnings, project_id, stamp):
     if len(review) > 8:
         boxed(f'And {len(review) - 8} more warnings: see the log.', 'warn')
     empty = log.sections['Mandatory terms with no value']
-    if empty:
-        names = [re.split(r' \(|:', x)[0] for x in empty]
-        boxed(f"{_n(len(empty), 'mandatory term has', 'mandatory terms have')} no value: "
-              f"{', '.join(dict.fromkeys(names))}. Fill {'it' if len(empty) == 1 else 'them'} in, or give a "
-              f"FAIRe missing-value term (such as 'missing: not collected').", 'bad')
+    terms = [x for x in empty if re.search(r'\((projectMetadata|sampleMetadata)', x)]
+    if terms:
+        bare = [re.split(r' \(|:', x)[0] for x in terms]   # a term in both sheets (assay_name) names its sheet
+        names = [b if bare.count(b) == 1 else f"{b} ({re.search(r'(projectMetadata|sampleMetadata)', x).group(1)})"
+                 for b, x in zip(bare, terms)]
+        boxed(f"{_n(len(names), 'mandatory term has', 'mandatory terms have')} values missing: {', '.join(names)}. "
+              f"Fill {'it' if len(names) == 1 else 'them'} in (the empty cells are highlighted in red), or give a FAIRe "
+              f"missing-value term (such as 'missing: not collected').", 'bad')
+    for x in empty:
+        if x not in terms:   # experimentRunMetadata with no rows, or a library term empty
+            boxed((x if x.startswith('experimentRunMetadata') else x[0].upper() + x[1:]) + '.', 'bad')
     if not review and not empty:
         boxed('FAIRe mapper flagged nothing. The values still rest on the review: check them, and run FAIRe-fier.',
               'good')
     boxed('Run FAIRe-fier on the workbook: it checks the format and the required fields, not whether the values '
           'are right.', 'warn' if review or empty else 'good')
+
+    # how complete the workbook is: the Mandatory and Highly recommended terms of this study, filled or not
+    rows = [[f'{sheet}: {label}', c['filled'], c['partly'], c['empty']]
+            for sheet, by_level in log.completeness.items()
+            for lv, label in (('M', 'mandatory'), ('HR', 'highly recommended'))
+            for c in [by_level[lv]] if sum(c.values())]
+    if rows:
+        ws.append([])
+        heading('How complete the workbook is')
+        top = table_head(['Terms', 'Filled', 'Partly filled', 'Empty'])
+        for row in rows:
+            ws.append(row)
+        ws.append(['Partly filled: given for some samples (or assays) only. The terms are those of this study: its '
+                   'assay type and sample types.'])
+        ws.cell(ws.max_row, 1).font = Font(italic=True)
+        _stacked_bar(ws, top, len(rows), ('009E73', 'E69F00', 'A5A5A5'), f'G{top - 1}')
+        for _ in range(max(1, math.ceil((3.6 + 1.1 * len(rows)) / 0.53) - len(rows))):   # room for the chart
+            ws.append([])
 
     # the reviewer's decisions, as a table and a chart
     table = []
@@ -226,34 +382,14 @@ def write_readme(ws, readme, log, warnings, project_id, stamp):
     if table:
         ws.append([])
         heading('Decisions on the mapping')
-        ws.append(['', 'Accepted', 'Changed', 'Rejected', 'Not decided'])
-        top = ws.max_row
-        for c in ws[top][:5]:
-            c.font, c.fill = Font(bold=True), fills['head']
+        top = table_head(['', 'Accepted', 'Changed', 'Rejected', 'Not decided'])
         for row in table:
             ws.append(row)
         if r and r.get('carried'):
             ws.append([f"{_n(r['carried'], 'decision was', 'decisions were')} carried over from an earlier review."])
             ws.cell(ws.max_row, 1).font = Font(italic=True)
-        # The heading above names the chart, so it has no title of its own (one sat on the axis numbers). The
-        # legend goes below the bars, not over them. The colours read for red-green colour blindness (Okabe
-        # and Ito's blue, reddish purple and orange, with grey for no decision), and a white edge parts the
-        # stacked segments, so they do not rest on colour alone; the table beside gives the numbers.
-        chart = BarChart()
-        chart.type, chart.grouping, chart.overlap = 'bar', 'stacked', 100
-        chart.title, chart.style, chart.height, chart.width = None, 10, 3.6 + 1.1 * len(table), 13
-        chart.add_data(Reference(ws, min_col=2, max_col=5, min_row=top, max_row=top + len(table)), titles_from_data=True)
-        chart.set_categories(Reference(ws, min_col=1, min_row=top + 1, max_row=top + len(table)))
-        for series, colour in zip(chart.series, ('0072B2', 'CC79A7', 'E69F00', 'A5A5A5')):
-            series.graphicalProperties.solidFill = colour
-            series.graphicalProperties.line.solidFill = 'FFFFFF'
-            series.graphicalProperties.line.width = 12700
-        chart.y_axis.majorGridlines = None
-        chart.x_axis.scaling.orientation = 'maxMin'  # the first row of the table at the top
-        chart.y_axis.crosses = 'max'  # and so the value axis at the bottom
-        chart.y_axis.delete = chart.x_axis.delete = False
-        chart.legend.position, chart.legend.overlay = 'b', False
-        ws.add_chart(chart, f'G{top - 1}')
+        # blue, reddish purple and orange, with grey for no decision
+        _stacked_bar(ws, top, len(table), ('0072B2', 'CC79A7', 'E69F00', 'A5A5A5'), f'G{top - 1}')
 
     ws.append([])
     heading('Details')
@@ -1365,9 +1501,18 @@ def build_workbook(args, df, rows, terms, by_name, log, others=()):
         return f'; {cond[0].lower()}{cond[1:]}' if cond.lower().startswith('mandatory') else \
             f'; mandatory {cond[0].lower()}{cond[1:]}'
     for r in pm.to_dict('records'):
-        term = r['term_name']
+        term, lvl = r['term_name'], r['requirement_level_code']
         if term == 'assay_name' and len(assays) > 1:
+            if lvl in ('M', 'HR'):
+                log.completeness['projectMetadata'][lvl]['filled'] += 1
             continue   # in the assay columns
+        if lvl in ('M', 'HR'):
+            per_assay = [not _blank(by_assay.get(x, {}).get(term)) for x in assays] if len(assays) > 1 else []
+            state = ('filled' if not _blank(project.get(term)) or (per_assay and all(per_assay))
+                     else 'partly' if any(per_assay) else 'empty')
+            log.completeness['projectMetadata'][lvl][state] += 1
+            if lvl == 'M' and state != 'filled':
+                log.empty_project.add(term)
         if r['requirement_level_code'] == 'M' and _blank(project.get(term)):
             missing = [x for x in assays if _blank(by_assay.get(x, {}).get(term))] if len(assays) > 1 else assays
             if len(assays) > 1 and not missing:
@@ -1377,7 +1522,7 @@ def build_workbook(args, df, rows, terms, by_name, log, others=()):
     cats = [str(c).strip().lower() for c in (sample_out.get('samp_category') or [''] * n)]
     for term in sample_terms:
         lvl = str(sm[term].iloc[0])
-        if lvl != 'M':
+        if lvl not in ('M', 'HR'):
             continue
         vals = sample_out[term]
         # Only the rows the condition applies to: neg_cont_type is needed for the negative controls only,
@@ -1391,6 +1536,11 @@ def build_workbook(args, df, rows, terms, by_name, log, others=()):
         elif 'unless' in cond and 'samp_category' in cond:
             needed = [i for i in range(n) if not ctrl[i]]
         empty = sum(_blank(vals[i]) for i in needed)
+        log.completeness['sampleMetadata'][lvl]['empty' if empty == len(needed) else 'partly' if empty else 'filled'] += 1
+        if lvl != 'M':
+            continue
+        if empty:
+            log.empty_sample[term] = [i for i in needed if _blank(vals[i])]
         if empty == len(needed) == n:
             log.add('Mandatory terms with no value', f'{term} (sampleMetadata{when(term)})')
         elif empty:
@@ -1420,6 +1570,16 @@ def build_workbook(args, df, rows, terms, by_name, log, others=()):
                                    else f"checkls_ver is written as the text '{checklist_ver}'")
                 + f', as the checklist defines it; the README sheet names the exact checklist ({checklist_name})')
 
+    # ---- what the README's progress section needs: the stages as the FAIRe tools app shows them
+    changes = changed_values(df, sample_out, from_column)
+    review = log.review_columns or {}
+    left = [x for x in log.sections['Left out'] if x.startswith("'") and 'for review' in x]
+    facts = {'table': args.table_name or Path(args.table).name, 'n_samples': n, 'n_columns': len(df.columns),
+             'n_own': len(user_fields),
+             'review': review, 'left_for_review': len(left), 'targeted': args.assay_type == 'targeted',
+             'has_dna': bool(amp_rows) if args.assay_type == 'targeted' else bool(otu_tables),
+             'n_project_values': sum(not _blank(v) for v in project.values()), 'n_changes': len(changes)}
+
     # ---- write
     wb = Workbook()
     ws = wb.active
@@ -1439,7 +1599,7 @@ def build_workbook(args, df, rows, terms, by_name, log, others=()):
     lines, warnings = review_lines(log)
     if lines or warnings:
         readme += ['', 'Review;'] + [w[0].upper() + w[1:] for w in warnings] + [x[0].upper() + x[1:] for x in lines]
-    write_readme(ws, readme, log, warnings, args.project_id, stamp)
+    write_readme(ws, readme, log, warnings, args.project_id, stamp, facts)
     bold = Font(bold=True)
 
     # projectMetadata
@@ -1454,6 +1614,12 @@ def build_workbook(args, df, rows, terms, by_name, log, others=()):
             row += [a if r['term_name'] == 'assay_name' else _cell(by_assay[a].get(r['term_name'])) for a in assays]
         ws.append(row)
         ws.cell(ws.max_row, 1).fill = PatternFill('solid', fgColor=LEVEL_FILL.get(r['requirement_level_code'], 'FFFFFF'))
+        if r['term_name'] in log.empty_project:
+            # A Mandatory term with values missing: its empty cells pale red until project_level, or the cell
+            # itself (an assay's), has a value
+            k, last = ws.max_row, get_column_letter(len(row))
+            ws.conditional_formatting.add(f'D{k}:{last}{k}', FormulaRule(
+                formula=[f'AND(LEN(TRIM($D{k}))=0,LEN(TRIM(D{k}))=0)'], fill=PatternFill('solid', fgColor=EMPTY_FILL)))
     for c in ws[1]:
         c.font = bold
     ws.freeze_panes = 'D2'
@@ -1474,6 +1640,7 @@ def build_workbook(args, df, rows, terms, by_name, log, others=()):
             if dp:
                 ws.cell(ws.max_row, j).number_format = '0.' + '0' * dp
     _style_sample_sheet(ws, levels, bold)
+    highlight_empty(ws, sample_terms, log.empty_sample, first_row=4)
 
     by_stage = {st: [t for t in otu_tables if t['stage'] == st] for st in ('Raw', 'Final')}
     in_place = {st: len(ts) == 1 and not ts[0]['suffix'] for st, ts in by_stage.items()}
@@ -1562,8 +1729,8 @@ def build_workbook(args, df, rows, terms, by_name, log, others=()):
     if k:
         log.add('Inputs', f'drop-down lists added to {k} columns and rows, from the Drop-down values sheet, as '
                           f'FAIRe-ator adds them')
-    changes = changed_values(df, sample_out, from_column)
     write_changes_sheet(wb, changes, args.table_name or Path(args.table).name, bold)
+    wb[CHANGED_SHEET].sheet_properties.tabColor = 'E69F00'
     log.add('Inputs', f"the {CHANGED_SHEET} sheet lists the {len(changes)} values of sampleMetadata converted from "
                       f"your table, for you to check" if changes else
                       f"no values of sampleMetadata were converted from your table (the {CHANGED_SHEET} sheet says so)")
@@ -2194,6 +2361,24 @@ def _cell(v):
         except (AttributeError, ValueError):
             pass
     return v
+
+
+def highlight_empty(ws, terms, empty, first_row):
+    """Highlight the cells of Mandatory terms left empty (pale red), as {term: [row indices]}, with conditional
+    formatting, so each highlight clears when the cell is filled in. Only the rows a term applies to: the
+    negative controls for neg_cont_type, for example."""
+    fill = PatternFill('solid', fgColor=EMPTY_FILL)
+    for j, t in enumerate(terms, 1):
+        rows = empty.get(t)
+        if not rows:
+            continue
+        col, runs, start = get_column_letter(j), [], rows[0]
+        for a, b in zip(rows, rows[1:] + [None]):   # runs of consecutive rows, as A4:A9 A12
+            if b != a + 1:
+                runs.append(f'{col}{start + first_row}' + (f':{col}{a + first_row}' if a > start else ''))
+                start = b
+        ws.conditional_formatting.add(' '.join(runs), FormulaRule(
+            formula=[f'LEN(TRIM({col}{rows[0] + first_row}))=0'], fill=fill))
 
 
 def _style_sample_sheet(ws, levels, bold):

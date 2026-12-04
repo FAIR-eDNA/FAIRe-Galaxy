@@ -1,5 +1,5 @@
 <macros>
-    <token name="@TOOL_VERSION@">0.14.0</token>
+    <token name="@TOOL_VERSION@">0.15.0</token>
     <token name="@VERSION_SUFFIX@">0</token>
     <token name="@PROFILE@">23.0</token>
     <xml name="requirements">
@@ -201,8 +201,9 @@ column of the table you gave it: the input term (the column heading), a few of i
 proposed FAIRe term, its score, the mapper's call (accept, review or no match), your decision, a
 replacement term, anything else to check for that column, and the mapper's reasoning. The mapper's
 call is coloured: yellow for review, grey for no match and green for accept. The rows that need a
-decision come first, highlighted until you choose one, and a count at the top says how many are
-left. The rows the mapper accepted follow, in grey. For each row, choose a decision from the
+decision come first, highlighted in orange until you choose one, and a count at the top says how
+many are left. The rows the mapper accepted follow, in lighter text. For each row, choose a decision
+from the
 drop-down:
 
 - **Accept**: the proposed term is right. Rows the mapper accepted are marked Accept already. When
