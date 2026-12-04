@@ -152,9 +152,13 @@ Notes for Galaxy Australia and other evaluators.
   shown at the end of every tool's help: where to start, the steps in order, and which tool serves
   which repository.
 - **Installing.** Each folder under `tools/` is one ToolShed repository with its own tests
-  (`planemo test tools/FOLDER`). The tools are not on the ToolShed yet. They will be published under
-  the ToolShed account `fair-edna`, which is still to be registered. Dependencies come from conda
-  (conda-forge and bioconda) or containers. All 160 tool
+  (`planemo test tools/FOLDER`), published on the ToolShed under the account `fair-edna`.
+  Dependencies come from conda (conda-forge and bioconda) or containers. The tools share three
+  requirement sets, one each for the Python tools, the R tools (FAIRe-ator and FAIRe2MDT) and
+  edna2obis, so that Galaxy servers can run them in three multi-package BioContainers images.
+  Each folder carries its own copy of its set; `python3 dev/check_requirements.py --targets` checks
+  the copies, runs in this repository's checks, and prints each set as BioContainers' builder takes
+  it. To change a set, change it there and in every folder that uses it. All 160 tool
   tests pass on Galaxy release_26.1 in this repository's checks; the tools were also tested on
   release_25.0. Tools use profile 23.0, except *FAIRe mapper: ask a language model* (25.1, for
   Galaxy's credentials).
@@ -374,9 +378,10 @@ planemo lint faireator fairefier faire2ena faire2ncbi faire2qiime faire2mdt edna
 planemo test faireator fairefier faire2ena faire2ncbi faire2qiime faire2mdt edna2obis faire_mapper
 ```
 
-`planemo test` downloads Galaxy and builds conda environments (R for FAIRe-ator and FAIRe2MDT;
-python, pandas and openpyxl, plus pydantic for FAIRe-fier, pyyaml for FAIRe2NCBI, and pyworms and
-pygbif for edna2obis) on the first run, which takes a while. Galaxy will not start as root, so run
+`planemo test` downloads Galaxy and builds conda environments (the three shared requirement sets:
+R for FAIRe-ator and FAIRe2MDT; python, pandas, openpyxl, pyyaml, pypdf, pydantic and jinja2 for the
+other Python tools; and edna2obis's own, with pyworms and pygbif) on the first run, which takes a
+while. Galaxy will not start as root, so run
 the tests as an ordinary user.
 
 On 11 November 2026, this repository's GitHub checks passed all 115 tool tests in the eight tool

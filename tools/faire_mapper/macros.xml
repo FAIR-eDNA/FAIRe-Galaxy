@@ -1,13 +1,16 @@
 <macros>
     <token name="@TOOL_VERSION@">0.15.0</token>
-    <token name="@VERSION_SUFFIX@">0</token>
+    <token name="@VERSION_SUFFIX@">1</token>
     <token name="@PROFILE@">23.0</token>
     <xml name="requirements">
         <requirements>
             <requirement type="package" version="3.12">python</requirement>
             <requirement type="package" version="2.2.3">pandas</requirement>
             <requirement type="package" version="3.1.5">openpyxl</requirement>
+            <requirement type="package" version="6.0.3">pyyaml</requirement>
             <requirement type="package" version="5.1.0">pypdf</requirement>
+            <requirement type="package" version="2.7.0">pydantic</requirement>
+            <requirement type="package" version="3.1.6">jinja2</requirement>
             <yield/>
         </requirements>
     </xml>

@@ -235,6 +235,8 @@ jobs:
       run: pip install flake8 flake8-import-order
     - name: Flake8
       run: echo '${{ needs.setup.outputs.repository-list }}' | xargs -d '\n' flake8 --output-file pylint_report.txt --tee
+    - name: Check the shared requirement sets
+      run: python dev/check_requirements.py --targets
     - uses: actions/upload-artifact@v7
       if: ${{ failure() }}
       with:
