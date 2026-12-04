@@ -1152,7 +1152,7 @@ python '$__tool_directory__/faire_mapper_apply.py'
             <assert_stderr>
                 <has_text text="OTU table 'apply_reef.csv': no read counts were found"/>
                 <has_text text="It looks like a sample table (one row per sample, with sample details)"/>
-                <has_text text="give it as 'Your table' in FAIRe mapper"/>
+                <has_text text="give it as 'Your table' in Profile sample sheet columns, Map sample information and Add DNA results and build the workbook"/>
             </assert_stderr>
         </test>
         <!-- A taxonomy table given as an OTU table: stops, and says where it goes -->
