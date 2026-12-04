@@ -26,7 +26,7 @@ model is used, as agreed; the tools are built so one can be added later (see bel
 
 ## Status
 
-- Version 0.13.4. `planemo lint`: passes with no warnings. `pyflakes`: clean.
+- Version 0.14.0. `planemo lint`: passes with no warnings. `pyflakes`: clean.
 - Goes to Galaxy Australia as an early version with the wrapped FAIRe tools (decided 6 November
   2026). Each tool's help starts with a note saying so, which asks users to check the results and
   send problems to the Galaxy Australia help desk (to confirm with Galaxy Australia, question 8).
@@ -42,6 +42,24 @@ model is used, as agreed; the tools are built so one can be added later (see bel
 <details>
 <summary><b>Version history</b> (newest first, with the reviews and trials behind each change)</summary>
 
+- New in 0.14.0 (2 December 2026), to make the review quicker to work through in Excel. The review
+  sheet puts the rows that need a decision first, with their decision cells highlighted until one is
+  chosen, then the rows with no match, then, in grey, the rows the mapper accepted and any decisions
+  carried over from an earlier review. A count above the headings ("Decisions still needed: 2") is a
+  formula, so it counts down as the reviewer works, in Excel and LibreOffice. New columns give a few of
+  each column's values (*Example values*) and the additional checks for that column (*Also check*), such
+  as commonly confused terms, which were only on their own sheet. The decision and replacement now
+  follow the mapper's call, with the reasoning to their right, so the task is on screen without
+  scrolling. *How to review* is the second sheet, and *Crosswalk (details)* is hidden. Review sheets are
+  read by their headings wherever the heading row is, so sheets from earlier versions are read as
+  before, by *apply mapping*, by *propose mapping* (as an earlier review), by the FAIRe tools app and by
+  the AI assistant. *Apply mapping* adds a sheet to the workbook, *What the mapper changed*, last, so
+  the FAIRe sheets keep their places: each value of sampleMetadata that differs from the table, beside
+  the value as written, by sample (dates, units, coordinates and durations, for example). It is for
+  checking only: corrections go in the table or the review, and the workbook is written again. The
+  values written are unchanged: on the SEA-MES pipeline (`dev/faire_mapper_seames/run.sh`) and the
+  app's three demonstration flows, every FAIRe sheet, FAIRe-fier's findings and every converter's
+  output are the same as with 0.13.4.
 - New in 0.13.4 (30 November 2026), from Oliver's use of the Shiny app: for metabarcoding, *apply
   mapping* writes pcr_0_1 = 1 when no value is given, as metabarcoding always uses PCR, and warns if it
   is given as 0. *Propose mapping* no longer lists pcr_0_1 among the mandatory terms with no value, and

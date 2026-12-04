@@ -371,6 +371,25 @@ python '$__tool_directory__/faire_mapper_apply.py'
                     <has_text text="column mapping: 10 accepted, 1 changed and 2 rejected by the reviewer"/>
                     <has_text text="11 decisions were carried over from an earlier review of the mapping"/>
                     <has_text text="'Volume filtered' to samp_vol_we_dna_ext"/>
+                    <has_text text="the What the mapper changed sheet lists the 12 values of sampleMetadata converted from your table"/>
+                </assert_contents>
+            </output>
+            <!-- Each converted value beside the value as written, on a sheet of its own, last, so the FAIRe
+                 sheets keep their places -->
+            <output name="workbook" ftype="xlsx">
+                <assert_contents>
+                    <has_archive_member path="xl/workbook.xml">
+                        <has_text text="name=&quot;Drop-down values&quot; sheetId=&quot;7&quot;"/>
+                        <has_text text="name=&quot;What the mapper changed&quot; sheetId=&quot;8&quot;"/>
+                    </has_archive_member>
+                    <has_archive_member path="xl/worksheets/sheet8.xml">
+                        <has_text text="Values of sampleMetadata that differ from map_round2.csv"/>
+                        <has_text text="As written in your table"/>
+                        <has_text text="13/09/2017"/>
+                        <has_text text="2017-09-13"/>
+                        <has_text text="500 mL"/>
+                        <has_text text="P316D"/>
+                    </has_archive_member>
                 </assert_contents>
             </output>
         </test>

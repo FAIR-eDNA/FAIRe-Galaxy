@@ -1,14 +1,21 @@
 """The review sheet: an Excel workbook in which a person checks propose mapping's matches, one row for
 each column of their table, and which apply mapping reads in place of the crosswalk.
 
-Its first sheet, Review, has one row per column: the input term (the column's heading), the proposed
+Its first sheet, Review, opens with a title, a line on what to do and the number of decisions still
+needed (a formula, so it counts down as the reviewer works), then the column headings. Each row below
+is one column of the table: the input term (the column's heading), example values, the proposed
 FAIRe term (or a MIxS or Darwin Core term when no FAIRe term fits), the score, the mapper's call
-(accept, review or no match), the mapper's reasoning, the reviewer's decision (Accept, Reject or
-Change, from a drop-down), the replacement FAIRe term (a drop-down with the column's best candidates
-first, a blank line, then every FAIRe term) and what the column is kept as if the match is rejected
-(its own term). The other sheets give the additional checks to make, how to review, the full
-crosswalk (Crosswalk (details)), which apply mapping uses to apply the decisions, and the drop-down
-lists (Choices, hidden).
+(accept, review or no match), the reviewer's decision (Accept, Reject or Change, from a drop-down),
+the replacement FAIRe term (a drop-down with the column's best candidates first, a blank line, then
+every FAIRe term), what else to check for that column, the mapper's reasoning and what the column is
+kept as if the match is rejected (its own term). The rows that need a decision come first, and their
+decision cells are highlighted until one is chosen; the rows the mapper accepted, and decisions
+carried over, follow in grey. The other sheets say how to review and give the additional checks to
+make, the full crosswalk (Crosswalk (details), hidden), which apply mapping uses to apply the
+decisions, and the drop-down lists (Choices, hidden).
+
+Sheets are read by their column headings, wherever the heading row is (header_row), so review sheets
+from earlier versions, with the headings in row 1 and the columns in another order, are read too.
 
 When propose mapping is given an earlier review of the same table, its decisions are carried over
 (carry_over) and the Review sheet gains a last column, Earlier review, which says for each row
@@ -22,7 +29,8 @@ import zipfile
 import pandas as pd
 from openpyxl import load_workbook, Workbook
 from openpyxl.comments import Comment
-from openpyxl.styles import Alignment, Font, PatternFill
+from openpyxl.formatting.rule import FormulaRule
+from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 
@@ -37,6 +45,16 @@ INPUT, PROPOSED, SCORE, CALL_HEAD, REASON, DECISION, REPLACEMENT, KEPT = (
     'Input term', 'Proposed FAIRe term', 'Score', "Mapper's call", "Mapper's reasoning", "Reviewer's decision",
     'Replacement FAIRe term', 'If rejected, kept as')
 HEADERS = [INPUT, PROPOSED, SCORE, CALL_HEAD, REASON, DECISION, REPLACEMENT, KEPT]
+EXAMPLES, ALSO = 'Example values', 'Also check'
+# The Review sheet's columns, in the order written: the column and its values, the proposal, the
+# decision, then the reasons. Input term stays first: the replacement drop-down looks it up in column A.
+LAYOUT = [INPUT, EXAMPLES, PROPOSED, SCORE, CALL_HEAD, DECISION, REPLACEMENT, ALSO, REASON, KEPT]
+WIDTHS = {INPUT: 24, EXAMPLES: 30, PROPOSED: 30, SCORE: 7, CALL_HEAD: 12, DECISION: 14, REPLACEMENT: 30,
+          ALSO: 40, REASON: 70, KEPT: 26}
+TOP = 3   # rows above the headings: the title, what to do, and the decisions still needed
+NEEDS = PatternFill('solid', fgColor='FBE3A0')   # a decision still to make (pale amber)
+DONE = PatternFill('solid', fgColor='D5EDE9')    # no decisions left (pale green)
+MUTED = Font(name='Calibri', size=11, color='595959')   # rows that need no work: accepted or carried over
 EARLIER = 'Earlier review'
 CARRIED = 'carried over: '
 DECISIONS = ('Accept', 'Reject', 'Change')
@@ -143,6 +161,15 @@ def _term_of(replacement):
     return term[6:] if term.startswith('FAIRe:') else term
 
 
+def header_row(ws, limit=10):
+    """The row of the Review sheet's column headings: the first with an Input term heading. Row 1 in
+    sheets from mapper 0.13 and before; below the title and the count of decisions in later ones."""
+    for i, row in enumerate(ws.iter_rows(min_row=1, max_row=limit, values_only=True), 1):
+        if any(str(c or '').strip() == INPUT for c in row):
+            return i
+    return 1
+
+
 def read_earlier_review(path):
     """The decisions of an earlier review, by input term, as ({column: {decision, replacement, proposed}}, kind).
     A review sheet holds every decision (Accept, Reject or Change). A crosswalk holds only the matches
@@ -151,7 +178,8 @@ def read_earlier_review(path):
     if is_review_sheet(path):
         with open(path, 'rb') as f:   # a file object, as Galaxy's file names end in .dat
             wb = load_workbook(io.BytesIO(f.read()), data_only=True, read_only=True)
-        rows = wb[REVIEW].iter_rows(values_only=True)
+        ws = wb[REVIEW]
+        rows = ws.iter_rows(min_row=header_row(ws), values_only=True)
         head = [str(c or '').strip() for c in next(rows, ())]
         if not {INPUT, DECISION} <= set(head):
             raise ValueError(f"its Review sheet needs the columns {INPUT} and {DECISION}; found {', '.join(head)}")
@@ -266,6 +294,48 @@ def carried_crosswalk_rows(proposals, carry, by_name, other_terms):
     return out
 
 
+def _example_values(p, n=3):
+    """A few of a column's values, for the reviewer to judge the match by."""
+    ex = [str(e) if len(str(e)) <= 28 else str(e)[:25] + '...' for e in list(dict.fromkeys(p.examples))[:n]]
+    if ex:
+        return '; '.join(ex)
+    return f'only missing-value notes ({p.missing_tokens} rows)' if p.missing_tokens else ''
+
+
+def _first_sentence(text, limit=160):
+    """The first sentence of an additional check, short enough for a cell, and whether it was cut."""
+    s = re.split(r'(?<=\.)\s', str(text or '').strip(), maxsplit=1)[0].rstrip('.')
+    if len(s) <= limit:
+        return s, s != str(text or '').strip().rstrip('.')
+    return s[:limit].rsplit(' ', 1)[0] + '...', True
+
+
+def also_check(review_rows, columns):
+    """The additional checks to make, by column: what to check and the first sentence of what to do, for
+    the Also check column. Checks about columns not in the sheet stay on the Additional checks sheet."""
+    out = {}
+    for r in review_rows:
+        what, cols, todo = str(r[0]), str(r[1]), r[3] if len(r) > 3 else ''
+        named = [cols] if cols in columns else [c.strip() for c in cols.split(',') if c.strip() in columns]
+        first, cut = _first_sentence(todo)
+        note = f'{what}: {first}' + (' (more in Additional checks to make)' if cut else '')
+        for c in named:
+            out.setdefault(c, []).append(note)
+    return {c: '\n'.join(v) for c, v in out.items()}
+
+
+def _group(call, decision, c):
+    """Where a row goes in the Review sheet: 0 needs a decision, 1 no match (decide only to name the
+    column), 2 accepted by the mapper, 3 carried over from an earlier review."""
+    if c and c['status'] == 'carried':
+        return 3
+    if decision is None and (call.startswith('review') or (c and c['status'] == 'changed')):
+        return 0
+    if call == 'no match':
+        return 1
+    return 2
+
+
 def write_review_sheet(path, proposals, profiles, terms, review_rows, table_name, k=5, carry=None, earlier_name=''):
     """Write the review sheet for propose mapping's proposals (see the module's docstring). With carry
     (from carry_over), the carried-over decisions are filled in and the Earlier review column says what
@@ -276,17 +346,16 @@ def write_review_sheet(path, proposals, profiles, terms, review_rows, table_name
     wb = Workbook()
     ws = wb.active
     ws.title = REVIEW
-    headers = HEADERS + ([EARLIER] if carry is not None else [])
-    ws.append(headers)
+    headers = LAYOUT + ([EARLIER] if carry is not None else [])
+    at = {h: j for j, h in enumerate(headers, 1)}
     choices = wb.create_sheet(CHOICES)
     # Columns with values, or with only missing-value notes ("missing: restricted access" where coordinates
     # were withheld): the notes say why a mandatory term is empty, so the column is mapped like any other
     shown = [pr for pr in proposals if prof[pr.column].n_values or prof[pr.column].missing_tokens]
-    at = {h: j for j, h in enumerate(HEADERS, 1)}
-    lists = []
-    for i, pr in enumerate(shown, 2):
+    checks = also_check(review_rows, {pr.column for pr in shown})
+    rows = []
+    for order, pr in enumerate(shown):
         p = prof[pr.column]
-        proposed = proposed_label(pr)
         if pr.term:
             score, call = round(pr.score, 2), CALL.get(pr.route, pr.route)
         elif pr.other is not None:
@@ -299,11 +368,27 @@ def write_review_sheet(path, proposals, profiles, terms, review_rows, table_name
             decision, replacement = c['decision'], c['replacement'] or None
         elif c and c['status'] == 'changed':
             decision = None   # accepted before, but the proposal is new: the reviewer decides again
-        ws.append([pr.column, proposed, score, call, reasoning(pr, p), decision, replacement,
-                   f'{pr.column} (your own term)'] + ([c['note'] if c else ''] if carry is not None else []))
+        values = {INPUT: pr.column, EXAMPLES: _example_values(p), PROPOSED: proposed_label(pr), SCORE: score,
+                  CALL_HEAD: call, DECISION: decision, REPLACEMENT: replacement, ALSO: checks.get(pr.column, ''),
+                  REASON: reasoning(pr, p), KEPT: f'{pr.column} (your own term)', EARLIER: c['note'] if c else ''}
+        rows.append((_group(call, decision, c), order, pr, values))
+    # The rows that need a decision first, then no matches, then the mapper's acceptances and the decisions
+    # carried over; in the table's order within each
+    rows.sort(key=lambda x: x[:2])
+    first, last = TOP + 2, TOP + 1 + len(rows)
+
+    ws.cell(1, 1, f'Review of the terms proposed for {table_name}').font = Font(bold=True, size=12)
+    ws.cell(2, 1, "Choose Accept, Reject or Change in Reviewer's decision for each highlighted row. The rows the "
+                  "mapper accepted follow, in grey: check them too. The How to review sheet explains each column."
+            + (' Decisions from your earlier review are filled in (see Earlier review).' if carry is not None else ''))
+    ws.append([])   # row 3: the count, below
+    ws.append(headers)
+    lists, border = [], Side(style='medium', color='808080')
+    for i, (group, _, pr, values) in enumerate(rows, first):
+        ws.append([values[h] for h in headers])
         # The replacement drop-down: the column's best candidates (a MIxS or Darwin Core term the mapper
         # found first), a blank line, then every FAIRe term
-        best = [c.rsplit(' (', 1)[0] for c in pr.candidates]
+        best = [x.rsplit(' (', 1)[0] for x in pr.candidates]
         best = [t for t in dict.fromkeys(best) if t in by_name and t != pr.term][:k]
         if pr.fallback is not None:
             best = [_label(pr.fallback)] + best
@@ -311,7 +396,15 @@ def write_review_sheet(path, proposals, profiles, terms, review_rows, table_name
         gloss = _gloss(pr, by_name)
         if gloss:
             ws.cell(i, at[PROPOSED]).comment = Comment(gloss, 'FAIRe mapper', width=320, height=160)
+        call = values[CALL_HEAD]
         kind = 'review' if call.startswith('review') else 'no match' if call == 'no match' else 'accept'
+        for j in range(1, len(headers) + 1):
+            cell = ws.cell(i, j)
+            cell.alignment = Alignment(wrap_text=True, vertical='top')
+            if group >= 2:
+                cell.font = MUTED
+            if group >= 2 and i > first and rows[i - first - 1][0] < 2:   # a line above the accepted rows
+                cell.border = Border(top=border)
         ws.cell(i, at[CALL_HEAD]).fill, ws.cell(i, at[CALL_HEAD]).font = CALL_FILL[kind]
     # Each column of Choices holds one input term's list, under the term itself in row 1. The replacement
     # drop-down finds its list by the input term in column A of its own row, not by its position, so it
@@ -320,29 +413,51 @@ def write_review_sheet(path, proposals, profiles, terms, review_rows, table_name
         for r, t in enumerate(items, 1):
             choices.cell(r, j, t or None)
     longest = max((len(x) for x in lists), default=2) - 1
-    key = 'SUBSTITUTE(SUBSTITUTE(SUBSTITUTE($A2,"~","~~"),"*","~*"),"?","~?")'   # MATCH reads * ? ~ as wildcards
-    rcol = get_column_letter(at[REPLACEMENT])
-    dv = DataValidation(type='list', allow_blank=True, showErrorMessage=False,
-                        formula1=f"OFFSET('{CHOICES}'!$A$2,0,MATCH({key},'{CHOICES}'!$1:$1,0)-1,{longest},1)")
-    dv.add(f'{rcol}2:{rcol}{len(shown) + 1}')
-    ws.add_data_validation(dv)
+    key = f'SUBSTITUTE(SUBSTITUTE(SUBSTITUTE($A{first},"~","~~"),"*","~*"),"?","~?")'   # MATCH reads * ? ~ as wildcards
+    rcol, dcol, ccol = (get_column_letter(at[h]) for h in (REPLACEMENT, DECISION, CALL_HEAD))
+    if rows:
+        dv = DataValidation(type='list', allow_blank=True, showErrorMessage=False,
+                            formula1=f"OFFSET('{CHOICES}'!$A$2,0,MATCH({key},'{CHOICES}'!$1:$1,0)-1,{longest},1)")
+        dv.add(f'{rcol}{first}:{rcol}{last}')
+        ws.add_data_validation(dv)
+        dv = DataValidation(type='list', formula1='"' + ','.join(DECISIONS) + '"', allow_blank=True,
+                            showErrorMessage=True, errorTitle='Decision', error='Choose Accept, Reject or Change')
+        dv.add(f'{dcol}{first}:{dcol}{last}')
+        ws.add_data_validation(dv)
+        # A row needs a decision while its decision is empty and the mapper called it review, or an earlier
+        # acceptance needs checking again. The highlight and the count follow the reviewer's edits.
+        ecol = get_column_letter(at[EARLIER]) if carry is not None else None
+
+        def needs(r1, r2=None):
+            ref = (lambda c: f'${c}{r1}') if r2 is None else (lambda c: f'${c}${r1}:${c}${r2}')
+            why = f'(LEFT({ref(ccol)},6)="review")'
+            if ecol:
+                why = f'(({why}+(LEFT({ref(ecol)},11)="check again"))>0)'
+            return f'({ref(dcol)}="")*{why}'
+        rule = FormulaRule(formula=[f'{needs(first)}>0'], fill=NEEDS)
+        ws.conditional_formatting.add(f'A{first}:A{last} {dcol}{first}:{dcol}{last}', rule)
+        count = f'SUMPRODUCT({needs(first, last)})'
+        ws['A3'] = (f'=IF({count}=0,"No decisions still needed: every match for review has one.",'
+                    f'"Decisions still needed: "&{count}&" (highlighted below)")')
+        ws.conditional_formatting.add('A3', FormulaRule(formula=[f'{count}>0'], fill=NEEDS))
+        ws.conditional_formatting.add('A3', FormulaRule(formula=[f'{count}=0'], fill=DONE))
+    ws['A3'].font = Font(bold=True)
     choices.sheet_state = 'hidden'
-    dcol = get_column_letter(at[DECISION])
-    dv = DataValidation(type='list', formula1='"' + ','.join(DECISIONS) + '"', allow_blank=True,
-                        showErrorMessage=True, errorTitle='Decision', error='Choose Accept, Reject or Change')
-    dv.add(f'{dcol}2:{dcol}{len(shown) + 1}')
-    ws.add_data_validation(dv)
-    for c in ws[1]:
+    for c in ws[TOP + 1]:
         c.font = Font(bold=True)
         c.fill = HEAD
         c.alignment = Alignment(wrap_text=True, vertical='top')
-    for j, w in enumerate((26, 30, 7, 12, 80, 14, 30, 28, 40), 1):
-        ws.column_dimensions[get_column_letter(j)].width = w
-    for row in ws.iter_rows(min_row=2):
-        for c in row:
-            c.alignment = Alignment(wrap_text=True, vertical='top')
-    ws.freeze_panes = 'B2'
-    ws.auto_filter.ref = f'A1:{get_column_letter(len(headers))}{len(shown) + 1}'
+    for h, j in at.items():
+        ws.column_dimensions[get_column_letter(j)].width = WIDTHS.get(h, 40)
+    ws.freeze_panes = f'B{first}'
+    ws.auto_filter.ref = f'A{TOP + 1}:{get_column_letter(len(headers))}{max(last, first)}'
+
+    h = wb.create_sheet(HOW)
+    h.column_dimensions['A'].width = 110
+    for line in how_to_review(table_name, earlier_name if carry is not None else None):
+        h.append([line])
+        h.cell(h.max_row, 1).alignment = Alignment(wrap_text=True, vertical='top')
+    h['A1'].font = Font(bold=True, size=12)
 
     d = wb.create_sheet(DECIDE)
     d.append(['What to check', 'Columns', 'Rows', 'What to do'])
@@ -356,19 +471,13 @@ def write_review_sheet(path, proposals, profiles, terms, review_rows, table_name
         for c in row:
             c.alignment = Alignment(wrap_text=True, vertical='top')
 
-    h = wb.create_sheet(HOW)
-    h.column_dimensions['A'].width = 110
-    for line in how_to_review(table_name, earlier_name if carry is not None else None):
-        h.append([line])
-        h.cell(h.max_row, 1).alignment = Alignment(wrap_text=True, vertical='top')
-    h['A1'].font = Font(bold=True, size=12)
-
     x = wb.create_sheet(DETAILS)
     x.append(fm.CROSSWALK_COLUMNS)
     for r in fm.crosswalk_rows(proposals):
         x.append([r.get(c, '') for c in fm.CROSSWALK_COLUMNS])
     for c in x[1]:
         c.font = Font(bold=True)
+    x.sheet_state = 'hidden'   # apply mapping reads it; the reviewer has no need to
     wb.active = 0
     wb.save(path)
     return len(shown)
@@ -378,15 +487,23 @@ def how_to_review(table_name, earlier_name=None):
     lines = [
         f'How to review the terms proposed for {table_name}',
         '',
-        f'The rows come from the files you provided. Each row of the Review sheet is one column heading (an input '
-        f'term) of your sample metadata, {table_name}: the table with one row for each sample. The mapper matched '
-        'each heading to a term from the heading, the column\'s values and, if your files describe the columns, '
-        'those descriptions. For each input term the sheet gives the proposed term, its score (0 to 1), the '
-        'mapper\'s call and why.',
+        f'Each row of the Review sheet is one column heading (an input term) of your sample metadata, {table_name}: '
+        'the table with one row for each sample. The mapper matched each heading to a term from the heading, the '
+        "column's values and, if your files describe the columns, those descriptions.",
         '',
-        "The mapper's call: accept (a strong match), review (a match to check), or no match (no term proposed; "
-        "the column is kept as your own term). The mapper's call is coloured: yellow for review (put your "
-        'effort there), grey for no match, green for accept.',
+        'The columns of the Review sheet, from left to right: the input term; a few of its values (Example values); '
+        "the proposed term; its score (0 to 1); the mapper's call; your decision and, if you change the term, the "
+        "replacement; anything else to check for that column (Also check); the mapper's reasoning; and what the "
+        'column is kept as if you reject the match.',
+        '',
+        "The mapper's call: accept (a strong match), review (a match to check), or no match (no term proposed; the "
+        "column is kept as your own term). The mapper's call is coloured: yellow for review, grey for no match, "
+        'green for accept.',
+        '',
+        'The rows that need a decision come first, and their decision cells are highlighted until you choose one. '
+        'The count at the top of the sheet says how many are left. The rows with no match follow, then, in grey, '
+        'the rows the mapper accepted: these are marked Accept already, but check them too and change any that are '
+        'wrong.',
         '',
         "For each row, choose a Reviewer's decision:",
         '- Accept: the proposed term is right. When no FAIRe term fits, the mapper may propose a MIxS or Darwin '
@@ -398,30 +515,31 @@ def how_to_review(table_name, earlier_name=None):
         'candidates first (with a MIxS or Darwin Core term first, when the mapper found one, such as '
         '"phosphate (MIxS term)"), then a blank line, then every FAIRe term.',
         '',
-        'Rows the mapper accepted are marked Accept already; change them if they are wrong. A row with no '
-        'decision is applied as the mapper called it: accepted matches are applied, and matches for review are '
-        'left out.',
+        'A row with no decision is applied as the mapper called it: accepted matches are applied, and matches for '
+        'review are left out.',
         '',
-        'You can sort or filter the rows, for example to bring the rows to review to the top: each decision is '
-        'read with its input term, wherever the row is. Do not delete rows: a column whose row is deleted is kept '
-        'as your own term.',
+        'You can sort or filter the rows: each decision is read with its input term, wherever the row is. Do not '
+        'delete rows: a column whose row is deleted is kept as your own term.',
         '',
-        'Hover over a proposed term to see what it means. The Additional checks to make sheet lists what only a '
-        'person can settle, such as terms people often confuse.',
+        'Hover over a proposed term to see what it means. The Also check column notes what only a person can '
+        'settle for that column, such as terms people often confuse; the Additional checks to make sheet gives the '
+        'details, and the checks that concern the whole table.',
         '',
         'Values for the whole project, such as the primers and protocols found in your methods, are not in this '
         'sheet. The log that comes with the FAIRe workbook lists them, for you to check.',
         '',
-        'Save the workbook (as .xlsx) and give it as the review sheet when you write the FAIRe workbook. Keep the '
-        'Crosswalk (details) sheet: it is used to apply your decisions.',
+        'Save the workbook (as .xlsx) and give it as the review sheet when you write the FAIRe workbook. Do not '
+        'delete or rename its sheets: apply mapping uses the hidden Crosswalk (details) sheet to apply your '
+        'decisions.',
     ]
     if earlier_name is not None:
         lines[2:2] = [
             f'The decisions of your earlier review ({earlier_name or "an earlier review sheet"}) are carried over and '
             'filled in: each rejection and change, and each acceptance where the mapper still proposes the same term. '
             'The Earlier review column says what happened to each row. Look at the rows marked new column, and at '
-            'those marked check again: you accepted their match before, but the mapper now proposes another term. '
-            'The rows carried over need no more work, though you can still change them.',
+            'those marked check again: you accepted their match before, but the mapper now proposes another term, so '
+            'they are highlighted for a decision. The rows carried over come last and need no more work, though you '
+            'can still change them.',
             '']
     return lines
 
@@ -449,7 +567,8 @@ def read_review_sheet(path, by_name, other_terms, log, include_review=False, hol
     with open(path, 'rb') as f:   # a file object, as Galaxy's file names end in .dat
         wb = load_workbook(io.BytesIO(f.read()), data_only=True)
     ws = wb[REVIEW]
-    head = [str(c.value or '').strip() for c in ws[1]]
+    hr = header_row(ws)
+    head = [str(c.value or '').strip() for c in ws[hr]]
     need = {INPUT, DECISION, REPLACEMENT}
     if not need <= set(head):
         raise ValueError(f"the review sheet needs the columns {', '.join(sorted(need))}; found {', '.join(head)}")
@@ -461,7 +580,7 @@ def read_review_sheet(path, by_name, other_terms, log, include_review=False, hol
     by_model = 0                                                        # decisions that follow a model
     carried = 0                                                         # decisions kept from an earlier review
     # Rows are read by their input term, so they can be sorted or filtered in any order.
-    for r in ws.iter_rows(min_row=2, values_only=True):
+    for r in ws.iter_rows(min_row=hr + 1, values_only=True):
         column = str(r[at[INPUT]] or '').strip()
         if not column:
             continue

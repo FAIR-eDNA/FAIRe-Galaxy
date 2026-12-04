@@ -13,7 +13,7 @@ sheet, to the one the same steps give from the command line (`dev/faire_mapper_s
 the same files and the same values for the whole project.
 
 This version is a demonstration that runs on one computer. It is written so that it can later be
-hosted on a server (see *Hosting later*, below). The current version is 0.10.3 (30 November 2026).
+hosted on a server (see *Hosting later*, below). The current version is 0.10.4 (2 December 2026).
 
 <details>
 <summary><b>Version history</b> (oldest first)</summary>
@@ -170,6 +170,12 @@ page. QIIME 2 is no longer said to need a target_subfragment for each assay on t
 it converts each on its own and names its files by assay, as `tests/conversions.R` now checks on
 FAIRe2QIIME's own test workbook. The Galaxy converters' help says what each needs from the workbook,
 and the assistant's `convert check` reports the same for its conversions.
+
+Version 0.10.4 (2 December 2026): the app reads the review sheets of FAIRe mapper 0.14.0, whose
+headings are below a title and a count of the decisions still needed, as well as those of earlier
+versions, and writes the decisions made on screen into them in the same way. The review sheet a person
+downloads from *c* is the new one: the rows that need a decision first and highlighted, example values,
+and the additional checks on the rows they concern. Workbooks gain the *What the mapper changed* sheet.
 
 Version 0.10.3 (30 November 2026), from Oliver's use of the app: the Start page responds as soon as it
 appears. Its setup table started Python five times, one after another, to check Python and each tool's

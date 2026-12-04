@@ -32,7 +32,7 @@ from pathlib import Path
 import pandas as pd
 from openpyxl import Workbook
 from openpyxl.comments import Comment
-from openpyxl.styles import Font, PatternFill
+from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 
@@ -75,8 +75,10 @@ class StopError(Exception):
 
 BEFORE_SUBMITTING = ('Check the workbook before you submit it anywhere. FAIRe mapper matched and converted '
                      'these values, and some may need correcting: this log lists every change, the values left '
-                     'out and the mandatory terms still empty. Run FAIRe-fier on the workbook too: it checks the '
-                     'format and the required fields, not whether the values are right.')
+                     'out and the mandatory terms still empty. The workbook\'s What the mapper changed sheet lists '
+                     'each value of sampleMetadata it converted, beside the value as written. Run FAIRe-fier on the '
+                     'workbook too: it checks the format and the required fields, not whether the values are right.')
+CHANGED_SHEET = 'What the mapper changed'
 # A warning that every value of a kind was accepted as proposed is given from this many values on
 RUBBER_STAMP = 10
 
@@ -769,6 +771,7 @@ def build_workbook(args, df, rows, terms, by_name, log, others=()):
     sample_out = {t: [None] * n for t in sample_terms}
     run_out = {}
     written = set()
+    from_column = []   # (column, term): sampleMetadata terms written from one column, for the changes sheet
 
     def put(term, values, column_desc):
         """Write a converted column to the right sheet."""
@@ -889,6 +892,8 @@ def build_workbook(args, df, rows, terms, by_name, log, others=()):
             sheet = put(term, values, f"'{col}'")
             if not sheet:
                 continue
+            if sheet == 'sampleMetadata':
+                from_column.append((col, term))
             if t.kind in ('latitude', 'longitude', 'number', 'integer', 'number_or_vocab'):
                 # Excel numbers drop trailing zeros (-13.99230 is -13.9923); show them with the cell format.
                 dps = [len(str(a).strip().split('.')[1]) if isinstance(a, str) and isinstance(b, float)
@@ -1557,8 +1562,65 @@ def build_workbook(args, df, rows, terms, by_name, log, others=()):
     if k:
         log.add('Inputs', f'drop-down lists added to {k} columns and rows, from the Drop-down values sheet, as '
                           f'FAIRe-ator adds them')
+    changes = changed_values(df, sample_out, from_column)
+    write_changes_sheet(wb, changes, args.table_name or Path(args.table).name, bold)
+    log.add('Inputs', f"the {CHANGED_SHEET} sheet lists the {len(changes)} values of sampleMetadata converted from "
+                      f"your table, for you to check" if changes else
+                      f"no values of sampleMetadata were converted from your table (the {CHANGED_SHEET} sheet says so)")
     wb.save(args.output)
     return {'samples': n, 'terms': len(written), 'user_fields': len(user_fields)}
+
+
+def _as_written(v):
+    """A value of the table as the reviewer sees it: a date cell as its date (and time, if it has one)."""
+    if isinstance(v, (pd.Timestamp, dt.datetime)):
+        ts = pd.Timestamp(v)
+        return ts.date().isoformat() if ts.time() == dt.time(0) else ts.isoformat()
+    return str(_cell(v)).strip()
+
+
+def changed_values(df, sample_out, from_column):
+    """The values of sampleMetadata that differ from the table's, for the changes sheet: one row per cell,
+    as (sample, column, term, as written, in the workbook), for each term written from one column. The
+    final values are compared, so later steps (times joined to dates, UTC times made local) show too. A
+    number written as the same number (12.50 as 12.5) and a date cell written as its date are not changes;
+    nor are empty cells, which the log covers (not applicable for controls, for example)."""
+    names = sample_out.get('samp_name') or [None] * len(df)
+    out = []
+    for col, term in from_column:
+        for i, (a, b) in enumerate(zip(df[col].tolist(), sample_out[term])):
+            if _blank(a):
+                continue
+            before, after = _as_written(a), _cell(b)
+            same_number = isinstance(after, (int, float)) and _number(a) == after
+            if after is not None and (str(after).strip() == before or same_number):
+                continue
+            name = names[i] if i < len(names) and not _blank(names[i]) else f'row {i + 1} of the samples'
+            out.append((str(_cell(name)), col, term, before, '' if after is None else after))
+    return out
+
+
+def write_changes_sheet(wb, changes, table_name, bold):
+    """The What the mapper changed sheet: each value of sampleMetadata that differs from the table, beside
+    the value as written, for the reviewer to check. For checking only: correct a value in the table (or
+    the review sheet) and write the workbook again, as the workbook is rebuilt each time."""
+    ws = wb.create_sheet(CHANGED_SHEET)
+    ws.append([f'Values of sampleMetadata that differ from {table_name}, for you to check. To correct one, '
+               f'correct your table or your review, and write the workbook again.' if changes else
+               f'No values of sampleMetadata differ from {table_name}: each was written as it is in the table.'])
+    ws.append(['Sample (samp_name)', 'Your column', 'FAIRe term', 'As written in your table', 'In the workbook'])
+    for row in changes:
+        ws.append(list(row))
+        ws.cell(ws.max_row, 5).alignment = Alignment(horizontal='left')   # numbers beside the text they came from
+    for c in ws[2]:
+        c.font = bold
+    ws['A1'].font = bold
+    for col, w in zip('ABCDE', (28, 26, 26, 36, 36)):
+        ws.column_dimensions[col].width = w
+    ws.freeze_panes = 'A3'
+    if changes:
+        ws.auto_filter.ref = f'A2:E{len(changes) + 2}'
+    return len(changes)
 
 
 def amplicon_lib_id(base, assay, run, shared=False):

@@ -384,12 +384,14 @@ python '$__tool_directory__/faire_mapper.py' map
                 </assert_contents>
             </output>
         </test>
-        <!-- The review sheet: one row per column with the proposed term, score, reasoning, a decision
-             drop-down (Accept, Reject or Change), the mapper's call, a replacement drop-down (best
+        <!-- The review sheet: one row per column with example values, the proposed term, score, reasoning,
+             a decision drop-down (Accept, Reject or Change), the mapper's call, a replacement drop-down (best
              candidates first, a blank line, then every FAIRe term), and a FAIRe match for review whose
              column has a MIxS term too, which comes first in the replacement list. The mapper's call is
              coloured as in the Shiny app (review yellow, no match grey, accept green), and rows are not
-             shaded -->
+             shaded. A title and a count of the decisions still needed (a formula) are above the headings;
+             decision cells still to fill are highlighted (conditional formatting, pale amber); commonly
+             confused terms are noted on their rows (Also check); Crosswalk (details) is hidden -->
         <test expect_num_outputs="7">
             <param name="table" value="review_table.csv"/>
             <param name="sample_types" value="Water"/>
@@ -401,8 +403,16 @@ python '$__tool_directory__/faire_mapper.py' map
                         <has_text text="name=&quot;How to review&quot;"/>
                         <has_text text="name=&quot;Crosswalk (details)&quot;"/>
                         <has_text text="name=&quot;Choices&quot; sheetId=&quot;2&quot; state=&quot;hidden&quot;"/>
+                        <has_text text="name=&quot;Crosswalk (details)&quot; sheetId=&quot;5&quot; state=&quot;hidden&quot;"/>
                     </has_archive_member>
                     <has_archive_member path="xl/worksheets/sheet1.xml">
+                        <has_text text="Review of the terms proposed for review_table.csv"/>
+                        <has_text text="Decisions still needed: "/>
+                        <has_text text="SUMPRODUCT(($F$5:$F$12=&quot;&quot;)*(LEFT($E$5:$E$12,6)=&quot;review&quot;))"/>
+                        <has_text text="&lt;conditionalFormatting sqref=&quot;A5:A12 F5:F12&quot;&gt;"/>
+                        <has_text text="Example values"/>
+                        <has_text text="Also check"/>
+                        <has_text text="often confused terms: Often confused with samp_vol_we_dna_ext"/>
                         <has_text text="Replacement FAIRe term"/>
                         <has_text text="Mapper&apos;s call"/>
                         <has_text text="choose Change and pick &apos;phosphate (MIxS term)&apos;, first in the replacement list"/>
@@ -418,10 +428,11 @@ python '$__tool_directory__/faire_mapper.py' map
                         <has_text text="F0CC3C"/>
                         <has_text text="5B6770"/>
                         <has_text text="1D7F74"/>
+                        <has_text text="FBE3A0"/>
                         <not_has_text text="FBEFD9"/>
                     </has_archive_member>
                     <!-- named as the user sees it in Galaxy, not by its file name (dataset_N.dat) -->
-                    <has_archive_member path="xl/worksheets/sheet4.xml">
+                    <has_archive_member path="xl/worksheets/sheet3.xml">
                         <has_text text="your sample metadata, review_table.csv: the table"/>
                     </has_archive_member>
                 </assert_contents>
