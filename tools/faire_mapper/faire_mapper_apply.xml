@@ -408,6 +408,10 @@ python '$__tool_directory__/faire_mapper_apply.py'
                         <has_text text="&lt;conditionalFormatting sqref=&quot;J7&quot;&gt;"/>
                         <has_text text="&lt;conditionalFormatting sqref=&quot;U4:U7&quot;&gt;"/>
                     </has_archive_member>
+                    <!-- the empty-cell highlight shows in Excel too, which draws a conditional fill from bgColor -->
+                    <has_archive_member path="xl/styles.xml">
+                        <has_text text="&lt;bgColor rgb=&quot;00FFC7CE&quot;"/>
+                    </has_archive_member>
                     <has_archive_member path="xl/worksheets/sheet8.xml">
                         <has_text text="Values of sampleMetadata that differ from map_round2.csv"/>
                         <has_text text="As written in your table"/>
