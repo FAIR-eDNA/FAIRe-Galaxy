@@ -11,7 +11,7 @@ license: MIT
 creator:
   - class: Organization
     name: FAIRe Galaxy project contributors
-release: "0.3"
+release: "0.4"
 inputs:
   sample_table:
     type: data
@@ -67,15 +67,15 @@ steps:
     in:
       table: sample_table
       crosswalk: crosswalk
-      project_values: project_values
-      project_id: project_id
-      assay_name: assay_name
+      project|project_values: project_values
+      study|project_id: project_id
+      study|assay_name: assay_name
       otu_tables_0|otu: otu_table
     state:
       otu_tables:
         - otu_stage: final
     runtime_inputs:
-      - sample_types
+      - study|sample_types
   check:
     tool_id: fairefier
     doc: "FAIRe-fier: errors and warnings against the FAIRe checklist."

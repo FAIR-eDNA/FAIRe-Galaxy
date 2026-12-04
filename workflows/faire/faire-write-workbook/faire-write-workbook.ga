@@ -5,7 +5,7 @@
     "annotation": "The second step from a lab's own tables to FAIRe. Writes a FAIRe workbook, in the layout\nFAIRe-ator makes, from the sample table and its review sheet or reviewed crosswalk (from \"FAIRe\nmapper: propose a mapping\"), values for the whole project and an OTU or ASV table, then checks it with\nFAIRe-fier (a pass means the format and required fields are right, not that the values are: those\nrest on the review). For library tables, a raw and a final OTU table, or several assays, run the apply\nmapping tool on its own.\n",
     "tags": [],
     "license": "MIT",
-    "release": "0.3",
+    "release": "0.4",
     "uuid": "4b93d86b-5451-4866-9404-ff48d36b064c",
     "creator": [
         {
@@ -153,7 +153,7 @@
             "type": "tool",
             "label": "apply",
             "annotation": "The FAIRe workbook, with the OTU table as otuFinal and taxaFinal; set the sample types on the run form.",
-            "tool_state": "{\"__page__\": 0, \"otu_tables\": [{\"otu_stage\": \"final\"}], \"sample_types\": {\"__class__\": \"RuntimeValue\"}}",
+            "tool_state": "{\"__page__\": 0, \"otu_tables\": [{\"otu_stage\": \"final\"}], \"study\": {\"sample_types\": {\"__class__\": \"RuntimeValue\"}}}",
             "tool_id": "faire_mapper_apply",
             "position": {
                 "top": 60,
@@ -172,19 +172,19 @@
                         "output_name": "output"
                     }
                 ],
-                "project_values": [
+                "project|project_values": [
                     {
                         "id": 2,
                         "output_name": "output"
                     }
                 ],
-                "project_id": [
+                "study|project_id": [
                     {
                         "id": 4,
                         "output_name": "output"
                     }
                 ],
-                "assay_name": [
+                "study|assay_name": [
                     {
                         "id": 5,
                         "output_name": "output"
