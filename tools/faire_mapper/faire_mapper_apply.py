@@ -572,7 +572,7 @@ def convert_dates(column, values, date_order, profile):
     order = 'dmy' if dmy_only else ('mdy' if mdy_only else date_order)
     if either and order == 'stop':
         raise StopError(f"'{column}': dates such as {either[0]} can be read day first or month first, and no value "
-                        f"settles it. Set 'Dates such as 06/09/2017' on the form to day first or month first.")
+                        f"settles it. Set 'Dates such as 06/09/2017' on the form (in Galaxy, under Dates and times) to day first or month first.")
     if either and not (dmy_only or mdy_only):
         notes.append(f"read {'day' if order == 'dmy' else 'month'} first, as set on the form")
     elif dmy_only or mdy_only:

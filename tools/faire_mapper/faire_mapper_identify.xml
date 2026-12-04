@@ -115,7 +115,7 @@ be, why it thinks so, and which field of which tool it belongs in.
 
 The tool makes its best guess from each file's layout, column names and values, so check each
 result and confirm the file's type before you go on. If you do put a file in the wrong field later,
-*apply mapping* will usually notice and tell you.
+*Add DNA results and build the workbook* will usually notice and tell you.
 
 **How it decides**
 

@@ -123,7 +123,7 @@ the list, its answer is discarded.
 
 It should make the proposed mapping more accurate, and you can still check the model's choices
 before the workbook is written (see *Using the answers*). The tool is optional: without it, you
-review the columns yourself, as the help of *propose mapping* describes.
+review the columns yourself, as the help of *Map sample information* describes.
 
 **Using the answers**
 
@@ -132,7 +132,7 @@ again with the same table and settings, and give the answers as *Answers for col
 the new mapping report, the columns the model answered are marked *model*, which means a model chose
 the term and no person has checked it yet. **Add DNA results and build the workbook** treats these like
 matches you have accepted, so check them in the report before you apply the mapping. To change one,
-correct it in the crosswalk (the table of matches that *propose mapping* writes), or give your own
+correct it in the crosswalk (the table of matches that *Map sample information* writes), or give your own
 answer for that column.
 
 **Which model**
@@ -170,7 +170,7 @@ to what it receives and keeps.
 
 **Outputs**
 
-- **answers**: one answer for each usable column (JSON), to give to *propose mapping*.
+- **answers**: one answer for each usable column (JSON), to give to *Map sample information*.
 - **answer log**: every column, with the model's answer and its reason, and why any answer was
   discarded.
 - **requests that would be sent**: written only when you ask for the preview.
