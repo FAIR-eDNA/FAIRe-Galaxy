@@ -26,7 +26,7 @@ model is used, as agreed; the tools are built so one can be added later (see bel
 
 ## Status
 
-- Version 0.16.0. `planemo lint`: passes with no warnings. `pyflakes`: clean.
+- Version 0.17.0. `planemo lint`: passes with no warnings. `pyflakes`: clean.
 - Goes to Galaxy Australia as an early version with the wrapped FAIRe tools (decided 6 November
   2026). Each tool's help starts with a note saying so, which asks users to check the results and
   send problems to the Galaxy Australia help desk (to confirm with Galaxy Australia, question 8).
@@ -42,6 +42,17 @@ model is used, as agreed; the tools are built so one can be added later (see bel
 <details>
 <summary><b>Version history</b> (newest first, with the reviews and trials behind each change)</summary>
 
+- New in 0.17.0 (4 December 2026), to make the Galaxy forms easier to follow. The form of *Add DNA
+  results and build the workbook* groups its fields into sections, in the order of the FAIRe tools
+  app: the study details (open), the DNA results, then dates and times, values for the whole
+  project, and options (closed). The help of this tool and of *Map sample information* is cut to
+  what you need to fill in the form, with the full details moved to
+  [docs/add_dna_results.md](../../docs/add_dna_results.md) and
+  [docs/map_sample_information.md](../../docs/map_sample_information.md). The help no longer uses
+  the old tool names in places that 0.16.0 missed. The message for dates that could be day first or
+  month first says where the field is on the form. A workflow that sets the moved fields needs them
+  set again, as Galaxy stores them under their section; the repository's *write and check a FAIRe
+  workbook* workflow is updated (release 0.4).
 - New in 0.16.0 (4 December 2026), to follow the FAIRe tools app. Each Galaxy tool is named after
   what it does, with the app's stage names where they match, and its description gives its step:
   *Prepare files* (step 1, was identify your files), *Map sample information* (step 2, was propose

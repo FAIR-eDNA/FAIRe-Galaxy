@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.4] 2026-12-04
+
+The workbook tool is now called "Add DNA results and build the workbook" (FAIRe mapper 0.17.0), and
+its form groups the study details, dates and times, values for the whole project, and options into
+sections. The workflow's connections follow the new sections; what it does is unchanged.
+
 ## [0.3] 2026-11-15
 
 The description says what a FAIRe-fier pass means: the format and the required fields are right,
