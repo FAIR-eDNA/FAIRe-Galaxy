@@ -36,5 +36,8 @@ jobs:
       - name: Attach the zips to the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$TAG" skill/dist/faire-dataset.zip skill/dist/faire-dataset-plugin.zip \
+        # A block scalar, so the line break is a real one: in a plain scalar the backslash and the folded
+        # line break became part of the third file name, and the upload failed (v1.2.0 to v1.3.1).
+        run: |
+          gh release upload "$TAG" skill/dist/faire-dataset.zip skill/dist/faire-dataset-plugin.zip \
             skill/dist/faire-dataset-copilot.zip --clobber
