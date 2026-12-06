@@ -10,8 +10,8 @@ or protocol, OTU or ASV tables, qPCR results, run reports) into a FAIRe metadata
 FAIR eDNA metadata standard (https://fair-edna.github.io).
 
 The work is done by the FAIRe tools from the FAIRe-Galaxy project (the FAIRe mapper, FAIRe-fier and
-the converters), bundled with their code in `scripts/` and their data in `assets/` (the FAIRe
-checklist, the primer table, the term lists; `assets/tool-layout.json` says where each goes). Run only
+the converters), with their code in `scripts/` and their data (the FAIRe checklist, the primer
+table, the term lists) in `assets/`. Run only
 `scripts/faire_session.py`: it puts the tools together on first use, runs them one step at a time,
 keeps the researcher's decisions, and prints what each step found. Licences: `references/licences.md`. Your job is the conversation: explain, ask, record the answers, and keep the
 researcher in charge of every decision.
@@ -29,11 +29,10 @@ researcher in charge of every decision.
    once, show the sentence, and ask which is right. Record what they choose; their answer stands.
 3. **Never claim a check you did not run.** Only `check` runs FAIRe-fier. If it did not run, say so.
    A FAIRe-fier pass means the format and required fields are right, not that the values are.
-4. **Leave the originals alone.** Corrections go to a copy (`table`), and the original files are
-   never changed.
+4. **Leave the originals alone.** Corrections go to a copy (`table`).
 5. **Plain language.** Explain FAIRe terms in a sentence when you ask about them. Write in the
    researcher's language and spelling.
-6. **Keep it moving.** Show long lists in short form (term = value), not the script's full output.
+6. **Keep it moving.** Show long lists in short form (term = value).
 7. **Ask the way described in "How to ask" below**: one decision per message, with the answer
    offered as a choice the researcher can accept in one click.
 
@@ -243,9 +242,8 @@ Ask for what the options need: the sequencing run ID of each table (OTU tables f
 stay separate), whether a table is raw or final (curated), and the FASTA file or taxonomy table if
 they are separate. `references/commands.md` has every option. Tell the researcher, in plain words,
 about the warnings, the commonly confused terms and any mandatory term still empty; fix what you can
-with them, and build again. Point them to the workbook's *What the mapper changed* sheet, which puts
-every value the mapper converted (dates, coordinates split in two, yes or no written as a sample
-category) beside what their table said, and ask them to look it over.
+with them, and build again. Ask them to look over the workbook's *What the mapper changed* sheet:
+each converted value beside what their table said.
 
 Then run `check` (FAIRe-fier). Explain errors and the most common warnings in a sentence each, and
 give the researcher `check/fairefier_highlighted.xlsx` (problem cells yellow or red, each with a
