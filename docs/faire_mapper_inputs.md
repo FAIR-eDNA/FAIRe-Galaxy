@@ -1,5 +1,6 @@
-<!-- The same text is in tools/faire_mapper/macros.xml (@HELP_INPUTS@), shown in the help of every
-FAIRe mapper tool in Galaxy. Edit both together. -->
+<!-- The full guide to the FAIRe mapper's inputs. The help of every FAIRe mapper tool in Galaxy gives a
+short version (@HELP_INPUTS@ in tools/faire_mapper/macros.xml) and links here; until mapper 0.17.0 it
+held this text in full. -->
 
 # What inputs the FAIRe mapper can work with
 
@@ -29,8 +30,7 @@ It tells you what each file looks like and which field of which tool it goes in.
    chosen repository - now in a FAIR format!
 
 Each step apart from your review uses a separate Galaxy tool, listed in the tool panel under the
-name shown in bold. Search the panel for *FAIRe* to find them. In the rest of this guide, the tool
-names are in italics and leave off *FAIRe mapper:* at the front.
+name shown in bold. Search the panel for *FAIRe* to find them. In the rest of this guide, the tool names are in italics.
 
 ## The files you can provide, and the tools that work on them
 

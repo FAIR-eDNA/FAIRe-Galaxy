@@ -42,6 +42,11 @@ model is used, as agreed; the tools are built so one can be added later (see bel
 <details>
 <summary><b>Version history</b> (newest first, with the reviews and trials behind each change)</summary>
 
+- New in 0.17.0+galaxy1 (6 December 2026): the help of every FAIRe tool ends with a short version of
+  the guides *Using the FAIRe tools in Galaxy* and *What inputs the FAIRe mapper can work with*, each
+  linking to its full text in [docs/faire_tools_guide.md](../../docs/faire_tools_guide.md) and
+  [docs/faire_mapper_inputs.md](../../docs/faire_mapper_inputs.md). Every tool's version suffix is
+  raised by one.
 - New in 0.17.0 (4 December 2026), to make the Galaxy forms easier to follow. The form of *Add DNA
   results and build the workbook* groups its fields into sections, in the order of the FAIRe tools
   app: the study details (open), the DNA results, then dates and times, values for the whole
