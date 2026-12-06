@@ -115,6 +115,10 @@ jobs:
     - name: Show chunks
       run: |
         echo 'Using ${{ steps.discover.outputs.chunk-count }} chunks (${{ steps.discover.outputs.chunk-list }})'
+    - name: Check the AI assistant's SKILL.md fits Copilot's limit
+      # skill/build_skill.py stops on 20,000 characters or more, and it runs only when a release is published
+      run: |
+        python -c "import sys; n = len(open('skill/faire-dataset/SKILL.md', encoding='utf-8').read()); print('SKILL.md has', n, 'characters'); sys.exit(n >= 20000)"
 
   # Planemo lint the changed repositories
   lint:
@@ -237,10 +241,6 @@ jobs:
       run: echo '${{ needs.setup.outputs.repository-list }}' | xargs -d '\n' flake8 --output-file pylint_report.txt --tee
     - name: Check the shared requirement sets
       run: python dev/check_requirements.py --targets
-    - name: Check the AI assistant's SKILL.md fits Copilot's limit
-      # skill/build_skill.py stops on 20,000 characters or more, and it runs only when a release is published
-      run: |
-        python -c "import sys; n = len(open('skill/faire-dataset/SKILL.md', encoding='utf-8').read()); print('SKILL.md has', n, 'characters'); sys.exit(n >= 20000)"
     - uses: actions/upload-artifact@v7
       if: ${{ failure() }}
       with:
