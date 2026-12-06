@@ -1,8 +1,7 @@
-<!-- Everything under *Full guide* is the same text as the help in every tool in Galaxy
+<!-- The full guide. The help of every FAIRe tool in Galaxy gives a short version and links here
 (@HELP_FAIRE_GUIDE@ in each tool folder's faire_guide.xml, copied from dev/faire_guide/faire_guide.xml
-by dev/faire_guide/sync.py). Edit both together. The quick start above it is for this page only.
-Reviewed by Oliver Berry, 4 November 2026; reworded in fuller sentences, 7 November 2026;
-quick start added, 26 November 2026. -->
+by dev/faire_guide/sync.py); until mapper 0.17.0 it held this text in full. Reviewed by Oliver Berry,
+4 November 2026; reworded in fuller sentences, 7 November 2026; quick start added, 26 November 2026. -->
 
 # Using the FAIRe tools in Galaxy
 

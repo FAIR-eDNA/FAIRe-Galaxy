@@ -262,12 +262,13 @@ largest files are downloaded from the record, not stored here), and
 `demo/seames` holds a demonstration set cut from it (25 samples, 0.5 MB, same files and layouts); `faire2mdt/` compares the FAIRe2MDT wrapper with the script run by hand on
 the FAIRe examples; `faire_guide/` holds the shared help guide (below).
 
-Every tool's help ends with the same guide, **Using the FAIRe tools in Galaxy**: where to start,
-the steps in order, what each tool needs, and which tool serves which repository. It is the token
-`@HELP_FAIRE_GUIDE@` in `faire_guide.xml`, one copy in each tool folder because each folder is its
-own ToolShed repository. Edit `dev/faire_guide/faire_guide.xml` and run
-`python dev/faire_guide/sync.py` to copy it into every folder (`--check` reports stale copies).
-`docs/faire_tools_guide.md` has the same text in Markdown, for the Galaxy eDNA Lab pages.
+Every tool's help ends with the same short guide, **Using the FAIRe tools in Galaxy**, which links
+to the full guide in `docs/faire_tools_guide.md` (where to start, the steps in order, what each tool
+needs, and which tool serves which repository). The short guide is the token `@HELP_FAIRE_GUIDE@` in
+`faire_guide.xml`, one copy in each tool folder because each folder is its own ToolShed repository.
+Edit `dev/faire_guide/faire_guide.xml` and run `python dev/faire_guide/sync.py` to copy it into every
+folder (`--check` reports stale copies). The FAIRe mapper tools also link to
+`docs/faire_mapper_inputs.md`, the full guide to their inputs.
 
 Each directory is a self-contained ToolShed repository with its own `.shed.yml`, test data and the
 upstream scripts copied unchanged. Small Galaxy-specific scripts (`faire2ena_galaxy.py`,
