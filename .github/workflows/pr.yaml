@@ -239,7 +239,8 @@ jobs:
       run: python dev/check_requirements.py --targets
     - name: Check the AI assistant's SKILL.md fits Copilot's limit
       # skill/build_skill.py stops on 20,000 characters or more, and it runs only when a release is published
-      run: python -c "import sys; n = len(open('skill/faire-dataset/SKILL.md', encoding='utf-8').read()); print(f'SKILL.md: {n} characters'); sys.exit(n >= 20000)"
+      run: |
+        python -c "import sys; n = len(open('skill/faire-dataset/SKILL.md', encoding='utf-8').read()); print('SKILL.md has', n, 'characters'); sys.exit(n >= 20000)"
     - uses: actions/upload-artifact@v7
       if: ${{ failure() }}
       with:
