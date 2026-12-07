@@ -99,10 +99,12 @@ authors.
   come from contamination. The archive's abstract says so; a data user should read it before using
   the records.
 - **How a sample counts as present.** A sample is present for an assay when at least one replicate
-  amplified, as the paper's detection criteria describe. The replicate counts match the paper's
-  Table 2, except for the Furui field-control replicates at Tuggeranong (30 here, 29 in the paper).
-- **Cq values above the number of cycles.** No run can give a Cq above its number of cycles, so
-  these values need checking with the authors. They are kept as published.
+  amplified, as the paper's Table 2 counts. The replicate counts match Table 2, except for the
+  Furui field-control replicates at Tuggeranong (30 here, 29 in the paper). The authors have since
+  advised that amplification past the Ct at the limit of detection was artefact; `khapra_notes.md`
+  gives the details and what that rule would change.
+- **Cq values above the number of cycles.** No run can give a Cq above its number of cycles. The
+  authors are checking the ViiA 7's outputs (December 2026); the values are kept as published.
 - **No sequences.** Some amplicons were confirmed by Sanger sequencing (GenBank MW911673 to
   MW911691), but the published files do not say which sample each came from, so the records carry
   the primers and probe, not a sequence.
