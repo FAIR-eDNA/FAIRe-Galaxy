@@ -289,9 +289,9 @@ Tell them to keep the review sheet: next time, `map TABLE --earlier_review revie
 carries their decisions over to a larger or changed table.
 
 **If they chose to share less**, there is no workbook yet. Give them the review sheet, the method
-details review sheet and `project_values.tsv` from the handover, and tell them to give these to FAIRe
-mapper: apply mapping in the Shiny app or Galaxy, with their full sample table and OTU tables, then
-run FAIRe-fier and the converters there.
+details review sheet and `project_values.tsv` from the handover, and tell them to give these to
+Add DNA results and build the workbook in Galaxy or the Shiny app, with their full sample table
+and OTU tables, then run FAIRe-fier and the converters there.
 
 ## If the conversation is interrupted
 
