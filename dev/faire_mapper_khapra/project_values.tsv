@@ -10,7 +10,7 @@ pcr_0_1	1
 neg_cont_0_1	1
 pos_cont_0_1	1
 amp_vis_method	qPCR
-detection_criteria	A replicate was positive when its amplification curve crossed a common fluorescence threshold, set in each qPCR run from the positive controls, within the assay's cut-off values; a sample was negative when no replicate amplified
+detection_criteria	A replicate was positive when its amplification curve crossed a common fluorescence threshold, set in each qPCR run from the positive controls; amplified products were checked by Sanger sequencing. A sample was detected when any replicate amplified, as the paper's Table 2 counts, and not detected when no replicate amplified. The authors have since advised that amplification past the Ct at the limit of detection (48.17 for the Olson assay, 40.78 for the Furui assay) was found by sequencing to be artefact (A. Trujillo-González, pers. comm., December 2026).
 pcr_rep	3
 pcr_dna_vol	5
 amplificationReactionVolume	20
@@ -71,13 +71,13 @@ annealingTemp	50	OlsonViiA7
 annealingTemp	50	OlsonFranklin
 annealingTemp	60	FuruiViiA7
 annealingTemp	60	FuruiFranklin
-pcr_cycles	50	OlsonViiA7
+pcr_cycles	55	OlsonViiA7
 pcr_cycles	50	OlsonFranklin
-pcr_cycles	45	FuruiViiA7
+pcr_cycles	55	FuruiViiA7
 pcr_cycles	45	FuruiFranklin
-pcr_cond	initial denaturation:95_10;denaturation:95_0.33;annealing:50_1;elongation:72_0.5;50	OlsonViiA7
+pcr_cond	initial denaturation:95_10;denaturation:95_0.33;annealing:50_1;elongation:72_0.5;55	OlsonViiA7
 pcr_cond	initial denaturation:95_2;denaturation:95_0.17;annealing:50_0.5;50	OlsonFranklin
-pcr_cond	initial denaturation:95_10;denaturation:95_0.33;annealing:60_0.33;45	FuruiViiA7
+pcr_cond	initial denaturation:95_10;denaturation:95_0.33;annealing:60_0.33;55	FuruiViiA7
 pcr_cond	initial denaturation:95_2;denaturation:95_0.33;annealing:60_0.17;45	FuruiFranklin
 commercial_mm	TaqMan Environmental Master Mix 2.0 (Thermo Fisher Scientific)	OlsonViiA7
 commercial_mm	LyoDNA 2.0 + IPC Master Mix (Biomeme)	OlsonFranklin
@@ -95,6 +95,10 @@ pcr_assay_lod_unit	copies/µL	OlsonViiA7
 pcr_assay_lod_unit	copies/µL	OlsonFranklin
 pcr_assay_lod_unit	copies/µL	FuruiViiA7
 pcr_assay_lod_unit	copies/µL	FuruiFranklin
+lod_method	Standard curve on the ViiA 7: synthetic gBlock dilutions from 10^7 to 1 copy/µL, six runs each; the lowest dilution that amplified in all six runs (efficiency 93%, R² 0.99)	OlsonViiA7
+lod_method	Standard curve on the ViiA 7: synthetic gBlock dilutions from 10^7 to 1 copy/µL, six runs each; the lowest dilution that amplified in all six runs (efficiency 91%, R² 0.96)	FuruiViiA7
+lod_method	Set from the ViiA 7's standard curve: the Franklin could not run standard curves, so the ViiA 7's baseline was used and the Franklin's reaction efficiency was not measured (A. Trujillo-González, pers. comm., December 2026)	OlsonFranklin
+lod_method	Set from the ViiA 7's standard curve: the Franklin could not run standard curves, so the ViiA 7's baseline was used and the Franklin's reaction efficiency was not measured (A. Trujillo-González, pers. comm., December 2026)	FuruiFranklin
 pcr_assay_loq	missing: not provided
 pcr_assay_loq_unit	missing: not provided
 thresholdQuantificationCycle	missing: not provided
