@@ -180,6 +180,35 @@ python '$__tool_directory__/faire_mapper.py' map
                 </assert_contents>
             </output>
         </test>
+        <!-- A model's answer is left for a person: a match for review, not an accepted one -->
+        <test expect_num_outputs="7">
+            <param name="table" value="messy_edna.csv"/>
+            <param name="sample_types" value="Water"/>
+            <param name="responses" value="messy_edna_model_answers.json"/>
+            <output name="report">
+                <assert_contents>
+                    <has_line_matching expression="^habitat\tenv_broad_scale\tsampleMetadata\tmodel\t.*"/>
+                </assert_contents>
+            </output>
+            <output name="crosswalk">
+                <assert_contents>
+                    <has_line_matching expression="^local:habitat\thabitat\tskos:closeMatch\tFAIRe:env_broad_scale\t.*"/>
+                </assert_contents>
+            </output>
+            <output name="review_sheet" ftype="xlsx">
+                <assert_contents>
+                    <has_archive_member path="xl/worksheets/sheet1.xml">
+                        <has_text text="review (chosen by a model)"/>
+                    </has_archive_member>
+                </assert_contents>
+            </output>
+            <output name="summary">
+                <assert_contents>
+                    <has_json_property_with_value property="model" value="1"/>
+                    <has_json_property_with_value property="confirmed" value="0"/>
+                </assert_contents>
+            </output>
+        </test>
         <!-- Semicolon-separated Windows-1252 text with decimal commas and Excel serial dates -->
         <test expect_num_outputs="7">
             <param name="table" value="reef_stations_semicolon.csv" ftype="txt"/>

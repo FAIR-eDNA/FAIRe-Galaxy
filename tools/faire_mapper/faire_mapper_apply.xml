@@ -1601,8 +1601,10 @@ Each matched column goes to its FAIRe term, with its values in the form FAIRe as
 3. **DNA results.** Add a block for each table:
 
    - *OTU or ASV table*: one for each assay, or two (raw and final, set in *Write this table as*).
-     Samples can be columns or rows: the tool works this out from the sample names. A taxonomy
-     table and the ASV sequences (FASTA) can go with it.
+     Samples can be columns or rows: the tool works this out from the sample names, which must
+     match those in your sample sheet (the full guide, linked at the end, lists the forms it
+     accepts). If the log says a table was read the wrong way round, set its *Layout of this
+     table*. A taxonomy table and the ASV sequences (FASTA) can go with it.
    - *Library table*: which sequence files belong to which sample, such as ENA's read_run report,
      the SRA's RunInfo, or a list of fastq files with their checksums.
    - *qPCR or ddPCR results*: for a targeted assay.

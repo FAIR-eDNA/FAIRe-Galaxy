@@ -86,6 +86,9 @@ $S --work "$W" build \
     --otu "$D/Day_night_COI_LCA_output.txt" assay=COI_Leray run=AGRF_NovaSeq6000_SP sequences="$D/Day_night_COI_ASV.fasta" \
     --library "$D/fastq_file_names.txt" assay=16S_Fish filter=16S_Fish run=AGRF_NovaSeq6000_SP \
     --library "$D/fastq_file_names.txt" assay=COI_Leray filter=COI_Leray run=AGRF_NovaSeq6000_SP > /dev/null
+# not asked for (above) because the build writes it: check that it did
+grep -q "pcr_0_1 = 1, as metabarcoding amplifies DNA by PCR" "$W/build/apply_mapping_log.txt" \
+    || { echo "FAIL day-night: the build did not write pcr_0_1 = 1"; fail=1; }
 $S --work "$W" check > /dev/null || true
 # convert check says what each conversion needs before any runs: NCBI a field that tells the replicate
 # samples apart, ENA a centre name; the Darwin Core archive and QIIME 2 are ready

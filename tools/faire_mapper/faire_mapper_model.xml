@@ -129,11 +129,11 @@ review the columns yourself, as the help of *Map sample information* describes.
 
 When the model has answered, take its **answers** back to **Map sample information**: run it
 again with the same table and settings, and give the answers as *Answers for columns to review*. In
-the new mapping report, the columns the model answered are marked *model*, which means a model chose
-the term and no person has checked it yet. **Add DNA results and build the workbook** treats these like
-matches you have accepted, so check them in the report before you apply the mapping. To change one,
-correct it in the crosswalk (the table of matches that *Map sample information* writes), or give your own
-answer for that column.
+the new review sheet, the columns the model answered are marked *review (chosen by a model)* and
+highlighted in orange: a model chose the term and no person has checked it yet. As with any match for
+review, **Add DNA results and build the workbook** uses the model's term only once you choose Accept
+(or Change it to the right term). A column you leave without a decision keeps its own name, unless you
+choose *Also apply the matches for review* to make a first draft.
 
 **Which model**
 
