@@ -68,8 +68,10 @@ It runs each step as a person would in Galaxy or the Shiny app:
 - FAIRe-fier: *Success* for projectMetadata and sampleMetadata. It warns only about the column kept
   as a user-defined field (sample_type).
 - Apply mapping warns about one Cq of 0 (no amplification, as the authors confirm).
-- FAIRe to Darwin Core writes 162 records, with the 33 controls left out. Its report notes that
-  decimalLatitude is empty in every record, which GBIF recommends and OBIS requires:
+- FAIRe to Darwin Core writes 162 records, with the 33 controls left out, and gives each the
+  country code AU (from its *country code* option, as geo_loc_name names only the territory and
+  suburb). Its report notes that decimalLatitude is empty in every record, which GBIF recommends and
+  OBIS requires:
 
   | Assay | Present | Absent | Not written |
   |---|---|---|---|
