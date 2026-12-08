@@ -31,13 +31,14 @@ NEXT = {
            "filtering and curation), or to otuRaw and taxaRaw if this is the table before that.",
     'taxonomy': 'Give it beside the OTU table whose sequence IDs it lists.',
     'library': 'Each row should be one library: one amplicon of one sample.',
-    'amp': ("Set the assay type to targeted. Its assay values must be the assay names you give apply mapping; "
-            "it fills ampData and each sample's detected_notDetected."),
-    'crosswalk': ('Check it before apply mapping uses it. To map an updated sample table again, give it to propose '
-                  'mapping as the earlier review, so its decisions are carried over.'),
-    'dictionary': 'Its descriptions help propose mapping match columns whose headers are unclear.',
+    'amp': ("Set the assay type to targeted. Its assay values must be the assay names you give Add DNA results "
+            "and build the workbook; it fills ampData and each sample's detected_notDetected."),
+    'crosswalk': ('Check it before Add DNA results and build the workbook uses it. To map an updated sample '
+                  'table again, give it to Map sample information as the earlier review, so its decisions are '
+                  'carried over.'),
+    'dictionary': 'Its descriptions help Map sample information match columns whose headers are unclear.',
     'project_values': "Two columns: the FAIRe term and its value (or one column per assay).",
-    'primers': 'Find primers and build primer table can use it.',
+    'primers': 'Find primers and Build a primer table can use it.',
     'sequences': ("Give it beside the OTU table that names these sequences (ASV_1, ASV_2 ...) but doesn't hold "
                   "them, such as an LCA output."),
     'text': 'Find primers reads primer names and sequences from methods text.',
@@ -84,7 +85,8 @@ def main(argv=None):
             continue
         if fr.is_review_sheet(path):   # one file: its other sheets (Choices, checks, how to review) belong to it
             items.append({'name': name, 'sheet': fr.REVIEW, 'df': None, 'error': '', 'fmt': fmt, 'path': path,
-                          'kind': ('crosswalk', ["a review sheet from propose mapping (its other sheets are part of it)"])})
+                          'kind': ('crosswalk', ["a review sheet from Map sample information (its other sheets "
+                                                 "are part of it)"])})
             continue
         files, form = fl.read_file_list(path)
         if files is not None:   # md5sum's output or a list of file names: no header, so not a table otherwise

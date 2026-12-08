@@ -80,7 +80,8 @@ WORDING = [
     (r'Delete this row', 'Reject the match'), (r'delete this row', 'reject the match'),
     (r'delete the row', 'reject the match'),
     (r'change the FAIRe term', 'choose Change and pick the right term'),
-    (r'confirm it', 'accept it'), (r'this row', 'this match'), (r'The tool will', 'Apply mapping will'),
+    (r'confirm it', 'accept it'), (r'this row', 'this match'),
+    (r'The tool will', 'Add DNA results and build the workbook will'),
 ]
 
 
@@ -535,8 +536,8 @@ def how_to_review(table_name, earlier_name=None):
         'sheet. The log that comes with the FAIRe workbook lists them, for you to check.',
         '',
         'Save the workbook (as .xlsx) and give it as the review sheet when you write the FAIRe workbook. Do not '
-        'delete or rename its sheets: apply mapping uses the hidden Crosswalk (details) sheet to apply your '
-        'decisions.',
+        'delete or rename its sheets: Add DNA results and build the workbook uses the hidden Crosswalk (details) '
+        'sheet to apply your decisions.',
     ]
     if earlier_name is not None:
         lines[2:2] = [

@@ -81,7 +81,7 @@ order you would use them: make a workbook, check it, then convert it for where y
 | Directory | Tools | What it does | Upstream | Status |
 |---|---|---|---|---|
 | `tools/faireator` | FAIRe-ator | **Make.** Makes a blank FAIRe metadata workbook, an Excel template set up for your study's assays and sample types, ready to fill in. | [FAIR-eDNA/FAIRe-ator](https://github.com/FAIR-eDNA/FAIRe-ator) | Lint clean; 3/3 tests pass; CC BY 4.0 licence copied in (`LICENSE.upstream`); templates open cleanly in Excel, LibreOffice and Google Sheets |
-| `tools/faire_mapper` | Prepare files; profile columns; propose mapping; find primers; find method details; build primer table; apply mapping; ask a language model (optional) | **Make.** Builds a FAIRe workbook from the tables you already have. It works out what each file is, proposes which FAIRe term each column of your sample table matches (for you to review), finds the primers and other method details in your methods text, and writes the workbook. | New code, from the project's `faire_mapper` prototype; bundled primer table from Takahashi et al. 2023 and a bacteria and archaea register | Lint clean; 85/85 tests pass (Galaxy 26.1); benchmarked, tried on four Dryad datasets, two Australian datasets, the SEA-MES record (16S, COI, 18S and Wilderlab), the day-night study of West et al. 2024 (16S and COI, `dev/faire_mapper_daynight/`) and nine FAIRe examples; model step not yet run against the API |
+| `tools/faire_mapper` | Prepare files; Profile sample sheet columns; Map sample information; Review matches with a language model (optional); Find primers; Find method details; Build a primer table; Add DNA results and build the workbook | **Make.** Builds a FAIRe workbook from the tables you already have. It works out what each file is, proposes which FAIRe term each column of your sample table matches (for you to review), finds the primers and other method details in your methods text, and writes the workbook. | New code, from the project's `faire_mapper` prototype; bundled primer table from Takahashi et al. 2023 and a bacteria and archaea register | Lint clean; 85/85 tests pass (Galaxy 26.1); benchmarked, tried on four Dryad datasets, two Australian datasets, the SEA-MES record (16S, COI, 18S and Wilderlab), the day-night study of West et al. 2024 (16S and COI, `dev/faire_mapper_daynight/`) and nine FAIRe examples; model step not yet run against the API |
 | `tools/fairefier` | FAIRe-fier (with a new command-line version) | **Check.** Checks a FAIRe workbook against the FAIRe checklist and reports values that are missing or not in the expected form, so you can fix them before sharing. | [csiro/FAIRe-fier](https://github.com/csiro/FAIRe-fier) | Lint clean; 6/6 tests pass; outputs identical to the web app; offer the command line upstream |
 | `tools/faire2ena` | FAIRe2ENA: samples; FAIRe2ENA: experiments and runs | **Convert.** Turns the workbook into the files the European Nucleotide Archive (ENA) needs to register your samples, study, experiments and sequencing runs. | [FAIR-eDNA/FAIRe2ENA](https://github.com/FAIR-eDNA/FAIRe2ENA) | Lint clean; 13/13 tests pass; runs can be chosen by assay or sequencing run, and a library holding several assays gets one run; adds the units ENA's checklist asks for, and the size-fraction fields the right way round; paired-end and single-end runs; ENA's test server accepted samples, study, experiments and runs for three SEA-MES 18S samples |
 | `tools/faire2ncbi` | FAIRe2NCBI: BioSample; FAIRe2NCBI: SRA | **Convert.** Turns the workbook into the tables the NCBI Submission Portal needs to register your samples (BioSample) and sequence reads (SRA). | [aomlomics/FAIRe2NCBI](https://github.com/aomlomics/FAIRe2NCBI) | Lint clean; 20/20 tests pass; a library holding several assays gets one SRA row; needs a trial in the NCBI Submission Portal |
@@ -236,10 +236,10 @@ shiny/            a Shiny app that runs the tools on a person's own computer, wi
 **Workflows** (`workflows/faire/`, in the IWC layout: the `.ga` file to import, its source in
 Galaxy's YAML format, `-tests.yml` and `test-data/`):
 
-1. *FAIRe mapper: propose a mapping*: profile, propose mapping and find primers, from a lab's
-   sample table and methods text.
-2. *FAIRe mapper: write and check a FAIRe workbook*: apply mapping on the reviewed crosswalk, with
-   an OTU table and values for the whole project, then FAIRe-fier.
+1. *FAIRe mapper: map sample information and find primers*: Profile sample sheet columns, Map
+   sample information and Find primers, from a lab's sample table and methods text.
+2. *FAIRe mapper: write and check a FAIRe workbook*: Add DNA results and build the workbook, on the
+   reviewed crosswalk, with an OTU table and values for the whole project, then FAIRe-fier.
 3. *FAIRe: check a workbook and make submission tables*: FAIRe-fier, FAIRe2NCBI BioSample and SRA,
    FAIRe2ENA samples and FAIRe2QIIME from one workbook.
 
@@ -286,7 +286,7 @@ replace functions inside the upstream code while it runs; their READMEs say whic
   FAIRe-ator produces (assay-specific projectMetadata columns headed `assay1`, `assay2` ..., or
   `project_level` for a single assay). Tools written for the FAIRe-NOAA layout are adapted to it,
   as the FAIRe2QIIME wrapper does, and their authors are asked to accept it. The FAIRe mapper's
-  apply mapping tool writes this layout.
+  *Add DNA results and build the workbook* tool writes this layout.
 - **Licence** (3 November 2026). The wrapper code and the new code (the FAIRe mapper, the
   Galaxy drivers) are MIT, the usual licence for Galaxy tools (the IUC's tools-iuc repository is
   MIT). Each tool folder has the MIT `LICENSE`, and every `<tool>` element says `license="MIT"`,

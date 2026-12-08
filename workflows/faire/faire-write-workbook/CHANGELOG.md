@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.5] 2026-12-08
+
+The descriptions name the tools by their new names (Map sample information, Add DNA results and
+build the workbook).
+
 ## [0.4] 2026-12-04
 
 The workbook tool is now called "Add DNA results and build the workbook" (FAIRe mapper 0.17.0), and

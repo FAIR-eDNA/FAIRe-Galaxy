@@ -67,7 +67,7 @@ python '$__tool_directory__/faire_mapper.py' map
         </param>
         <param name="other_terms" type="boolean" truevalue="" falsevalue="--no_other_terms" checked="true"
             label="Suggest MIxS or Darwin Core terms for columns with no FAIRe term"
-            help="As the FAIRe guidelines ask. Each suggestion is for review: once you confirm it in the crosswalk, apply mapping names the column after the term."/>
+            help="As the FAIRe guidelines ask. Each suggestion is for review: once you confirm it in the crosswalk, Add DNA results and build the workbook names the column after the term."/>
         <param name="shortlist" type="integer" value="5" min="1" max="20" label="Candidate terms listed per column"/>
         <param name="shortlist_close" type="integer" value="10" min="1" max="20" label="Candidate terms listed when no term clearly leads"
             help="Used when the last of the candidates above scores within 0.1 of the first. Set it to the same number as above to always list that many."/>

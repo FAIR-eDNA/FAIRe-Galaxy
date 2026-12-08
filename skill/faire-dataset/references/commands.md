@@ -158,7 +158,7 @@ faire_work/
   map/decisions.tsv            each column decision, and who made it
   methods/                     method details (proposals and the reviewed sheet) and primer candidates
   values.tsv                   values the researcher gave or confirmed, with their source
-  build/                       the workbook and apply mapping's log
+  build/                       the workbook and the log of its build
   check/                       FAIRe-fier's outputs
   convert/                     the converted files, one folder for each target
   handover/ and *_handover.zip what to give the researcher

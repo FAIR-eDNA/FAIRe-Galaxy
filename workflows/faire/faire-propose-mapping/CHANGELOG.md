@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.4] 2026-12-08
+
+Renamed "FAIRe mapper: map sample information and find primers", after the FAIRe mapper's tools
+were renamed (Map sample information, Find primers).
+
 ## [0.3] 2026-11-13
 
 Added the *review sheet* output (FAIRe mapper 0.7.2): the proposed terms laid out for a person to

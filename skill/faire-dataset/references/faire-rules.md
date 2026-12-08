@@ -28,7 +28,7 @@ applies:
 - `missing: restricted access`, `missing: restricted access: endangered species`,
   `missing: restricted access: human-identifiable`
 
-Apply mapping writes `not applicable: control sample` in the empty mandatory cells of controls by
+Add DNA results and build the workbook writes `not applicable: control sample` in the empty mandatory cells of controls by
 itself. Never fill a gap with a plausible guess.
 
 ## Dates and times

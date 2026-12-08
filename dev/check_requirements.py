@@ -57,9 +57,16 @@ def mulled_name(packages):
 def main():
     tools = Path(__file__).resolve().parent.parent / 'tools'
     problems = []
-    for folder in sorted(p for p in tools.iterdir() if p.is_dir()):
+    folders = sorted(p for p in tools.iterdir() if p.is_dir())
+    for name in sorted(set(FOLDERS) - {p.name for p in folders}):
+        problems.append(f'{name}: listed in dev/check_requirements.py but not in tools/')
+    for folder in folders:
         found = folder_requirements(folder)
         if not found:
+            # A folder with no tools needs none; a tool folder that has lost its requirements is a fault
+            if folder.name in FOLDERS:
+                problems.append(f'{folder.name}: no package requirements in its XML files (expected the '
+                                f'{FOLDERS[folder.name]} set)')
             continue
         name = FOLDERS.get(folder.name)
         if name is None:
