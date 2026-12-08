@@ -67,8 +67,7 @@ It runs each step as a person would in Galaxy or the Shiny app:
 
 - FAIRe-fier: *Success* for projectMetadata and sampleMetadata. It warns only about the column kept
   as a user-defined field (sample_type).
-- Apply mapping warns about one Cq of 0, 23 OlsonViiA7 reactions with a Cq above the assay's 50
-  cycles and 49 FuruiViiA7 reactions above 45 (see below).
+- Apply mapping warns about one Cq of 0 (no amplification, as the authors confirm).
 - FAIRe to Darwin Core writes 162 records, with the 33 controls left out. Its report notes that
   decimalLatitude is empty in every record, which GBIF recommends and OBIS requires:
 
@@ -103,8 +102,10 @@ authors.
   Furui field-control replicates at Tuggeranong (30 here, 29 in the paper). The authors have since
   advised that amplification past the Ct at the limit of detection was artefact; `khapra_notes.md`
   gives the details and what that rule would change.
-- **Cq values above the number of cycles.** No run can give a Cq above its number of cycles. The
-  authors are checking the ViiA 7's outputs (December 2026); the values are kept as published.
+- **Number of cycles on the ViiA 7.** The paper gives 50 cycles for the Olson assay and 45 for the
+  Furui assay, but some ViiA 7 Cq values are higher (up to 54.1). The authors confirmed from the
+  ViiA 7's run files that both assays ran 55 cycles on the ViiA 7 (December 2026), so the example
+  records 55, and the Cq values are as measured. The Franklin runs are as the paper gives them.
 - **No sequences.** Some amplicons were confirmed by Sanger sequencing (GenBank MW911673 to
   MW911691), but the published files do not say which sample each came from, so the records carry
   the primers and probe, not a sequence.

@@ -16,6 +16,10 @@ Both probes carry FAM as the reporter dye and QSY as the quencher.
 
 The limit of detection of each assay came from a standard curve of synthetic gBlock gene fragments (double-stranded DNA from Integrated DNA Technologies) designed for that assay, diluted from 10^7 to 1 copy/µL, each run six times. The limit is the lowest dilution that amplified in all six runs: 100 copies/µL for the Olson assay and 10 copies/µL for the Furui assay. The paper gives no limit of quantification. The standard curves were run on the ViiA 7 (efficiency 93% for the Olson assay and 91% for the Furui assay). The Franklin could not run standard curves, so the ViiA 7's limits and baseline were used for it too, and its reaction efficiency was not measured (A. Trujillo-González, pers. comm., December 2026).
 
+## Number of cycles
+
+The paper gives 50 cycles for the Olson assay and 45 for the Furui assay. On the ViiA 7 both assays ran 55 cycles, as the instrument's run files show (Olson: 95 °C for 10 min, then 55 cycles of 95 °C for 20 s, 50 °C for 1 min and 72 °C for 30 s; Furui: 95 °C for 10 min, then 55 cycles of 95 °C for 20 s and 60 °C for 20 s), so Cq values up to 54.1 are real measurements, not extrapolated (A. Trujillo-González, pers. comm., December 2026).
+
 ## Calling a detection
 
 A replicate was positive when its amplification curve crossed a common fluorescence threshold, set in each qPCR run from the positive controls. The paper gives no fixed quantification cycle threshold for either assay. Replicates that amplified beyond the limit of detection were checked by Sanger sequencing. The paper's Table 2 counts every replicate that amplified as positive. The authors have since advised that all amplification past the Ct at the limit of detection (48.17 for the Olson assay, 40.78 for the Furui assay) was found by sequencing to be artefact (A. Trujillo-González, pers. comm., December 2026). This example follows the published counts: with the authors' later rule, the samples detected on the ViiA 7 would fall from 17 to 7 (Olson) and from 26 to 3 (Furui), and the Franklin results would not change.

@@ -71,13 +71,13 @@ annealingTemp	50	OlsonViiA7
 annealingTemp	50	OlsonFranklin
 annealingTemp	60	FuruiViiA7
 annealingTemp	60	FuruiFranklin
-pcr_cycles	50	OlsonViiA7
+pcr_cycles	55	OlsonViiA7
 pcr_cycles	50	OlsonFranklin
-pcr_cycles	45	FuruiViiA7
+pcr_cycles	55	FuruiViiA7
 pcr_cycles	45	FuruiFranklin
-pcr_cond	initial denaturation:95_10;denaturation:95_0.33;annealing:50_1;elongation:72_0.5;50	OlsonViiA7
+pcr_cond	initial denaturation:95_10;denaturation:95_0.33;annealing:50_1;elongation:72_0.5;55	OlsonViiA7
 pcr_cond	initial denaturation:95_2;denaturation:95_0.17;annealing:50_0.5;50	OlsonFranklin
-pcr_cond	initial denaturation:95_10;denaturation:95_0.33;annealing:60_0.33;45	FuruiViiA7
+pcr_cond	initial denaturation:95_10;denaturation:95_0.33;annealing:60_0.33;55	FuruiViiA7
 pcr_cond	initial denaturation:95_2;denaturation:95_0.33;annealing:60_0.17;45	FuruiFranklin
 commercial_mm	TaqMan Environmental Master Mix 2.0 (Thermo Fisher Scientific)	OlsonViiA7
 commercial_mm	LyoDNA 2.0 + IPC Master Mix (Biomeme)	OlsonFranklin
