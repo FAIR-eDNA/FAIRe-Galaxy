@@ -58,7 +58,7 @@ is present when at least one replicate amplified. Field negative controls also a
 were collected with a vacuum cleaner used in an earlier khapra beetle response, so some detections may come from \
 contamination. The authors withheld the store locations, so the records give only the district or suburb. \
 Prepared with the FAIRe tools as a demonstration."
-python "$repo/tools/faire2dwc/faire2dwc.py" "$out/faire/khapra.xlsx" --taxa "$here/taxa_khapra.tsv" \
+python "$repo/tools/faire2dwc/faire2dwc.py" "$out/faire/khapra.xlsx" --taxa "$here/taxa_khapra.tsv" --country_code AU \
     --title "Khapra beetle environmental DNA in dust from Australian biosecurity responses (demonstration)" \
     --abstract "$abstract" --keywords "biosecurity,qPCR,Trogoderma granarium,khapra beetle" \
     --given_name Alejandro --surname "Trujillo-González" --organisation "University of Canberra" \
