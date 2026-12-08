@@ -10,7 +10,7 @@ pcr_0_1	1
 neg_cont_0_1	1
 pos_cont_0_1	1
 amp_vis_method	qPCR
-detection_criteria	A replicate was positive when its amplification curve crossed a common fluorescence threshold, set in each qPCR run from the positive controls; amplified products were checked by Sanger sequencing. A sample was detected when any replicate amplified, as the paper's Table 2 counts, and not detected when no replicate amplified. The authors have since advised that amplification past the Ct at the limit of detection (48.17 for the Olson assay, 40.78 for the Furui assay) was found by sequencing to be artefact (A. Trujillo-González, pers. comm., December 2026).
+detection_criteria	A replicate was positive when its amplification curve crossed a common fluorescence threshold, set in each qPCR run from the positive controls; amplified products were checked by Sanger sequencing. A sample was detected when at least one replicate amplified at or below the Ct at the limit of detection (48.17 for the Olson assay, 40.78 for the Furui assay), and not detected otherwise: the authors have since advised that amplification past that Ct was found by sequencing to be artefact (A. Trujillo-González, pers. comm., December 2026). The paper's Table 2 counts any amplification, so 46 sample and assay pairs on the ViiA 7 that it counts as detected are not detected here (33 samples, 9 positive-control extractions and 4 field controls); ampData keeps every Cq as measured.
 pcr_rep	3
 pcr_dna_vol	5
 amplificationReactionVolume	20
