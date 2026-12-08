@@ -45,6 +45,7 @@ import faire_mapper_library as fl  # noqa: E402
 import faire_mapper_otu as fo  # noqa: E402
 import faire_mapper_review as fr  # noqa: E402
 import faire_method_details as fmd  # noqa: E402
+import faire_primers as fp  # noqa: E402
 
 __version__ = fm.__version__
 CHECKLIST_VERSION_RE = re.compile(r'v(\d+(?:\.\d+)*)', re.I)
@@ -86,7 +87,8 @@ RUBBER_STAMP = 10
 
 class Log:
     def __init__(self):
-        self.sections = {'Inputs': [], 'Review': [], 'Columns written': [], 'Project values': [], 'Values from find method details': [],
+        self.sections = {'Inputs': [], 'Review': [], 'Columns written': [], 'Project values': [], 'Values from find primers': [],
+                         'Values from find method details': [],
                          'Commonly confused terms': [],
                          'Library tables': [],
                          'OTU and taxonomy tables': [], 'Left out': [], 'Warnings': [],
@@ -1113,16 +1115,40 @@ def build_workbook(args, df, rows, terms, by_name, log, others=()):
                                     'Time) so eventDate also gives the time zone')
 
     # ---- values for the whole project or for every sample (e.g. from the methods text)
-    if args.project_values:
+    value_files = list(args.project_values or [])
+    # A combined review workbook, given as the review sheet, also holds the reviewed primers and method
+    # details: read after any tables given as values for the whole project, so those win
+    if args.crosswalk not in value_files and (fp.is_review_sheet(args.crosswalk)
+                                              or fmd.is_review_sheet(args.crosswalk)):
+        value_files.append(args.crosswalk)
+    if value_files:
         # Several tables can be given (the primers and other values, a reviewed sheet of method details):
         # they are read in order, and a term given twice keeps its first value.
         records = []
-        for path in args.project_values:
-            if fmd.is_review_sheet(path):
+        for path in value_files:
+            name = (args.crosswalk_name or Path(path).name) if path == args.crosswalk else Path(path).name
+            from_primers, from_details = fp.is_review_sheet(path), fmd.is_review_sheet(path)
+            if from_primers:
+                # The primers come first, as in the app: the pairs chosen give each assay its primer values
+                recs, problems = fp.read_review_sheet(path)
+                for x in problems:
+                    log.add('Warnings', x)
+                pairs_ = {}
+                for r in recs:
+                    pairs_.setdefault(r['assay'], {})[r['term']] = r['value']
+                log.add('Project values', f'{name}: a reviewed primer sheet from find primers, with '
+                                          + (f"a pair chosen for {', '.join(pairs_)}" if pairs_ else
+                                             'no pair chosen (write Yes in Use this pair for each pair you used)'))
+                for a, v in pairs_.items():
+                    log.add('Values from find primers',
+                            f"{a}: {v.get('pcr_primer_name_forward', '?')}/{v.get('pcr_primer_name_reverse', '?')}, "
+                            f"chosen by the reviewer")
+                records += recs
+            if from_details:
                 recs = fmd.read_review_sheet(path)
                 log.review_details.update(fmd.review_summary(path))
                 done = sum(1 for r in recs if r['status'] == 'confirmed')
-                log.add('Project values', f'{Path(path).name}: a reviewed sheet from find method details, with {done} '
+                log.add('Project values', f'{name}: a reviewed sheet from find method details, with {done} '
                                           f'values accepted or given'
                         + (f' and {len(recs) - done} not yet decided' if len(recs) > done else ''))
                 # Where each value came from, so a curator can see what a machine proposed and a person confirmed
@@ -1135,6 +1161,7 @@ def build_workbook(args, df, rows, terms, by_name, log, others=()):
                         log.add('Values from find method details',
                                 f"{label} = {r['value'][:80]}: " + how[r['decision']].format(p=r['proposed'][:60]))
                 records += recs
+            if from_primers or from_details:
                 continue
             pv = fm.read_table(path).astype(object).where(lambda x: x.notna(), '')
             pv.columns = [str(c).strip().lower() for c in pv.columns]

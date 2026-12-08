@@ -1,18 +1,21 @@
 {
-    "name": "FAIRe mapper: write and check a FAIRe workbook",
+    "name": "FAIRe mapper 2: write and check a FAIRe workbook",
     "a_galaxy_workflow": "true",
     "format-version": "0.1",
-    "annotation": "The second step from a lab's own tables to FAIRe. Writes a FAIRe workbook, in the layout\nFAIRe-ator makes, from the sample table and its review sheet or reviewed crosswalk (from \"FAIRe\nmapper: propose a mapping\"), values for the whole project and an OTU or ASV table, then checks it with\nFAIRe-fier (a pass means the format and required fields are right, not that the values are: those\nrest on the review). For library tables, a raw and a final OTU table, or several assays, run the apply\nmapping tool on its own.\n",
+    "annotation": "The second of two workflows from a lab's own tables to FAIRe. Writes a FAIRe workbook, in the layout\nFAIRe-ator makes, from the sample table and its filled-in review workbook (from \"FAIRe mapper 1:\npropose a mapping and make the review workbook\"), which also gives the primers and method values,\nand an OTU or ASV table, then checks it with FAIRe-fier (a pass means the format and required fields\nare right, not that the values are: those rest on the review). The report of each run says what to\ndo next. For library tables, a raw and a final OTU table, or several assays, run Add DNA results and\nbuild the workbook on its own.\n",
     "tags": [],
     "license": "MIT",
-    "release": "0.4",
-    "uuid": "4b93d86b-5451-4866-9404-ff48d36b064c",
+    "release": "0.5",
+    "uuid": "95f2d492-1557-409d-accc-26f9c0c7f99b",
     "creator": [
         {
             "name": "FAIRe Galaxy project contributors",
             "class": "Organization"
         }
     ],
+    "report": {
+        "markdown": "# FAIRe mapper 2: what to do next\n\nThis run wrote your FAIRe workbook and checked it with FAIRe-fier.\n\n```galaxy\nhistory_dataset_link(output=\"faire_workbook\", label=\"Download the FAIRe workbook\")\n```\n\n## 1. Look at the problems FAIRe-fier found\n\nErrors must be fixed before GBIF, OBIS, NCBI or ENA will accept the data. Warnings are worth\nchecking. If the table below is empty, the workbook passed: go to step 3.\n\n```galaxy\nhistory_dataset_as_table(output=\"fairefier_issues\")\n```\n\n## 2. Fix them and check again\n\n- FAIRe-fier's workbooks (in your history, under *FAIRe-fier on ...: workbooks*) include\n  *fairefier_warn_error*, a copy of each sheet with a problem, with the cells to fix highlighted:\n  red for errors and yellow for warnings. Correct the cells there or in the FAIRe workbook.\n- A value missing because a column was mapped wrongly is better fixed in the review workbook:\n  change it and run this workflow again.\n- Upload the corrected workbook and run the **FAIRe-fier** tool on it. Repeat until it passes.\n\nThe log says what was written, and which values came from your review:\n\n```galaxy\nhistory_dataset_link(output=\"apply_log\", label=\"Download the log\")\n```\n\n## 3. Make the files for submission\n\nWhen the workbook passes, run **FAIRe: check a workbook and make submission tables** for NCBI, ENA and\nQIIME 2, or the conversion tool for where your data are going: FAIRe2MDT for GBIF, edna2obis for OBIS\nand GBIF, or FAIRe to Darwin Core for presence and absence records.\n"
+    },
     "comments": [],
     "steps": {
         "0": {
@@ -20,7 +23,7 @@
             "name": "sample_table",
             "type": "data_input",
             "label": "sample_table",
-            "annotation": "The same sample table given to \"propose a mapping\".",
+            "annotation": "The same sample table given to \"FAIRe mapper 1\".",
             "tool_state": "{\"name\": \"sample_table\", \"format\": [\"csv\", \"tabular\", \"xlsx\", \"txt\"]}",
             "position": {
                 "top": 0,
@@ -39,11 +42,11 @@
         },
         "1": {
             "id": 1,
-            "name": "crosswalk",
+            "name": "review_workbook",
             "type": "data_input",
-            "label": "crosswalk",
-            "annotation": "The review sheet with your decisions (Excel), or the reviewed crosswalk (SSSOM).",
-            "tool_state": "{\"name\": \"crosswalk\", \"format\": [\"tabular\", \"csv\", \"xlsx\"]}",
+            "label": "review_workbook",
+            "annotation": "Your filled-in review workbook from \"FAIRe mapper 1\" (Excel). A review sheet from Map sample information, or a reviewed crosswalk (SSSOM), also works.",
+            "tool_state": "{\"name\": \"review_workbook\", \"format\": [\"tabular\", \"csv\", \"xlsx\"]}",
             "position": {
                 "top": 10,
                 "left": 10
@@ -51,8 +54,8 @@
             "input_connections": {},
             "inputs": [
                 {
-                    "name": "crosswalk",
-                    "description": "The review sheet with your decisions (Excel), or the reviewed crosswalk (SSSOM)."
+                    "name": "review_workbook",
+                    "description": ""
                 }
             ],
             "outputs": [],
@@ -64,7 +67,7 @@
             "name": "project_values",
             "type": "data_input",
             "label": "project_values",
-            "annotation": "Values for the whole project (term, value, and optionally status and assay).",
+            "annotation": "Optional: other values for the whole project (term, value, and optionally status and assay). The review workbook already gives the primers and method values you chose.",
             "tool_state": "{\"name\": \"project_values\", \"optional\": true, \"format\": [\"tabular\", \"csv\", \"xlsx\", \"txt\"]}",
             "position": {
                 "top": 20,
@@ -130,7 +133,7 @@
             "name": "assay_name",
             "type": "parameter_input",
             "label": "assay_name",
-            "annotation": "The assay name, as used in the lab (for example COILeray).",
+            "annotation": "The assay name, as used in the lab and in the review workbook's Primers sheet (for example COILeray).",
             "tool_state": "{\"name\": \"assay_name\", \"parameter_type\": \"text\"}",
             "position": {
                 "top": 50,
@@ -153,7 +156,7 @@
             "type": "tool",
             "label": "apply",
             "annotation": "The FAIRe workbook, with the OTU table as otuFinal and taxaFinal; set the sample types on the run form.",
-            "tool_state": "{\"__page__\": 0, \"otu_tables\": [{\"otu_stage\": \"final\"}], \"study\": {\"sample_types\": {\"__class__\": \"RuntimeValue\"}}}",
+            "tool_state": "{\"__page__\": 0, \"otu_tables\": [{\"otu_stage\": \"final\"}], \"study|sample_types\": {\"__class__\": \"RuntimeValue\"}}",
             "tool_id": "faire_mapper_apply",
             "position": {
                 "top": 60,
@@ -209,7 +212,22 @@
                     "output_name": "log"
                 }
             ],
-            "post_job_actions": {}
+            "post_job_actions": {
+                "RenameDatasetActionworkbook": {
+                    "action_type": "RenameDatasetAction",
+                    "output_name": "workbook",
+                    "action_arguments": {
+                        "newname": "FAIRe workbook"
+                    }
+                },
+                "RenameDatasetActionlog": {
+                    "action_type": "RenameDatasetAction",
+                    "output_name": "log",
+                    "action_arguments": {
+                        "newname": "FAIRe workbook: log of what was written"
+                    }
+                }
+            }
         },
         "7": {
             "id": 7,
@@ -241,9 +259,21 @@
                 {
                     "label": "fairefier_summary",
                     "output_name": "summary"
+                },
+                {
+                    "label": "fairefier_workbooks",
+                    "output_name": "workbooks"
                 }
             ],
-            "post_job_actions": {}
+            "post_job_actions": {
+                "RenameDatasetActionissues": {
+                    "action_type": "RenameDatasetAction",
+                    "output_name": "issues",
+                    "action_arguments": {
+                        "newname": "FAIRe-fier: problems to fix"
+                    }
+                }
+            }
         }
     }
 }

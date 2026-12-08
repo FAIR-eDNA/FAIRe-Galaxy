@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.4] 2026-12-08
+
+Renamed "FAIRe mapper 1: propose a mapping and make the review workbook" (FAIRe mapper 0.18.0). It
+now also runs Find method details, and puts the review sheets of Map sample information, Find primers
+and Find method details in one review workbook (Combine review sheets), so the reviewer downloads one
+file and uploads it once. The methods can be a PDF, and the assay names can be given. The outputs are
+the review workbook, the mapping report and the mandatory terms not yet covered; the column profile,
+crosswalk, candidate primer pairs and additional checks stay in the history, hidden, and the last two
+are also sheets of the review workbook. The datasets to use are renamed to say what they are for, and a
+report says what to do next.
+
 ## [0.3] 2026-11-13
 
 Added the *review sheet* output (FAIRe mapper 0.7.2): the proposed terms laid out for a person to

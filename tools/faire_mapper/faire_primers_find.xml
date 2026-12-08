@@ -29,6 +29,14 @@ python '$__tool_directory__/faire_primers.py'
     #end if
 #end if
 --output '$candidates'
+--review_sheet '$review_sheet'
+#if $search.mode == 'text':
+    #import re
+    #set $text_label = $re.sub(r"[^A-Za-z0-9._ ()-]", '_', ', '.join([str($t.element_identifier) for $t in $search.texts]))
+    --label '$text_label'
+#else:
+    --label 'the names given'
+#end if
     ]]></command>
     <configfiles>
         <configfile name="queries"><![CDATA[#if $search.mode == 'names':
@@ -82,10 +90,11 @@ $search.names
     </inputs>
     <outputs>
         <data name="candidates" format="tabular" label="${tool.name} on ${on_string}: candidate primer pairs"/>
+        <data name="review_sheet" format="xlsx" label="${tool.name} on ${on_string}: review sheet"/>
     </outputs>
     <tests>
         <!-- Methods text: a primer set name, primer names inside longer names, and a citation -->
-        <test expect_num_outputs="1">
+        <test expect_num_outputs="2">
             <conditional name="search">
                 <param name="mode" value="text"/>
                 <param name="texts" value="primer_methods.txt"/>
@@ -99,9 +108,21 @@ $search.names
                     <not_has_text text="AAAGTCTAACCTGCCCACTGAGTTA"/>
                 </assert_contents>
             </output>
+            <output name="review_sheet" ftype="xlsx">
+                <assert_contents>
+                    <has_archive_member path="xl/workbook.xml">
+                        <has_text text="name=&quot;Primers&quot;"/>
+                        <has_text text="name=&quot;How to review primers&quot;"/>
+                    </has_archive_member>
+                    <has_archive_member path="xl/worksheets/sheet1.xml">
+                        <has_text text="Use this pair"/>
+                        <has_text text="GTCGGTAAAACTCGTGCCAGC"/>
+                    </has_archive_member>
+                </assert_contents>
+            </output>
         </test>
         <!-- A citation written "Leray et al. (2013)": the "." of "et al." does not end the sentence -->
-        <test expect_num_outputs="1">
+        <test expect_num_outputs="2">
             <conditional name="search">
                 <param name="mode" value="text"/>
                 <param name="texts" value="primer_methods_etal.txt"/>
@@ -113,7 +134,7 @@ $search.names
             </output>
         </test>
         <!-- The same methods as a PDF: the same candidates -->
-        <test expect_num_outputs="1">
+        <test expect_num_outputs="2">
             <conditional name="search">
                 <param name="mode" value="text"/>
                 <param name="texts" value="primer_methods.pdf" ftype="pdf"/>
@@ -128,7 +149,7 @@ $search.names
         </test>
         <!-- Methods text with the sequences written in it: a pair in the table, and a pair that is not;
              an adapter on its own is ignored -->
-        <test expect_num_outputs="1">
+        <test expect_num_outputs="2">
             <conditional name="search">
                 <param name="mode" value="text"/>
                 <param name="texts" value="primer_methods_sequences.txt"/>
@@ -142,9 +163,18 @@ $search.names
                     <has_text text="as written: the methods give its sequences, but the pair is not in the reference table"/>
                 </assert_contents>
             </output>
+            <!-- the exact match comes chosen, with the reference table's assay name -->
+            <output name="review_sheet" ftype="xlsx">
+                <assert_contents>
+                    <has_archive_member path="xl/worksheets/sheet1.xml">
+                        <has_text_matching expression="r=.A2.[^&gt;]*&gt;&lt;is&gt;&lt;t&gt;Yes&lt;/t&gt;"/>
+                        <has_text text="18S_V4_Australian_Microbiome"/>
+                    </has_archive_member>
+                </assert_contents>
+            </output>
         </test>
         <!-- Names, with the user's own table added to the bundled one -->
-        <test expect_num_outputs="1">
+        <test expect_num_outputs="2">
             <conditional name="search">
                 <param name="mode" value="names"/>
                 <param name="names" value="lab01&#10;MiFish-U-F&#10;Bad-F&#10;nosuchprimer"/>
@@ -164,7 +194,7 @@ $search.names
             </output>
         </test>
         <!-- Only the user's table, and a gene filter -->
-        <test expect_num_outputs="1">
+        <test expect_num_outputs="2">
             <conditional name="search">
                 <param name="mode" value="names"/>
                 <param name="names" value="TestAssay&#10;MiFish-U-F"/>
@@ -224,9 +254,17 @@ different sequences. Check each candidate against the original paper before you 
   (described below), your own table, or both. Use your own when your primers are not in the reference
   table. You can make one with **Build a primer table**.
 
-**Output**
+**Outputs**
 
-The output has one row for each candidate primer pair. It shows what matched (the words in the
+- **Review sheet** (Excel), for choosing the pairs you used. Each candidate pair is a row, the most
+  likely first. Write Yes in *Use this pair* for each pair you used, with the assay name your OTU
+  tables use in *Assay name* (pairs that match your methods exactly come with Yes already). Give the
+  sheet to **Add DNA results and build the workbook** with your other values for the whole project,
+  or put it with the other review sheets in one workbook with **Combine review sheets**. A *How to
+  review primers* sheet explains each step.
+- **Candidate primer pairs** (tab-separated), described below.
+
+The candidate primer pairs have one row for each candidate primer pair. It shows what matched (the words in the
 text, or the name you gave), how it matched (sequences in the text, name, part of a name, reference,
 or author and gene), the number of candidates, and the pair's names, sequences, references, target
 gene and source row.

@@ -5,12 +5,12 @@ doc: |
   and check a FAIRe workbook"): checks it with FAIRe-fier, and makes the NCBI BioSample and SRA
   tables, the ENA sample XML and the QIIME 2 metadata and manifests. The ENA experiment and run
   XML need the sample receipt ENA returns, so run "FAIRe2ENA: experiments and runs" afterwards.
-  Nothing is submitted.
+  Nothing is submitted. The report of each run says where each file goes.
 license: MIT
 creator:
   - class: Organization
     name: FAIRe Galaxy project contributors
-release: "0.1"
+release: "0.2"
 inputs:
   workbook:
     type: data
@@ -43,22 +43,36 @@ steps:
     doc: "FAIRe-fier: errors and warnings against the FAIRe checklist."
     in:
       input_file: workbook
+    out:
+      issues:
+        rename: "FAIRe-fier: problems to fix"
   biosample:
     tool_id: faire2ncbi_biosample
     doc: "The NCBI BioSample table (organism marine metagenome unless the workbook gives one; change it on the run form)."
     in:
       input_file: workbook
+    out:
+      biosample_table:
+        rename: "NCBI 1: BioSample table"
   sra:
     tool_id: faire2ncbi_sra
     doc: "The NCBI SRA metadata table, with the instrument from the workbook."
     in:
       input_file: workbook
+    out:
+      sra_table:
+        rename: "NCBI 2: SRA metadata table"
   ena_samples:
     tool_id: faire2ena_sample
     doc: "ENA SAMPLE and SUBMISSION XML (marine metagenome, taxon 408172, unless changed)."
     in:
       input_file: workbook
       center_name: center_name
+    out:
+      samples_xml:
+        rename: "ENA 1: SAMPLE XML"
+      submission_xml:
+        rename: "ENA 1: SUBMISSION XML"
   qiime:
     tool_id: faire2qiime
     doc: "QIIME 2 sample metadata and manifests, one per assay."
@@ -69,3 +83,50 @@ steps:
       manifests:
         write_manifests: "yes"
         absolute_path_sequences: /path/to/sequences
+report:
+  markdown: |
+    # FAIRe submission tables: what to do next
+
+    This run checked your FAIRe workbook and made the files for NCBI, ENA and QIIME 2. Nothing has been
+    submitted: you upload the files yourself.
+
+    ## 1. Check the workbook passed
+
+    Errors must be fixed before NCBI or ENA will accept the data. If the table below is empty, the
+    workbook passed. If not, fix the workbook, check it again with the **FAIRe-fier** tool and run
+    this workflow again.
+
+    ```galaxy
+    history_dataset_as_table(output="fairefier_issues")
+    ```
+
+    ## 2. Submit to one archive: NCBI or ENA
+
+    **NCBI**, in the Submission Portal (you need an NCBI account):
+
+    1. Upload the BioSample table.
+       ```galaxy
+       history_dataset_link(output="ncbi_biosample_table", label="NCBI 1: BioSample table")
+       ```
+    2. Then the SRA metadata table, then the fastq files.
+       ```galaxy
+       history_dataset_link(output="ncbi_sra_table", label="NCBI 2: SRA metadata table")
+       ```
+
+    **ENA**, through the Webin REST service (you need a Webin account):
+
+    1. Submit the SAMPLE and SUBMISSION XML. ENA returns a receipt with the sample accessions.
+       ```galaxy
+       history_dataset_link(output="ena_samples_xml", label="ENA 1: SAMPLE XML")
+       ```
+       ```galaxy
+       history_dataset_link(output="ena_submission_xml", label="ENA 1: SUBMISSION XML")
+       ```
+    2. Upload the receipt to Galaxy, put the fastq files in your Webin upload area, then run the
+       **FAIRe2ENA: experiments and runs** tool with the workbook, the receipt and your ENA study
+       accession. Submit the XML it writes.
+
+    ## 3. Analyse in QIIME 2 (optional)
+
+    The sample metadata and manifests are ready for *qiime tools import*. Change the folder of the
+    sequencing runs in the manifests to where they are on the computer that runs QIIME 2.

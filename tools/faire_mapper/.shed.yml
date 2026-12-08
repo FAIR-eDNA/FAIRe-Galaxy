@@ -8,7 +8,8 @@ long_description: |
   a mapping report, an SSSOM crosswalk, the mandatory FAIRe terms not covered, and the columns to
   review in a form a reviewer or language model can answer. Two more tools find primer sequences
   for primer names, citations or methods text in a bundled primer table, and let users add their
-  own primers. A fifth tool applies the reviewed mapping and writes a FAIRe workbook in the
+  own primers, with a review sheet for choosing the pairs used. Another puts the review sheets in one
+  workbook to fill in. A further tool applies the reviewed mapping and writes a FAIRe workbook in the
   FAIRe-ator layout, converting dates, durations, units and place names, and adds OTU and taxonomy
   tables from a lab's ASV table or a matrix of reads per taxon, and library details (files,
   checksums, archive links) from an ENA or SRA run report or a run sheet. No language model is

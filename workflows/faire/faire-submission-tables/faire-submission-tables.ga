@@ -2,17 +2,20 @@
     "name": "FAIRe: check a workbook and make submission tables",
     "a_galaxy_workflow": "true",
     "format-version": "0.1",
-    "annotation": "From a filled-in FAIRe workbook (a FAIRe-ator template, or the output of \"FAIRe mapper: write\nand check a FAIRe workbook\"): checks it with FAIRe-fier, and makes the NCBI BioSample and SRA\ntables, the ENA sample XML and the QIIME 2 metadata and manifests. The ENA experiment and run\nXML need the sample receipt ENA returns, so run \"FAIRe2ENA: experiments and runs\" afterwards.\nNothing is submitted.\n",
+    "annotation": "From a filled-in FAIRe workbook (a FAIRe-ator template, or the output of \"FAIRe mapper: write\nand check a FAIRe workbook\"): checks it with FAIRe-fier, and makes the NCBI BioSample and SRA\ntables, the ENA sample XML and the QIIME 2 metadata and manifests. The ENA experiment and run\nXML need the sample receipt ENA returns, so run \"FAIRe2ENA: experiments and runs\" afterwards.\nNothing is submitted. The report of each run says where each file goes.\n",
     "tags": [],
     "license": "MIT",
-    "release": "0.1",
-    "uuid": "1de36135-9f50-4a40-ae1f-ee27e3e9e302",
+    "release": "0.2",
+    "uuid": "fa85e791-41aa-4f05-bed5-c31f028573f8",
     "creator": [
         {
             "name": "FAIRe Galaxy project contributors",
             "class": "Organization"
         }
     ],
+    "report": {
+        "markdown": "# FAIRe submission tables: what to do next\n\nThis run checked your FAIRe workbook and made the files for NCBI, ENA and QIIME 2. Nothing has been\nsubmitted: you upload the files yourself.\n\n## 1. Check the workbook passed\n\nErrors must be fixed before NCBI or ENA will accept the data. If the table below is empty, the\nworkbook passed. If not, fix the workbook, check it again with the **FAIRe-fier** tool and run\nthis workflow again.\n\n```galaxy\nhistory_dataset_as_table(output=\"fairefier_issues\")\n```\n\n## 2. Submit to one archive: NCBI or ENA\n\n**NCBI**, in the Submission Portal (you need an NCBI account):\n\n1. Upload the BioSample table.\n   ```galaxy\n   history_dataset_link(output=\"ncbi_biosample_table\", label=\"NCBI 1: BioSample table\")\n   ```\n2. Then the SRA metadata table, then the fastq files.\n   ```galaxy\n   history_dataset_link(output=\"ncbi_sra_table\", label=\"NCBI 2: SRA metadata table\")\n   ```\n\n**ENA**, through the Webin REST service (you need a Webin account):\n\n1. Submit the SAMPLE and SUBMISSION XML. ENA returns a receipt with the sample accessions.\n   ```galaxy\n   history_dataset_link(output=\"ena_samples_xml\", label=\"ENA 1: SAMPLE XML\")\n   ```\n   ```galaxy\n   history_dataset_link(output=\"ena_submission_xml\", label=\"ENA 1: SUBMISSION XML\")\n   ```\n2. Upload the receipt to Galaxy, put the fastq files in your Webin upload area, then run the\n   **FAIRe2ENA: experiments and runs** tool with the workbook, the receipt and your ENA study\n   accession. Submit the XML it writes.\n\n## 3. Analyse in QIIME 2 (optional)\n\nThe sample metadata and manifests are ready for *qiime tools import*. Change the folder of the\nsequencing runs in the manifests to where they are on the computer that runs QIIME 2.\n"
+    },
     "comments": [],
     "steps": {
         "0": {
@@ -91,7 +94,15 @@
                     "output_name": "summary"
                 }
             ],
-            "post_job_actions": {}
+            "post_job_actions": {
+                "RenameDatasetActionissues": {
+                    "action_type": "RenameDatasetAction",
+                    "output_name": "issues",
+                    "action_arguments": {
+                        "newname": "FAIRe-fier: problems to fix"
+                    }
+                }
+            }
         },
         "3": {
             "id": 3,
@@ -121,7 +132,15 @@
                     "output_name": "biosample_table"
                 }
             ],
-            "post_job_actions": {}
+            "post_job_actions": {
+                "RenameDatasetActionbiosample_table": {
+                    "action_type": "RenameDatasetAction",
+                    "output_name": "biosample_table",
+                    "action_arguments": {
+                        "newname": "NCBI 1: BioSample table"
+                    }
+                }
+            }
         },
         "4": {
             "id": 4,
@@ -151,7 +170,15 @@
                     "output_name": "sra_table"
                 }
             ],
-            "post_job_actions": {}
+            "post_job_actions": {
+                "RenameDatasetActionsra_table": {
+                    "action_type": "RenameDatasetAction",
+                    "output_name": "sra_table",
+                    "action_arguments": {
+                        "newname": "NCBI 2: SRA metadata table"
+                    }
+                }
+            }
         },
         "5": {
             "id": 5,
@@ -191,7 +218,22 @@
                     "output_name": "submission_xml"
                 }
             ],
-            "post_job_actions": {}
+            "post_job_actions": {
+                "RenameDatasetActionsamples_xml": {
+                    "action_type": "RenameDatasetAction",
+                    "output_name": "samples_xml",
+                    "action_arguments": {
+                        "newname": "ENA 1: SAMPLE XML"
+                    }
+                },
+                "RenameDatasetActionsubmission_xml": {
+                    "action_type": "RenameDatasetAction",
+                    "output_name": "submission_xml",
+                    "action_arguments": {
+                        "newname": "ENA 1: SUBMISSION XML"
+                    }
+                }
+            }
         },
         "6": {
             "id": 6,

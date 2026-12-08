@@ -73,7 +73,7 @@ python '$__tool_directory__/faire_mapper_apply.py'
     <inputs>
         <expand macro="table_input"/>
         <param name="crosswalk" type="data" format="tabular,csv,xlsx,txt" label="Review sheet or crosswalk"
-            help="The review sheet (Excel) from Map sample information, with your decisions: Accept, Reject or Change for each column. Or the crosswalk (SSSOM), after review; edited in a spreadsheet and saved as Excel, CSV or tab-separated text is fine. In the crosswalk, rows marked skos:exactMatch are applied: accepted and confirmed matches. A language model's match waits for review, like the matches for review. To confirm a match for review, change its skos:closeMatch to skos:exactMatch. To stop a column being matched, delete its row; the column is then kept as a user-defined field unless you tick the option below to leave such columns out."/>
+            help="The review workbook from Combine review sheets, or the review sheet (Excel) from Map sample information, with your decisions: Accept, Reject or Change for each column. A review workbook also holds the primers and method values you chose, so you need not give them again below. Or the crosswalk (SSSOM), after review; edited in a spreadsheet and saved as Excel, CSV or tab-separated text is fine. In the crosswalk, rows marked skos:exactMatch are applied: accepted and confirmed matches. A language model's match waits for review, like the matches for review. To confirm a match for review, change its skos:closeMatch to skos:exactMatch. To stop a column being matched, delete its row; the column is then kept as a user-defined field unless you tick the option below to leave such columns out."/>
         <section name="study" title="Study details" expanded="true" help="What the study is: the assay type, the sample types and the identifiers FAIRe needs.">
             <param name="assay_type" type="select" label="Assay type">
                 <option value="metabarcoding" selected="true">Metabarcoding</option>
@@ -189,9 +189,9 @@ python '$__tool_directory__/faire_mapper_apply.py'
                 <validator type="regex" message="An offset such as +11:00, -04:00 or Z">^(Z|[+-](0\d|1[0-4]):[0-5]\d)?$</validator>
             </param>
         </section>
-        <section name="project" title="Values for the whole project" expanded="false" help="The primers, kits and platforms from Find method details, or a table of your own.">
+        <section name="project" title="Values for the whole project" expanded="false" help="The primers from Find primers, the kits and platforms from Find method details, or a table of your own. Leave this empty when you gave a review workbook above, which holds them.">
             <param name="project_values" type="data" format="tabular,csv,xlsx,txt" multiple="true" optional="true" label="Values for the whole project (optional)"
-                help="Things true of the whole study, such as the primers, extraction kit or sequencing platform. Give one or more tables (Excel, CSV or tab-separated) with the columns term (a FAIRe term name) and value, and optionally status and assay (and source, proposed and tier for values taken from find method details, as the FAIRe tools app writes them), and the review sheet from Find method details once you have filled it in. Rows whose status is not supported or confirmed are left out, as are the rows of the review sheet with no decision. A project-level term goes to projectMetadata; a sample-level term is written for every sample. With several assays, a row with an assay name goes to that assay's column of projectMetadata (primers or target gene, say). A column of your sample table takes precedence, and a term given in two tables keeps the value of the first."/>
+                help="Things true of the whole study, such as the primers, extraction kit or sequencing platform. Give one or more tables (Excel, CSV or tab-separated) with the columns term (a FAIRe term name) and value, and optionally status and assay (and source, proposed and tier for values taken from find method details, as the FAIRe tools app writes them), and the review sheets from Find primers and Find method details once you have filled them in. Rows whose status is not supported or confirmed are left out, as are the rows of the review sheet with no decision. A project-level term goes to projectMetadata; a sample-level term is written for every sample. With several assays, a row with an assay name goes to that assay's column of projectMetadata (primers or target gene, say). A column of your sample table takes precedence, and a term given in two tables keeps the value of the first."/>
         </section>
         <section name="options" title="Options" expanded="false" help="Which matches and FAIRe fields to include.">
             <param name="include_review" type="boolean" truevalue="--include_review" falsevalue="" checked="false"
@@ -1547,6 +1547,66 @@ python '$__tool_directory__/faire_mapper_apply.py'
                     <not_has_text text="with no decision"/>
                     <has_text text="'Depth (m)' to tot_depth_water_col (sampleMetadata)"/>
                     <has_text text="'Water phosphate' as phosphate (MIxS); 'Silicate' as silicate (MIxS)"/>
+                </assert_contents>
+            </output>
+        </test>
+        <!-- A review workbook from Combine review sheets as the crosswalk: the columns, the chosen primer
+             pair and the method values all come from the one file -->
+        <test expect_num_outputs="2">
+            <param name="table" value="review_table.csv"/>
+            <param name="crosswalk" value="review_workbook.xlsx" ftype="xlsx"/>
+            <section name="study">
+                <param name="sample_types" value="Water"/>
+                <param name="project_id" value="lizard_test"/>
+                <param name="assay_name" value="Fish16S"/>
+            </section>
+            <output name="workbook" ftype="xlsx">
+                <assert_contents>
+                    <has_archive_member path="xl/worksheets/sheet3.xml">
+                        <has_text text="&lt;t&gt;phosphate&lt;/t&gt;"/>
+                    </has_archive_member>
+                    <has_archive_member path="xl/worksheets/sheet2.xml">
+                        <has_text text="CCAGCASCYGCGGTAATTCC"/>
+                        <has_text text="ACTTTCGTTCTTGATYRATGA"/>
+                    </has_archive_member>
+                </assert_contents>
+            </output>
+            <output name="log">
+                <assert_contents>
+                    <has_text text="review sheet: 5 accepted, 1 rejected, 2 changed"/>
+                    <has_text text="review_workbook.xlsx: a reviewed primer sheet from find primers, with a pair chosen for Fish16S"/>
+                    <has_text text="Fish16S: TAReuk454FWD1/TAReukREV3_modified, chosen by the reviewer"/>
+                    <has_text text="review_workbook.xlsx: a reviewed sheet from find method details, with 10 values accepted or given"/>
+                    <has_text text="nucl_acid_ext_kit = DNeasy Blood and Tissue Kit (QIAGEN): proposed by find method details and accepted by the reviewer"/>
+                </assert_contents>
+            </output>
+        </test>
+        <!-- A primer review sheet given as a value for the whole project, beside a table that gives one
+             of its terms: the table, given first, wins -->
+        <test expect_num_outputs="2">
+            <param name="table" value="review_table.csv"/>
+            <param name="crosswalk" value="apply_review_sheet.xlsx" ftype="xlsx"/>
+            <section name="study">
+                <param name="sample_types" value="Water"/>
+                <param name="project_id" value="lizard_test"/>
+                <param name="assay_name" value="Fish16S"/>
+            </section>
+            <section name="project">
+                <param name="project_values" value="primer_override.tsv,primers_review_sheet.xlsx"/>
+            </section>
+            <output name="workbook" ftype="xlsx">
+                <assert_contents>
+                    <has_archive_member path="xl/worksheets/sheet2.xml">
+                        <has_text text="CCAGCASCYGCGGTAATTCC"/>
+                        <has_text text="GGGGGGGGGGGGGGGGGGGG"/>
+                        <not_has_text text="ACTTTCGTTCTTGATYRATGA"/>
+                    </has_archive_member>
+                </assert_contents>
+            </output>
+            <output name="log">
+                <assert_contents>
+                    <has_text text="a reviewed primer sheet from find primers, with a pair chosen for Fish16S"/>
+                    <has_text text="given twice"/>
                 </assert_contents>
             </output>
         </test>

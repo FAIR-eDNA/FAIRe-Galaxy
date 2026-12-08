@@ -19,15 +19,21 @@ It tells you what each file looks like and which field of which tool it goes in.
 3. **Find primers** finds the primer pairs that your methods name, cite or give as
    sequences, such as "the MiFish primers", "Pochon et al., 2013" or
    "TAReuk454FWD1 (CCAGCASCYGCGGTAATTCC)". It lists each candidate pair with its sequences, target
-   gene and reference, so you can check them and copy the right ones into your values for the whole
-   project.
+   gene and reference in a review sheet, where you write Yes for each pair you used and give it the
+   assay name your OTU tables use.
 4. **Find method details** reads the same methods for the filtration, extraction, PCR,
    sequencing and bioinformatics, and proposes a FAIRe value for each term it recognises, with a
    snippet of text from the source so that you can check it. You accept, reject or change each one in its review sheet, and fill in what
    it did not find.
-5. **Add DNA results and build the workbook** writes the FAIRe workbook, based on your reviews.
-6. **FAIRe-fier** checks the workbook. You can then use the submission tools to submit it to your
+5. **Combine review sheets** (optional) puts the review sheets of steps 1, 3 and 4 in one Excel
+   workbook, so you download one file, fill it in and upload it once.
+6. **Add DNA results and build the workbook** writes the FAIRe workbook, based on your reviews.
+7. **FAIRe-fier** checks the workbook. You can then use the submission tools to submit it to your
    chosen repository - now in a FAIR format!
+
+The FAIRe workflows in Galaxy run these steps for you, stopping where you review: *propose a mapping*
+runs steps 1, 3, 4 and 5 and gives you the review workbook, and *write and check a FAIRe workbook*
+runs steps 6 and 7 once you upload it.
 
 Each step apart from your review uses a separate Galaxy tool, listed in the tool panel under the
 name shown in bold. Search the panel for *FAIRe* to find them. In the rest of this guide, the tool names are in italics.
@@ -78,7 +84,10 @@ as the tool ignores lines that do not name a column in your table.
 section of your paper or protocol, or the whole paper, as plain text or a PDF. (A PDF of scanned pages
 holds images of the text, which the tools can't read: save it as text first.) *Find primers* finds the
 primer pairs it names, cites or gives as sequences, and lists them with their sequences for you to
-check. You can also type primer names or citations into it, one per line.
+check in a review sheet. Write Yes in *Use this pair* for each pair you used, with the assay name your
+OTU tables use, and give the sheet to *Add DNA results and build the workbook* with your other values for
+the whole project (pairs that match your methods exactly come with Yes already). You can also type
+primer names or citations into it, one per line.
 
 *Find method details* reads the methods for the other values for the whole study: the filters and
 storage, the extraction kit, the PCR conditions, master mix and thermocycler, the sequencing
@@ -94,8 +103,9 @@ FAIRe needs that are still to give.
 **Values for the whole project** (for the *apply mapping* tool). These are things that are true of
 the whole study, such as the primers, the extraction kit or the sequencing platform. Give them as one
 or more tables of FAIRe term names and values, in Excel, CSV or tab-separated files, along with the
-review sheet from *find method details* once you have filled it in. A term given in two of them keeps
-the value of the first. A table looks like this:
+review sheets from *find primers* and *find method details* once you have filled them in. A term given
+in two of them keeps the value of the first. If you give a review workbook from *Combine review sheets*
+as the review sheet, it already holds the primers and method values, so you need not give them here. A table looks like this:
 
 ```csv
 term,value
