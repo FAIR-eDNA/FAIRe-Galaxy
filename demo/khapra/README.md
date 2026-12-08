@@ -58,7 +58,8 @@ It runs each step as a person would in Galaxy or the Shiny app:
 4. **Apply mapping**, with the qPCR results. This writes the reactions to ampData and works out
    detected_notDetected for each sample and assay. The project values (`project_values.tsv`) give
    the primers, probes, cycling conditions, limits of detection and the other assay details from the
-   paper.
+   paper. `apply_lod.py` then applies the authors' detection rule (see *How a sample counts as
+   present* below).
 5. **FAIRe-fier** checks the workbook.
 6. **FAIRe to Darwin Core** writes the archive for GBIF, with the higher taxonomy from
    `taxa_khapra.tsv`.
@@ -99,11 +100,17 @@ authors.
   collected with a vacuum cleaner used in an earlier khapra beetle response. Some present records may
   come from contamination. The archive's abstract says so; a data user should read it before using
   the records.
-- **How a sample counts as present.** A sample is present for an assay when at least one replicate
-  amplified, as the paper's Table 2 counts. The replicate counts match Table 2, except for the
-  Furui field-control replicates at Tuggeranong (30 here, 29 in the paper). The authors have since
-  advised that amplification past the Ct at the limit of detection was artefact; `khapra_notes.md`
-  gives the details and what that rule would change.
+- **How a sample counts as present, and why it differs from the paper.** The paper's Table 2
+  counts a sample as positive when any replicate amplified. The authors have since advised that
+  amplification past the Ct at the limit of detection (48.17 Olson, 40.78 Furui) was found by
+  sequencing to be artefact, so this example counts a sample as present only when a replicate
+  amplified at or below that Ct. On the ViiA 7, 46 sample and assay pairs that Table 2 counts as
+  positive are therefore not detected: 33 samples, 9 extractions of the positive-control dust and
+  4 field controls. The archive has 42 present and 120 absent records, where the paper's rule
+  gives 75 and 87. ampData keeps every reaction and its Cq as measured, so either rule can be
+  applied from the workbook. The replicate counts match Table 2, except for the Furui
+  field-control replicates at Tuggeranong (30 here, 29 in the paper). `khapra_notes.md` gives the
+  details.
 - **Number of cycles on the ViiA 7.** The paper gives 50 cycles for the Olson assay and 45 for the
   Furui assay, but some ViiA 7 Cq values are higher (up to 54.1). The authors confirmed from the
   ViiA 7's run files that both assays ran 55 cycles on the ViiA 7 (December 2026), so the example

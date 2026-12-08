@@ -74,7 +74,10 @@ installers, ask your IT support before the workshop.
   of the four assays (each assay on each machine). Which samples were not tested with an assay?
 - Apply mapping warns about Cq values above the number of cycles. How can that happen, and what
   would you ask the authors?
-- The archive has 162 records: 75 present and 87 absent. The 33 controls are left out. Why does
+- The archive has 162 records: 75 present and 87 absent, counting a sample as present when any
+  replicate amplified, as the paper does. The authors later advised that amplification past the Ct at
+  the limit of detection was artefact (see *Calling a detection* in the notes), which leaves 42
+  present. Where in the workbook would you record which rule you used? The 33 controls are left out. Why does
   GBIF want the absences?
 - The field negative controls amplified too. Where in the archive would a data user learn that?
 - The store locations were withheld. What do decimalLatitude, geo_loc_name and

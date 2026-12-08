@@ -8,7 +8,8 @@
 #      reviewer's decisions
 #   3. find method details in the README's methods (for comparison with project_values.tsv)
 #   4. apply mapping: the targeted-assay workbook, with the qPCR results as ampData and detected_notDetected
-#      worked out from them, and the values for the whole project and each assay
+#      worked out from them, and the values for the whole project and each assay; then apply_lod.py applies
+#      the authors' detection rule (amplification past the Ct at the limit of detection is not a detection)
 #   5. FAIRe-fier checks the workbook
 #   6. FAIRe to Darwin Core: the archive for GBIF, with the taxon table for the higher taxonomy
 set -euo pipefail
@@ -44,6 +45,7 @@ python "$tools/faire_mapper_apply.py" "$out/mapper/samples.csv" --crosswalk "$ou
     --amp "$out/mapper/results.csv" --amp_assay_column assay_name \
     --amp_name Amplification_data_khapra_05012022_dryad.csv --table_name Sample_metadata.csv \
     -o "$out/faire/khapra.xlsx" --log "$out/faire/khapra.log"
+python "$here/apply_lod.py" "$out/faire/khapra.xlsx" "$out/mapper/results.csv" "$out/faire/khapra.xlsx"
 
 echo "== 5. FAIRe-fier"
 python "$repo/tools/fairefier/fairefier_cli.py" "$out/faire/khapra.xlsx" -o "$out/faire/fairefier" \
@@ -54,7 +56,9 @@ abstract="Detections of khapra beetle (Trogoderma granarium) DNA in dust and air
 stores in Canberra during Australian biosecurity responses between August and November 2020 (Trujillo-Gonzalez et al. \
 2022, Frontiers in Insect Science 2: 795379). Each sample was tested with two TaqMan qPCR assays (Olson et al. 2014; \
 Furui et al. 2019) on a benchtop (ViiA 7) and a portable (Franklin) thermocycler, in technical replicates. A record \
-is present when at least one replicate amplified. Field negative controls also amplified, and the Fyshwick samples \
+is present when at least one replicate amplified at or below the Ct at the assay's limit of detection (48.17 Olson, \
+40.78 Furui): the authors found by sequencing that later amplification was artefact. The paper's Table 2 counts any \
+amplification, so some samples it counts as detected are absent here; the FAIRe workbook keeps every Cq as measured. Field negative controls also amplified, and the Fyshwick samples \
 were collected with a vacuum cleaner used in an earlier khapra beetle response, so some detections may come from \
 contamination. The authors withheld the store locations, so the records give only the district or suburb. \
 Prepared with the FAIRe tools as a demonstration."
