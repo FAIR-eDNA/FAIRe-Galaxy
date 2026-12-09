@@ -14,7 +14,14 @@
    PICTURE: the working tool itself, starting with the file tray and the step rail.
    COLOUR and TYPE: deep sea teal header field, white worksheet, coral for "needs you"; IBM Plex Sans, Plex Mono for FAIRe terms.
    LAYOUT: sticky step rail on the left above 900px, stacked steps below. */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1416);--ink:light-dark(#122326,#e4eeee);--mute:light-dark(#5b6d70,#93a6a8);--line:light-dark(#d9e3e3,#22363a);--sea:light-dark(#0d4b4f,#0f5a5e);--sea2:light-dark(#e6f1f0,#12292c);--coral:light-dark(#d9482b,#ff7a5c);--coralbg:light-dark(#fff0eb,#3a1d16);--ok:light-dark(#1d6b46,#6fd3a0)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1416);--ink:light-dark(#122326,#e4eeee);--mute:light-dark(#5b6d70,#93a6a8);--line:light-dark(#d9e3e3,#22363a);--sea:light-dark(#0d4b4f,#0f5a5e);--sea2:light-dark(#e6f1f0,#12292c);--coral:light-dark(#d9482b,#ff7a5c);--coralbg:light-dark(#fff0eb,#3a1d16);--ok:light-dark(#1d6b46,#6fd3a0);
+  /* the next step, and only the next step, is violet */
+  --next:light-dark(#5b3fd1,#a996ff);--nextink:light-dark(#ffffff,#160b3d);
+  /* pills: errors, warnings, notes; how reliable a value is */
+  --errbg:light-dark(#fde2e1,#4a1714);--errink:light-dark(#8f1d12,#ffb4a8);--warnbg:light-dark(#fff1c2,#3d3000);--warnink:light-dark(#6b4d00,#ffd970);
+  --notebg:light-dark(#dfeaf7,#14273d);--noteink:light-dark(#1f4e79,#a9cbf0);--okbg:light-dark(#dcf1e4,#12301f);
+  /* the two summary cards */
+  --pm:light-dark(#0d4b4f,#5fb8b0);--pmbg:light-dark(#e6f1f0,#12292c);--sm:light-dark(#2f5fb3,#8fb1ee);--smbg:light-dark(#e7eefb,#141f36)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
@@ -23,6 +30,15 @@ h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance}
 button,select,input{font:inherit;font-size:16px;color:inherit}
 button{min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--sea);background:var(--sea);color:#fff;font-weight:600;cursor:pointer}
 button.quiet{background:transparent;color:var(--ink);border-color:var(--line)}
+button.next{background:var(--next);border-color:var(--next);color:var(--nextink)}
+button.next::after{content:" \2192"}
+button.small{padding:0 12px;font-size:14px;font-weight:600}
+.pill{display:inline-block;font-size:13px;font-weight:600;line-height:1.5;padding:1px 10px;border-radius:999px;white-space:nowrap;background:var(--sea2);color:var(--ink)}
+.pill.error{background:var(--errbg);color:var(--errink)}.pill.warning,.pill.check{background:var(--warnbg);color:var(--warnink)}
+.pill.note{background:var(--notebg);color:var(--noteink)}.pill.ok,.pill.reliable{background:var(--okbg);color:var(--ok)}
+.def{text-decoration:underline dotted;text-underline-offset:3px;cursor:help}
+#tip{position:fixed;z-index:10;max-width:min(380px,90vw);padding:10px 12px;border-radius:8px;background:var(--ink);color:var(--bg);font-size:14px;line-height:1.45;pointer-events:none;box-shadow:0 4px 18px rgb(0 0 0/.18)}
+#tip b{display:block;font-family:"IBM Plex Mono",monospace;font-size:13px;margin-bottom:2px}
 button:disabled{opacity:.45;cursor:default}
 button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
 select,input[type=text],input[type=number]{min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
@@ -54,12 +70,16 @@ header p{margin:8px 0 0;max-width:62ch;color:#d4e8e6}
 
 <style>
 .wrap{max-width:1240px;margin:auto;display:grid;grid-template-columns:210px minmax(0,1fr);gap:40px;padding:32px max(5vw,16px) 80px}
-nav.rail ol{list-style:none;margin:0;padding:0;position:sticky;top:24px;display:grid;gap:4px}
+nav.rail ol{list-style:none;margin:0;padding:0;display:grid;gap:4px}
 nav.rail a{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:8px;color:var(--ink);text-decoration:none}
 nav.rail a b{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line);font-size:14px;flex:none}
 nav.rail a.done b{background:var(--sea);border-color:var(--sea);color:#fff}
+nav.rail .stick{position:sticky;top:24px;display:grid;gap:4px}
+nav.rail .act{display:grid;gap:10px;margin-top:18px}
+nav.rail .act button{width:100%;text-align:left;padding:8px 14px;line-height:1.3}
+nav.rail .act .lbl{font-size:13px;color:var(--mute)}
 nav.rail a:hover{background:var(--sea2)}
-@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr);gap:20px}nav.rail ol{position:static;display:flex;flex-wrap:wrap}nav.rail a span{display:none}}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr);gap:20px}nav.rail .stick{position:static}nav.rail ol{display:flex;flex-wrap:wrap}nav.rail a span{display:none}nav.rail .act{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}}
 .step{padding-bottom:36px;margin-bottom:36px;border-bottom:1px solid var(--line);scroll-margin-top:16px}
 .step h2{font-size:clamp(24px,3vw,32px);display:flex;gap:14px;align-items:baseline}
 .step h2 small{font-size:15px;color:var(--mute);font-weight:400}
@@ -77,14 +97,18 @@ label.f{display:grid;gap:4px;font-size:14px;color:var(--mute)}
 @keyframes spin{to{transform:rotate(1turn)}}
 </style>
 <div class="wrap">
-<nav class="rail" aria-label="Steps"><ol>
+<nav class="rail" aria-label="Steps"><div class="stick"><ol>
   <li><a href="#files" id="n-files"><b>1</b><span>Your files</span></a></li>
   <li><a href="#map" id="n-map"><b>2</b><span>Map sample information</span></a></li>
   <li><a href="#methods" id="n-methods"><b>3</b><span>Methods and project</span></a></li>
   <li><a href="#build" id="n-build"><b>4</b><span>Build the workbook</span></a></li>
   <li><a href="#check" id="n-check"><b>5</b><span>Check and download</span></a></li>
   <li><a href="#export" id="n-export"><b>6</b><span>Export</span></a></li>
-</ol></nav>
+</ol>
+<div class="act">
+  <div id="rail-next" hidden><div class="lbl">Next step</div><button class="next" data-go=""></button></div>
+  <div id="rail-wb" hidden><div class="lbl">Your FAIRe workbook</div><button class="wb">Download it</button></div>
+</div></div></nav>
 <main>
 
 <style>
@@ -92,10 +116,17 @@ label.f{display:grid;gap:4px;font-size:14px;color:var(--mute)}
 .drop.over{border-color:var(--sea)}
 .drop input{max-width:100%}
 .kind{font-weight:600}
+tr.peekrow td{padding:0 10px;border-bottom:0}tr.peekrow td:empty{display:none}
+.peek{margin:8px 0 4px;display:grid;gap:6px}
+.peek pre,.peek .scroll{max-height:300px;overflow:auto;background:var(--sea2);border-radius:8px}
+.peek pre{font:13px/1.45 "IBM Plex Mono",monospace;padding:10px;margin:0;white-space:pre-wrap}
+table.raw{font:13px/1.4 "IBM Plex Mono",monospace;width:auto}
+table.raw td{padding:4px 8px;white-space:nowrap;border-bottom:1px solid var(--line)}
+table.raw td:first-child{color:var(--mute);text-align:right;position:sticky;left:0;background:var(--sea2)}
 </style>
 <section class="step" id="files">
   <h2>1. Your files</h2>
-  <p class="lead">Add your sample sheet, OTU or ASV tables (with taxonomy if you have it), your methods as text, Word or PDF, and a sequencing run report if you have one. Nothing is uploaded: the files go only to the Python running in this page.</p>
+  <p class="lead">Add your sample sheet, OTU or ASV tables (with taxonomy if you have it), your methods as text, Word or PDF, and a sequencing run report if you have one. Nothing is uploaded: the files go only to the Python running in this page. Use <em>Preview</em> to check a file's layout, such as which row holds the headings.</p>
   <div class="drop" id="drop">
     <strong>Drop files here, or choose them</strong>
     <input type="file" id="pick" multiple>
@@ -113,16 +144,27 @@ label.f{display:grid;gap:4px;font-size:14px;color:var(--mute)}
 .ex{color:var(--mute);font-size:14px;max-width:26ch;overflow-wrap:anywhere}
 .why{font-size:13px;color:var(--mute);margin-top:4px}
 #count{font-weight:600}
+.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px;margin:0 0 14px;padding:0}
+.legend div{border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px}
+.legend dt{font-weight:700;margin-bottom:2px}.legend dd{margin:0;color:var(--mute)}
+.then{font-size:13px;margin-top:6px;color:var(--ink)}.then::before{content:"\2192  ";color:var(--mute)}
 </style>
 <section class="step" id="map">
   <h2>2. Map sample information</h2>
-  <p class="lead">The mapper matches each column of your sample sheet to a FAIRe term. Check every match. Those marked <span class="call review">review</span> need your decision: Accept, Reject (keeps the column under its own name) or Change to another term.</p>
+  <p class="lead">The mapper matches each column of your sample sheet to a FAIRe term. Check every match. Those marked <span class="call review">review</span> need your decision. Matches the mapper accepted are used as proposed unless you decide otherwise. Hover over a term, or tab to it, to read its FAIRe definition.</p>
+  <dl class="legend">
+    <div><dt>Accept</dt><dd>Your column is written under the proposed FAIRe term.</dd></div>
+    <div><dt>Reject</dt><dd>Your column keeps its own heading, at the right of sampleMetadata. FAIRe-fier notes it as an extra column, and some repositories will not accept extra terms.</dd></div>
+    <div><dt>Change</dt><dd>Your column is written under a FAIRe term you choose.</dd></div>
+  </dl>
   <div class="row">
     <label class="f">Sample sheet<select id="m-table"></select></label>
+    <button class="quiet small" data-peek="m-table" data-out="m-peek">Preview</button>
     <label class="f">Header row<input type="number" id="m-header" value="1" min="1" style="width:6em"></label>
     <label class="f">Assay type<select id="m-type"><option value="metabarcoding">Metabarcoding</option><option value="targeted">Targeted (qPCR or ddPCR)</option></select></label>
     <label class="f">Earlier review sheet (optional)<select id="m-earlier"><option value="">None</option></select></label>
   </div>
+  <div id="m-peek"></div>
   <p class="note" style="margin-top:-6px">An earlier review sheet, from this page, Galaxy or the FAIRe tools app, carries its decisions over: only new columns, and those whose proposed term has changed, are left for you.</p>
   <div class="f note" style="margin-bottom:6px">Sample types</div>
   <div class="chips" id="m-st"></div>
@@ -131,7 +173,23 @@ label.f{display:grid;gap:4px;font-size:14px;color:var(--mute)}
 </section>
 
 <style>
+ol.parts{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:0}
+.part{position:relative;padding:0 0 26px 54px}
+.part::before{content:"";position:absolute;left:19px;top:40px;bottom:6px;border-left:2px solid var(--line)}
+.part:last-child::before{display:none}
+.part>.no{position:absolute;left:0;top:0;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:700;border:2px solid var(--line);background:var(--bg)}
+.part.now>.no{border-color:var(--sea);color:var(--sea)}
+.part.done>.no{background:var(--sea);border-color:var(--sea);color:#fff}
+.part.done::before{border-color:var(--sea)}
+.part:not(:last-child)::after{content:"\2193";position:absolute;left:12px;bottom:-6px;width:16px;text-align:center;color:var(--mute);font-weight:700;background:var(--bg)}
+.part h3{font-size:20px;padding-top:8px}
+.part .note{margin:6px 0 10px;max-width:70ch}
+.part.later h3,.part.later>p{color:var(--mute)}
 .pair{border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;gap:6px;margin:8px 0}
+/* method details fit the width, so the reliability pill sits beside the value it describes */
+table.md{table-layout:fixed}.md td{overflow-wrap:anywhere}
+.md th:nth-child(1){width:56px}.md th:nth-child(2){width:30%}.md th:nth-child(4){width:118px}
+.added{font-weight:600;color:var(--ok)}
 .pair .top{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .pair .seq{font-family:"IBM Plex Mono",monospace;font-size:13px;overflow-wrap:anywhere;color:var(--mute)}
 .pair input[type=checkbox],.md input[type=checkbox]{width:20px;height:20px}
@@ -140,15 +198,25 @@ label.f{display:grid;gap:4px;font-size:14px;color:var(--mute)}
 </style>
 <section class="step" id="methods">
   <h2>3. Methods and project</h2>
-  <p class="lead">Find the primers and other method details in your methods text, then give the values that apply to the whole project. Values for one assay carry its name.</p>
+  <p class="lead">Three parts, in this order: find the primers and choose the pairs you used, then find the other method details and choose the values to keep, then check the values for the whole project. Values for one assay carry its name.</p>
   <div class="f note" style="margin-bottom:6px">Methods files</div>
   <div class="chips" id="t-files"></div>
-  <div class="row"><button id="run-primers" disabled>Find primers</button><button id="run-details" disabled>Find method details</button><span id="meth-work"></span></div>
-  <div class="two">
-    <div><h3>Primers</h3><div id="primers-out" class="note">Not searched yet.</div></div>
-    <div><h3>Method details</h3><div id="details-out" class="note">Not searched yet.</div></div>
-  </div>
-  <h3 style="margin-top:28px">Project values <small class="note" id="pv-n"></small></h3>
+  <ol class="parts">
+  <li class="part now" id="p-primers"><span class="no">3a</span>
+    <h3>Find primers, and choose the pairs you used</h3>
+    <p class="note">The search reads your methods for primer names and sequences and matches them to a reference table. Exact matches are ticked. Untick any you did not use, check each assay name, then add the pairs.</p>
+    <div class="row" style="margin:0"><button id="run-primers" disabled>Find primers</button><span id="primers-work"></span></div>
+    <div id="primers-out"></div>
+  </li>
+  <li class="part later" id="p-details"><span class="no">3b</span>
+    <h3>Find method details, and choose the values to keep</h3>
+    <p class="note">Then the search reads your methods for the other FAIRe terms: filters, extraction kits, volumes and the like.</p>
+    <div class="row" style="margin:0"><button id="run-details" disabled>Find method details</button><span id="details-work"></span></div>
+    <div id="details-out"></div>
+  </li>
+  <li class="part later" id="p-values"><span class="no">3c</span>
+  <h3>Values for the whole project <small class="note" id="pv-n"></small></h3>
+  <p class="note">The pairs and values you added are here, with any others you type. Check them, and give the mandatory terms still missing.</p>
   <div class="scroll" style="max-height:440px;overflow-y:auto;border:1px solid var(--line);border-radius:8px"><table class="pv stack"><thead><tr><th>FAIRe term</th><th>Value</th><th>Assay</th><th></th></tr></thead><tbody id="pv-body"></tbody></table></div>
   <div class="row">
     <label class="f">FAIRe term<input type="text" id="pv-term" list="proj-terms" placeholder="e.g. project_contact"></label>
@@ -157,10 +225,12 @@ label.f{display:grid;gap:4px;font-size:14px;color:var(--mute)}
     <button class="quiet" id="pv-add">Add</button>
   </div>
   <div id="pv-missing" class="note"></div>
+  </li></ol>
+  <div id="methods-next"></div>
   <datalist id="proj-terms"></datalist><datalist id="samp-terms"></datalist>
 </section>
 
-<style>.otu{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;align-items:end;padding:12px 0;border-bottom:1px solid var(--line)}</style>
+<style>.otu{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;align-items:end;padding:12px 0;border-bottom:1px solid var(--line)}.otu .btns{display:flex;gap:8px}.otu .peekat{grid-column:1/-1}</style>
 <section class="step" id="build">
   <h2>4. Add DNA results and build the workbook</h2>
   <p class="lead">Name the study, then give each OTU or ASV table with what it holds. The workbook follows the FAIRe template, with your sample sheet as sampleMetadata.</p>
@@ -176,12 +246,32 @@ label.f{display:grid;gap:4px;font-size:14px;color:var(--mute)}
   <div id="build-out"></div>
 </section>
 
-<style>.sum{display:flex;flex-wrap:wrap;gap:12px;margin:14px 0}.sum div{padding:14px 18px;border-radius:10px;background:var(--sea2);min-width:200px}.sum b{display:block;font-size:22px}.sum .bad{background:var(--coralbg)}</style>
+<style>
+.final{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:20px;align-items:center;padding:22px 24px;border:3px solid var(--sea);border-radius:16px;background:var(--sea2);margin:6px 0 22px}
+.final svg{width:64px;height:76px;flex:none}
+.final .eyebrow{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--sea);margin:0}
+.final h3{font-family:"IBM Plex Mono",monospace;font-size:clamp(18px,2.4vw,24px);margin:4px 0 6px;overflow-wrap:anywhere}
+.final p{margin:0;color:var(--mute)}
+.final button{min-height:56px;font-size:18px;padding:0 26px}
+@media(max-width:700px){.final{grid-template-columns:auto minmax(0,1fr)}.final button{grid-column:1/-1}}
+.also{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin:14px 0}
+.sum>div{padding:14px 18px;border-radius:10px;border-left:6px solid;display:grid;gap:6px}
+.sum .pm{background:var(--pmbg);border-color:var(--pm)}.sum .sm{background:var(--smbg);border-color:var(--sm)}
+.sum .sheet{font-weight:700;font-family:"IBM Plex Mono",monospace;font-size:15px}
+.sum .pm .sheet{color:var(--pm)}.sum .sm .sheet{color:var(--sm)}
+.sum .counts{display:flex;flex-wrap:wrap;gap:6px}
+.iss td:first-child{white-space:nowrap}.iss td:nth-child(4){min-width:24ch}.iss td:nth-child(5){min-width:220px}
+.iss input{width:100%}.iss .now{font-size:13px;color:var(--mute);margin-top:4px;overflow-wrap:anywhere}
+.fixed{background:var(--okbg)}
+</style>
 <section class="step" id="check">
   <h2>5. Check and download</h2>
   <p class="lead">FAIRe-fier checks the workbook against the FAIRe checklist as soon as it is built. A pass means the format is right; it does not check that the values are true.</p>
+  <div id="final" hidden></div>
   <div id="check-out" class="note">Build the workbook first.</div>
-  <div class="row"><button id="dl-wb" disabled>Download the workbook</button><button class="quiet" id="dl-hl" disabled>Download FAIRe-fier's marked copy</button><button class="quiet" id="dl-rv" disabled>Download the review sheet</button></div>
+  <div class="also"><span class="note">Also:</span><button class="quiet" id="dl-hl" disabled>FAIRe-fier's marked copy</button><button class="quiet" id="dl-rv" disabled>The review sheet</button></div>
+  <div id="check-next"></div>
   <p class="note" id="about">The same tools run in Galaxy and the FAIRe tools app, from <a href="https://github.com/FAIR-eDNA/FAIRe-Galaxy">FAIR-eDNA/FAIRe-Galaxy</a>.</p>
 </section>
 
@@ -239,12 +329,14 @@ label.f{display:grid;gap:4px;font-size:14px;color:var(--mute)}
   </div>
 </section>
 </main></div>
+<div id="tip" role="tooltip" hidden></div>
 
 <script type="module">
 {
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const S = { files: [], review: [], primers: [], details: [], pv: [], terms: [], otus: [], built: null, checked: null, demo: false };
+const S = { files: [], review: [], primers: [], details: [], pv: [], terms: [], termDef: {}, otus: [], built: null, checked: null, demo: false,
+  fixes: {} };   // fixes: the person's corrections to the workbook, kept to make again after a new build
 const SAMPLE_TYPES = ['Water', 'Soil', 'Sediment', 'Air', 'HostAssociated', 'MicrobialMatBiofilm', 'SymbiontAssociated', 'other'];
 
 // ---- the Python worker. The page fetches the worker's code and the two zips of Python code itself, and
@@ -295,6 +387,7 @@ function pyStatus(s) {
 }
 async function onReady() {
   S.terms = await call('terms');
+  S.termDef = Object.fromEntries(S.terms.map((t) => [t.term, t.description]));
   $('proj-terms').innerHTML = S.terms.filter((t) => t.sheet.includes('projectMetadata')).map((t) => `<option value="${esc(t.term)}">`).join('');
   $('samp-terms').innerHTML = S.terms.filter((t) => t.sheet.includes('sampleMetadata')).map((t) => `<option value="${esc(t.term)}">`).join('');
   for (const id of ['run-map', 'run-primers', 'run-details', 'run-build']) $(id).disabled = false;
@@ -313,6 +406,59 @@ const busy = (id, text) => {
 const done = (step) => $('n-' + step).classList.add('done');
 const fail = (box, r) => { $(box).innerHTML = `<div class="msg bad"><strong>That step stopped.</strong><pre class="scroll" style="white-space:pre-wrap;font-size:13px">${esc((r.log || r.message || '').trim().split('\n').slice(-12).join('\n'))}</pre></div>`; };
 
+// ---- shared: FAIRe definitions on hover or focus, previews of files, and the next step
+// A FAIRe term, with its definition from the checklist shown when the pointer or the keyboard reaches it.
+// A proposed term can be two joined by + (minimumDepthInMeters + maximumDepthInMeters).
+const termHtml = (t) => String(t || '').split(/\s*\+\s*/).filter(Boolean).map((x) => S.termDef[x]
+  ? `<span class="term def" tabindex="0" data-def="${esc(S.termDef[x])}" data-term="${esc(x)}">${esc(x)}</span>`
+  : `<span class="term">${esc(x)}</span>`).join(' + ') || '—';
+const tip = $('tip');
+function showTip(el) {
+  tip.innerHTML = `<b>${esc(el.dataset.term)}</b>${esc(el.dataset.def)}`;
+  tip.hidden = false;
+  const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+  const left = Math.min(Math.max(8, r.left), innerWidth - w - 8);
+  const top = r.bottom + 8 + h > innerHeight ? r.top - h - 8 : r.bottom + 8;
+  tip.style.left = `${left}px`; tip.style.top = `${Math.max(8, top)}px`;
+}
+const hideTip = () => { tip.hidden = true; };
+document.addEventListener('mouseover', (e) => { const el = e.target.closest?.('[data-def]'); el ? showTip(el) : hideTip(); });
+document.addEventListener('focusin', (e) => { const el = e.target.closest?.('[data-def]'); el ? showTip(el) : hideTip(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideTip(); });
+addEventListener('scroll', hideTip, { passive: true });
+
+// The first rows of a table, or lines of a text, so the person can check a file before using it
+async function peek(name, box) {
+  if (!name) { box.innerHTML = '<p class="note">Choose a file first.</p>'; return; }
+  if (box.dataset.shown === name) { box.innerHTML = ''; box.dataset.shown = ''; return; }   // a second press hides it
+  box.innerHTML = '<span class="work">Reading the file</span>';
+  const r = await call('preview', name);
+  box.dataset.shown = name;
+  if (!r.ok) { box.innerHTML = `<div class="msg bad">${esc(r.message)}</div>`; return; }
+  box.innerHTML = `<div class="peek"><span class="note">${esc(name)}: ${esc(r.note)}</span>` + (r.kind === 'table'
+    ? `<div class="scroll"><table class="raw"><tbody>${r.rows.map((row, i) => `<tr><td>${i + 1}</td>${row.map((v) => `<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
+    : `<pre>${esc(r.text)}</pre>`) + '</div>';
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest?.('[data-peek]');
+  if (b) peek($(b.dataset.peek)?.value ?? b.dataset.peek, $(b.dataset.out));
+});
+
+// The next step: a violet button (the only use of violet) at the end of the step just finished, and in
+// the step rail, which stays in view, so the person never has to scroll to find it
+const STEPS = { files: 'Your files', map: 'Map sample information', methods: 'Methods and project', build: 'Build the workbook',
+  check: 'Check and download', export: 'Export (optional)' };
+const nextButton = (step, text) => `<div class="row"><button class="next" data-go="${step}">${esc(text || 'Next: ' + STEPS[step])}</button></div>`;
+function setNext(step, text) {
+  const r = $('rail-next');
+  r.hidden = !step;
+  if (step) { const b = r.querySelector('button'); b.dataset.go = step; b.textContent = text || STEPS[step]; }
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest?.('[data-go]');
+  if (b && b.dataset.go) $(b.dataset.go).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+});
+
 // ---- 1. files
 $('m-st').innerHTML = SAMPLE_TYPES.map((t) => `<label><input type="checkbox" value="${t}">${t}</label>`).join('');
 async function addFiles(list) {
@@ -325,9 +471,11 @@ async function addFiles(list) {
   const r = await call('identify');
   clearInterval(timers['files-out']);
   S.kinds = Object.fromEntries(r.rows.map((x) => [x.file, x.kind]));
-  $('files-out').innerHTML = `<div class="scroll"><table class="stack"><thead><tr><th>File</th><th>What it looks like</th><th>Use it as</th></tr></thead><tbody>${
-    r.rows.map((x) => `<tr><td>${esc(x.file)}</td><td><span class="kind">${esc(x.kind)}</span><div class="why">${esc(x['looks like'])}</div></td><td>${esc(x['give it as'])}</td></tr>`).join('')}</tbody></table></div><p class="note">Worked out in ${r.seconds} s.</p>`;
-  fillFileChoices(); done('files');
+  $('files-out').innerHTML = `<div class="scroll"><table class="stack"><thead><tr><th>File</th><th>What it looks like</th><th>Use it as</th><th></th></tr></thead><tbody>${
+    r.rows.map((x, i) => `<tr><td>${esc(x.file)}</td><td><span class="kind">${esc(x.kind)}</span><div class="why">${esc(x['looks like'])}</div></td><td>${esc(x['give it as'])}</td>
+    <td><button class="quiet small" data-peek="${esc(x.file)}" data-out="fp${i}" aria-label="Preview ${esc(x.file)}">Preview</button></td></tr><tr class="peekrow"><td colspan="4" id="fp${i}"></td></tr>`).join('')}</tbody></table></div><p class="note">Worked out in ${r.seconds} s.</p>` +
+    nextButton('map');
+  fillFileChoices(); done('files'); setNext('map');
 }
 function fillFileChoices() {
   const opt = (kinds, blank) => (blank ? '<option value="">None</option>' : '') + S.files.filter((f) => !kinds || kinds.includes(S.kinds?.[f])).map((f) => `<option>${esc(f)}</option>`).join('');
@@ -377,49 +525,78 @@ $('run-map').onclick = async () => {
   drawReview(r.seconds); done('map');
 };
 const needs = (x) => x["Mapper's call"].startsWith('review') && !x.decision;
+// What the decision (or no decision) does to the column, as the build will apply it
+function consequence(x) {
+  const term = x['Proposed FAIRe term'];
+  const own = (x['If rejected, kept as'] || x['Input term']).replace(/\s*\(your own term\)\s*$/, '').replace(/^\*/, '');
+  const kept = `kept as your own column, <span class="term">${esc(own)}</span>`;
+  if (x.decision === 'Accept') return `Written as ${termHtml(term)}.`;
+  if (x.decision === 'Reject') return `Kept as your own column, <span class="term">${esc(own)}</span>. FAIRe-fier will note it as an extra column.`;
+  if (x.decision === 'Change') return x.replacement ? `Written as ${termHtml(x.replacement)}.` : 'Type the FAIRe term to write it as.';
+  if (!term) return `No FAIRe term proposed: ${kept}, unless you change it.`;
+  if (x["Mapper's call"].startsWith('review')) return `Not decided yet: ${kept}, until you decide.`;
+  return `Written as ${termHtml(term)}, as the mapper proposes.`;
+}
 function drawReview(secs) {
   const n = S.review.filter(needs).length;
   $('map-out').innerHTML = `<div class="row"><span id="count">${n ? `${n} decision${n > 1 ? 's' : ''} still needed` : 'No decisions still needed'}</span>${S.demo ? '<button class="quiet" id="authors">Fill in the authors\' answers</button>' : ''}${secs ? `<span class="note">Mapped in ${secs} s.</span>` : ''}</div>
   <div class="scroll"><table class="rv stack"><thead><tr><th>Your column</th><th>Examples</th><th>Proposed FAIRe term</th><th>Mapper's call</th><th>Your decision</th></tr></thead><tbody>${
     S.review.map((x, i) => `<tr class="${needs(x) ? 'need' : ''}"><td class="term">${esc(x['Input term'])}</td><td class="ex">${esc(x['Example values'])}</td>
-    <td><span class="term">${esc(x['Proposed FAIRe term'] || '—')}</span><details class="why"><summary>Why</summary>${esc(x["Mapper's reasoning"])}${x['Also check'] ? '<br>' + esc(x['Also check']) : ''}</details></td>
+    <td>${termHtml(x['Proposed FAIRe term'])}<details class="why"><summary>Why</summary>${esc(x["Mapper's reasoning"])}${x['Also check'] ? '<br>' + esc(x['Also check']) : ''}</details></td>
     <td><span class="call ${x["Mapper's call"].startsWith('review') ? 'review' : ''}">${esc(x["Mapper's call"])}</span></td>
-    <td><select data-i="${i}" class="dec" aria-label="Decision for ${esc(x['Input term'])}"><option value=""></option>${['Accept', 'Reject', 'Change'].map((d) => `<option${x.decision === d ? ' selected' : ''}>${d}</option>`).join('')}</select>${x.decision === 'Change' ? `<input type="text" data-i="${i}" class="rep" list="samp-terms" value="${esc(x.replacement)}" placeholder="FAIRe term" aria-label="Replacement for ${esc(x['Input term'])}" style="margin-top:6px;width:100%">` : ''}</td></tr>`).join('')}</tbody></table></div>`;
+    <td><select data-i="${i}" class="dec" aria-label="Decision for ${esc(x['Input term'])}"><option value=""></option>${(x['Proposed FAIRe term'] ? ['Accept', 'Reject', 'Change'] : ['Reject', 'Change']).map((d) => `<option${x.decision === d ? ' selected' : ''}>${d}</option>`).join('')}</select>${x.decision === 'Change' ? `<input type="text" data-i="${i}" class="rep" list="samp-terms" value="${esc(x.replacement)}" placeholder="FAIRe term" aria-label="Replacement for ${esc(x['Input term'])}" style="margin-top:6px;width:100%">` : ''}
+    <div class="then">${consequence(x)}</div></td></tr>`).join('')}</tbody></table></div>` +
+    nextButton('methods');
   for (const s of document.querySelectorAll('.dec')) s.onchange = () => { S.review[s.dataset.i].decision = s.value; drawReview(); };
-  for (const s of document.querySelectorAll('.rep')) s.onchange = () => { S.review[s.dataset.i].replacement = s.value.trim(); };
+  for (const s of document.querySelectorAll('.rep')) s.onchange = () => { S.review[s.dataset.i].replacement = s.value.trim(); drawReview(); };
   if ($('authors')) $('authors').onclick = () => { for (const x of S.review) if (DEMO.decisions[x['Input term']]) x.decision = DEMO.decisions[x['Input term']]; drawReview(); };
+  setNext('methods');
 }
 
-// ---- 3. methods and project values
+// ---- 3. methods and project values, in three parts: primers, then method details, then project values
 const texts = () => [...$('t-files').querySelectorAll('input:checked')].map((c) => c.value).join(',');
 const likely = (x) => (x.how_likely || '').split(':')[0];
 const pairName = (x) => (x.assay_name || (x.target_gene || '').split(' ')[0]).replace(/[^A-Za-z0-9_-]+/g, '_').replace(/^_+|_+$/g, '');
+function partState(id, state) { $(id).classList.remove('now', 'done', 'later'); $(id).classList.add(state); }
 $('run-primers').onclick = async () => {
-  busy('meth-work', 'Searching the methods for primers');
-  const r = await call('primers', texts()); busy('meth-work');
+  busy('primers-work', 'Searching the methods for primers');
+  const r = await call('primers', texts()); busy('primers-work');
   if (!r.ok) return fail('primers-out', r);
   S.primers = r.rows; S.primerFields = r.fields;
   const shown = S.primers.map((x, i) => [x, i]).filter(([x]) => likely(x) !== 'less likely');
-  $('primers-out').innerHTML = shown.length ? shown.map(([x, i]) => `<div class="pair"><div class="top"><input type="checkbox" id="pp${i}" ${likely(x) === 'exact match' && (!S.demo || pairName(x) === 'Fish16S') ? 'checked' : ''}><label for="pp${i}"><strong>${esc(x.pcr_primer_name_forward)} / ${esc(x.pcr_primer_name_reverse)}</strong> · ${esc(x.target_gene)}</label></div>
+  $('primers-out').innerHTML = shown.length ? shown.map(([x, i]) => `<div class="pair"><div class="top"><input type="checkbox" id="pp${i}" ${likely(x) === 'exact match' && (!S.demo || pairName(x) === 'Fish16S') ? 'checked' : ''}><label for="pp${i}"><strong>${esc(x.pcr_primer_name_forward)} / ${esc(x.pcr_primer_name_reverse)}</strong> · ${esc(x.target_gene)}</label> <span class="pill ${likely(x) === 'exact match' ? 'ok' : 'check'}">${esc(likely(x))}</span></div>
     <div class="note">${esc(x.how_likely)}</div><div class="seq">${esc(x.pcr_primer_forward)}<br>${esc(x.pcr_primer_reverse)}</div>
-    <label class="f">Add under the assay name<input type="text" id="pn${i}" value="${esc(pairName(x))}"></label></div>`).join('') + '<button class="quiet" id="add-pairs">Add the ticked pairs</button>'
-    : '<p>No primer pairs found in these files.</p>';
+    <label class="f">Add under the assay name<input type="text" id="pn${i}" value="${esc(pairName(x))}"></label></div>`).join('') + '<div class="row"><button class="quiet" id="add-pairs">Add the ticked pairs to the project values</button><span id="pairs-added"></span></div>'
+    : '<p>No primer pairs found in these files. Give the primers in the project values (3c), or go on to 3b.</p>';
+  partState('p-details', 'now');
   if ($('add-pairs')) $('add-pairs').onclick = () => {
+    let n = 0;
     for (const [x, i] of shown) if ($('pp' + i).checked) {
-      const a = $('pn' + i).value.trim();
+      const a = $('pn' + i).value.trim(); n++;
       for (const f of S.primerFields) if ((x[f] || '').trim()) setPv(f, x[f], a);
     }
     drawPv();
+    $('pairs-added').innerHTML = `<span class="added">✓ ${n} pair${n === 1 ? '' : 's'} added to 3c. Now 3b: find method details.</span>`;
+    partState('p-primers', 'done'); partState('p-details', 'now');
   };
 };
 $('run-details').onclick = async () => {
-  busy('meth-work', 'Searching the methods for other details');
-  const r = await call('method_details', texts(), $('b-assay').value.trim(), $('m-type').value); busy('meth-work');
+  busy('details-work', 'Searching the methods for other details');
+  const r = await call('method_details', texts(), $('b-assay').value.trim(), $('m-type').value); busy('details-work');
   if (!r.ok) return fail('details-out', r);
   S.details = r.rows;
-  $('details-out').innerHTML = `<div class="scroll" style="max-height:420px;overflow-y:auto"><table class="md stack"><thead><tr><th></th><th>FAIRe term</th><th>Value found</th><th>How reliable</th></tr></thead><tbody>${
-    S.details.map((x, i) => `<tr><td><input type="checkbox" id="md${i}" ${x.confidence === 'reliable' ? 'checked' : ''} aria-label="Keep ${esc(x.term)}"></td><td class="term">${esc(x.term)}</td><td>${esc(x.value)}<div class="why">${esc((x.evidence || '').slice(0, 160))}</div></td><td>${esc(x.confidence)}</td></tr>`).join('')}</tbody></table></div><button class="quiet" id="add-md" style="margin-top:10px">Add the ticked values</button>`;
-  $('add-md').onclick = () => { S.details.forEach((x, i) => { if ($('md' + i).checked) setPv(x.term, x.value, x.assay || ''); }); drawPv(); };
+  const nr = S.details.filter((x) => x.confidence === 'reliable').length;
+  $('details-out').innerHTML = `<div class="msg">${S.details.length} values found. The <span class="pill reliable">reliable</span> ones (${nr}) are ticked, ready to add: the search found them in a clear statement, such as a kit's name. Check the others, marked <span class="pill check">check</span>, against the sentence they came from, shown below each value, and tick those you want. Hover over a term to read its FAIRe definition.</div>
+  <div class="scroll" style="max-height:520px;overflow-y:auto"><table class="md stack"><thead><tr><th><span class="note">Keep</span></th><th>FAIRe term</th><th>Value found</th><th>How reliable</th></tr></thead><tbody>${
+    S.details.map((x, i) => `<tr><td><input type="checkbox" id="md${i}" ${x.confidence === 'reliable' ? 'checked' : ''} aria-label="Keep ${esc(x.term)}"></td><td>${termHtml(x.term)}${x.assay ? `<div class="why">${esc(x.assay)}</div>` : ''}</td><td>${esc(x.value)}<div class="why">${esc((x.evidence || '').slice(0, 200))}</div></td><td><span class="pill ${esc(x.confidence)}">${esc(x.confidence || 'unknown')}</span></td></tr>`).join('')}</tbody></table></div>
+  <div class="row"><button class="quiet" id="add-md">Add the ticked values to the project values</button><span id="md-added"></span></div>`;
+  $('add-md').onclick = () => {
+    let n = 0;
+    S.details.forEach((x, i) => { if ($('md' + i).checked) { setPv(x.term, x.value, x.assay || ''); n++; } });
+    drawPv();
+    $('md-added').innerHTML = `<span class="added">✓ ${n} value${n === 1 ? '' : 's'} added to 3c.</span>`;
+    partState('p-primers', $('p-primers').classList.contains('done') ? 'done' : 'later'); partState('p-details', 'done'); partState('p-values', 'now');
+  };
 };
 function setPv(term, value, assay) {
   S.pv = S.pv.filter((p) => !(p.term === term && p.assay === assay));
@@ -427,7 +604,7 @@ function setPv(term, value, assay) {
 }
 function drawPv() {
   $('pv-n').textContent = S.pv.length ? `${S.pv.length} values` : '';
-  $('pv-body').innerHTML = S.pv.map((p, i) => `<tr><td class="term">${esc(p.term)}</td><td><input type="text" data-i="${i}" class="pvv" value="${esc(p.value)}" aria-label="Value of ${esc(p.term)}"></td><td>${esc(p.assay)}</td><td><button class="quiet" data-i="${i}" aria-label="Remove ${esc(p.term)}">Remove</button></td></tr>`).join('') || '<tr><td colspan="4" class="note">No values yet.</td></tr>';
+  $('pv-body').innerHTML = S.pv.map((p, i) => `<tr><td>${termHtml(p.term)}</td><td><input type="text" data-i="${i}" class="pvv" value="${esc(p.value)}" aria-label="Value of ${esc(p.term)}"></td><td>${esc(p.assay)}</td><td><button class="quiet" data-i="${i}" aria-label="Remove ${esc(p.term)}">Remove</button></td></tr>`).join('') || '<tr><td colspan="4" class="note">No values yet.</td></tr>';
   for (const el of document.querySelectorAll('.pvv')) el.onchange = () => { S.pv[el.dataset.i].value = el.value; };
   for (const el of $('pv-body').querySelectorAll('button')) el.onclick = () => { S.pv.splice(el.dataset.i, 1); drawPv(); };
   const have = new Set(S.pv.map((p) => p.term)), skip = new Set(['project_id', 'assay_name', 'assay_type', 'checkls_ver']);
@@ -435,14 +612,18 @@ function drawPv() {
   if (mb) skip.add('pcr_0_1');   // the build gives 1 for a metabarcoding study
   const miss = S.terms.filter((t) => t.sheet === 'projectMetadata' && t.level === 'M' && !have.has(t.term) && !skip.has(t.term)
     && !(mb && t.section === 'Targeted assay detection')).map((t) => t.term);
-  $('pv-missing').innerHTML = (miss.length ? `Mandatory project terms with no value yet: <span class="term">${miss.map(esc).join(', ')}</span>` : 'Every mandatory project term has a value.') +
+  $('pv-missing').innerHTML = (miss.length ? `Mandatory project terms with no value yet: ${miss.map(termHtml).join(', ')}` : 'Every mandatory project term has a value.') +
     (S.demo ? ' <button class="quiet" id="demo-pv">Add the authors\' values</button>' : '');
   if ($('demo-pv')) $('demo-pv').onclick = () => {
     for (const [t, v] of DEMO.values) setPv(t, v, '');
     for (const p of S.pv) if (p.term === 'ampliconSize' && p.value.startsWith('~')) p.value = '180-230';
     drawPv();
   };
-  if (S.pv.length) done('methods');
+  if (S.pv.length) {
+    done('methods');
+    $('methods-next').innerHTML = nextButton('build');
+    if (S.review.length) setNext('build');
+  }
 }
 $('m-type').onchange = drawPv;
 $('pv-add').onclick = () => {
@@ -454,11 +635,12 @@ $('pv-add').onclick = () => {
 // ---- 4. build
 function drawOtus() {
   const fo = (sel, blank) => (blank ? '<option value="">None</option>' : '') + S.files.map((f) => `<option${f === sel ? ' selected' : ''}>${esc(f)}</option>`).join('');
-  $('otus').innerHTML = S.otus.map((o, i) => `<div class="otu"><label class="f">Table<select data-i="${i}" data-k="file">${fo(o.file)}</select></label>
+  $('otus').innerHTML = S.otus.map((o, i) => `<div class="otu"><label class="f">Table<select id="otu${i}" data-i="${i}" data-k="file">${fo(o.file)}</select></label>
     <label class="f">Stage<select data-i="${i}" data-k="stage"><option value="final"${o.stage === 'final' ? ' selected' : ''}>Final (curated)</option><option value="raw"${o.stage === 'raw' ? ' selected' : ''}>Raw</option></select></label>
     <label class="f">Sequencing run ID<input type="text" data-i="${i}" data-k="run" value="${esc(o.run)}"></label>
     <label class="f">Taxonomy table (if separate)<select data-i="${i}" data-k="taxa">${fo(o.taxa, true)}</select></label>
-    <button class="quiet" data-x="${i}">Remove</button></div>`).join('') || '<p class="note">No OTU tables yet.</p>';
+    <div class="btns"><button class="quiet small" data-peek="otu${i}" data-out="otup${i}">Preview</button><button class="quiet small" data-x="${i}">Remove</button></div>
+    <div class="peekat" id="otup${i}"></div></div>`).join('') || '<p class="note">No OTU tables yet.</p>';
   for (const el of $('otus').querySelectorAll('[data-k]')) el.onchange = () => { S.otus[el.dataset.i][el.dataset.k] = el.value; };
   for (const el of $('otus').querySelectorAll('[data-x]')) el.onclick = () => { S.otus.splice(el.dataset.x, 1); drawOtus(); };
 }
@@ -480,20 +662,93 @@ $('run-build').onclick = async () => {
   const lines = r.log.split('\n');
   const warn = lines.filter((l) => l.startsWith('WARNING')).map((l) => l.replace(/^WARNING: /, ''));
   const wrote = lines.find((l) => l.startsWith('INFO: wrote')) || '';
-  $('build-out').innerHTML = `<div class="msg"><strong>Workbook built in ${r.seconds} s.</strong> ${esc(wrote.replace(/^INFO: /, ''))}</div>` +
+  // The corrections made in step 5 to an earlier build, made again
+  const fixes = Object.values(S.fixes);
+  let again = '';
+  if (fixes.length) {
+    const f = await call('apply_fixes', JSON.stringify(fixes));
+    again = ` Your ${f.made.length} correction${f.made.length === 1 ? '' : 's'} from step 5 ${f.made.length === 1 ? 'was' : 'were'} made again.`;
+  }
+  $('build-out').innerHTML = `<div class="msg"><strong>Workbook built in ${r.seconds} s.</strong> ${esc(wrote.replace(/^INFO: /, ''))}${esc(again)}</div>` +
     (warn.length ? `<h3>Check these</h3><ul>${warn.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>` : '') +
     `<details><summary>Full log</summary><pre class="scroll" style="white-space:pre-wrap;font-size:13px">${esc(r.build_log || r.log)}</pre></details>`;
-  $('dl-wb').disabled = false; $('dl-rv').disabled = false;
+  $('dl-rv').disabled = false;
+  $('rail-wb').hidden = false;
+  location.hash = 'check';
+  await runCheck();
+};
+
+// ---- 5. check: the workbook, FAIRe-fier's findings, and corrections made on the page
+const FILE_SVG = '<svg viewBox="0 0 64 76" aria-hidden="true"><path d="M6 2h36l20 20v50a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="var(--bg)" stroke="var(--sea)" stroke-width="3"/><path d="M42 2v20h20" fill="none" stroke="var(--sea)" stroke-width="3"/><g fill="var(--sea)"><rect x="12" y="32" width="40" height="5" rx="1"/><rect x="12" y="42" width="12" height="4" rx="1" opacity=".55"/><rect x="26" y="42" width="12" height="4" rx="1" opacity=".55"/><rect x="40" y="42" width="12" height="4" rx="1" opacity=".55"/><rect x="12" y="50" width="12" height="4" rx="1" opacity=".55"/><rect x="26" y="50" width="12" height="4" rx="1" opacity=".55"/><rect x="40" y="50" width="12" height="4" rx="1" opacity=".55"/><rect x="12" y="58" width="12" height="4" rx="1" opacity=".55"/><rect x="26" y="58" width="12" height="4" rx="1" opacity=".55"/><rect x="40" y="58" width="12" height="4" rx="1" opacity=".55"/></g></svg>';
+const empty = (x) => !String(x.input || '').trim() && /valid string/.test(x.message || '');
+const problem = (x) => empty(x) ? 'No value given, and this term is mandatory.' : x.message;
+const fixKey = (x) => `${x.worksheet}|${x.record}|${x.term}`;
+function where(x) {
+  if (x.worksheet === 'sampleMetadata') return x.record === 'ALL' ? 'every sample' : esc(x.record);
+  return x.record === 'ALL' || x.record === 'project_level' ? 'the project' : esc(x.record);
+}
+// One correction box for an error or warning: for one sample (or the project), the value to write; for
+// every sample, the value for the empty cells, or the value to replace the one shown in every sample
+function fixCell(x, i) {
+  if (x.level === 'note') return '<span class="note">Keep each, or take a column out of your sample sheet and build again.</span>';
+  const all = x.record === 'ALL' && x.worksheet === 'sampleMetadata', now = String(x.input || '').trim();
+  const label = all ? (now ? `Replace ${now} in every sample with` : 'Value for every sample') : 'Correct value';
+  const had = S.fixes[fixKey(x)]?.new || '';
+  return `<input type="text" data-fix="${i}" value="${esc(had)}" placeholder="${esc(label)}" aria-label="${esc(label)}: ${esc(x.term)}">` +
+    (x.suggested && String(x.suggested).trim() ? `<div class="row" style="margin:6px 0 0"><button class="quiet small" data-use="${i}">Use ${esc(x.suggested)}</button></div>` : '') +
+    (now ? `<div class="now">Now: ${esc(now)}</div>` : '');
+}
+async function runCheck(note) {
   $('check-out').innerHTML = '<span class="work">FAIRe-fier is checking the workbook</span>';
   const c = await call('check'); S.checked = c; done('check');
+  drawCheck(c, note);
+}
+function drawCheck(c, note) {
   const sm = c.summary || {}, sheet = (n) => sm[n] || {};
-  const issues = (c.issues || []).filter((x) => x.level === 'error' || x.level === 'warning');
-  $('check-out').innerHTML = `<div class="sum">${['projectMetadata', 'sampleMetadata'].map((n) => `<div class="${sheet(n).valid ? '' : 'bad'}"><span class="note">${n}</span><b>${sheet(n).valid ? 'Passes' : 'Fails'}</b>${sheet(n).errors || 0} errors, ${sheet(n).warnings || 0} warnings</div>`).join('')}</div>` +
-    (issues.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Level</th><th>Sheet</th><th>Term</th><th>Message</th></tr></thead><tbody>${issues.map((x) => `<tr><td>${esc(x.level)}</td><td>${esc(x.worksheet)}</td><td class="term">${esc(x.term)}</td><td>${esc(x.message)}</td></tr>`).join('')}</tbody></table></div>` : '') +
+  const order = ['error', 'warning', 'note'];
+  const issues = (c.issues || []).filter((x) => x.level === 'error' || x.level === 'warning')
+    .sort((a, b) => order.indexOf(a.level) - order.indexOf(b.level));
+  // the notes (extra columns) of each sheet in one row, as their message is the same
+  for (const ws of ['projectMetadata', 'sampleMetadata']) {
+    const n = (c.issues || []).filter((x) => x.level === 'note' && x.worksheet === ws);
+    if (n.length) issues.push({ ...n[0], record: 'ALL', terms: n.map((x) => x.term) });
+  }
+  const nErr = ['projectMetadata', 'sampleMetadata'].reduce((n, k) => n + (sheet(k).errors || 0), 0);
+  const name = S.built.workbook.split('/').pop();
+  $('final').hidden = false;
+  $('final').innerHTML = `<div class="final">${FILE_SVG}<div><p class="eyebrow">Your FAIRe workbook</p><h3>${esc(name)}</h3><p>${
+    c.summary?.valid ? 'FAIRe-fier passes it: the format and the required fields are right. This is the file to keep, share and convert.'
+      : `FAIRe-fier found ${nErr} error${nErr === 1 ? '' : 's'}. Correct ${nErr === 1 ? 'it' : 'them'} below, then download the workbook.`}</p></div>
+    <button id="dl-wb">Download the workbook</button></div>`;
+  $('dl-wb').onclick = saveWorkbook;
+  const pill = (n, level) => `<span class="pill ${n ? level : ''}">${n} ${level}${n === 1 ? '' : 's'}</span>`;
+  const card = (n, cls) => `<div class="${cls}"><span class="sheet">${n}</span><div class="counts"><span class="pill ${sheet(n).valid ? 'ok' : 'error'}">${sheet(n).valid ? '✓ Passes' : '✗ Fails'}</span>${pill(sheet(n).errors || 0, 'error')}${pill(sheet(n).warnings || 0, 'warning')}${pill(sheet(n).notes || 0, 'note')}</div></div>`;
+  const fixable = issues.some((x) => x.level !== 'note');
+  $('check-out').innerHTML = (note ? `<div class="msg">${note}</div>` : '') +
+    `<div class="sum">${card('projectMetadata', 'pm')}${card('sampleMetadata', 'sm')}</div>` +
+    (issues.length ? `<p class="note">Errors must be corrected before GBIF, OBIS, NCBI or ENA will take the data. Warnings are worth a look. Notes mark columns kept under your own headings, which don't map to FAIRe or MIxS: check you want to include each, as some repositories will not accept extra terms.${fixable ? ' Type a correction beside a problem, then apply your corrections: the page changes the workbook and checks it again.' : ''}</p>
+    <div class="scroll" style="max-height:560px;overflow-y:auto"><table class="iss stack"><thead><tr><th>Level</th><th>Where</th><th>FAIRe term</th><th>What FAIRe-fier found</th><th>Your correction</th></tr></thead><tbody>${
+      issues.map((x, i) => `<tr class="${S.fixes[fixKey(x)] ? 'fixed' : ''}"><td><span class="pill ${esc(x.level)}">${esc(x.level)}</span></td><td>${esc(x.worksheet)}<div class="why">${where(x)}</div></td><td>${x.terms ? x.terms.map((t) => `<span class="term">${esc(t)}</span>`).join(', ') : termHtml(x.term)}</td><td>${esc(problem(x))}</td><td>${fixCell(x, i)}</td></tr>`).join('')}</tbody></table></div>` +
+      (fixable ? `<div class="row"><button id="apply-fixes">Apply my corrections and check again</button><span id="fix-work"></span></div>
+      <p class="note">The corrections change the workbook on this page, and are made again if you build it again in step 4. To have them next time too, correct your sample sheet or project values as well.</p>` : '') : '') +
     `<p class="note">Checked in ${c.seconds} s.</p>`;
-  $('dl-hl').disabled = false;
-  location.hash = 'check';
-};
+  for (const b of $('check-out').querySelectorAll('[data-use]')) b.onclick = () => { $('check-out').querySelector(`[data-fix="${b.dataset.use}"]`).value = issues[b.dataset.use].suggested; };
+  if ($('apply-fixes')) $('apply-fixes').onclick = async () => {
+    const asked = [...$('check-out').querySelectorAll('[data-fix]')].filter((el) => el.value.trim()).map((el) => {
+      const x = issues[el.dataset.fix];
+      return { sheet: x.worksheet, record: x.record, term: x.term, old: x.record === 'ALL' ? String(x.input || '').trim() : '', new: el.value.trim() };
+    });
+    if (!asked.length) return ($('fix-work').innerHTML = '<span class="note">Type a correction first.</span>');
+    busy('fix-work', 'Correcting the workbook');
+    const f = await call('apply_fixes', JSON.stringify(asked)); busy('fix-work');
+    for (const m of f.made) S.fixes[`${m.sheet}|${m.record}|${m.term}`] = m;
+    const cells = f.made.reduce((n, m) => n + m.cells, 0);
+    await runCheck(`Corrected ${cells} cell${cells === 1 ? '' : 's'}.` + (f.not_made.length ? ` Not made: ${f.not_made.map((m) => `${esc(m.term)} (${esc(m.why)})`).join('; ')}.` : ''));
+  };
+  $('dl-hl').disabled = !c.highlighted;
+  $('check-next').innerHTML = nextButton('export', 'Next, if you are submitting: export the workbook');
+  setNext(c.summary?.valid ? 'export' : 'check', c.summary?.valid ? 'Export (optional)' : 'Correct the errors');
+}
 
 // ---- 6. export
 const ORGANISMS = ['marine metagenome', 'seawater metagenome', 'freshwater metagenome', 'aquatic metagenome', 'estuary metagenome',
@@ -537,7 +792,8 @@ async function save(path, filename) {
   } catch (e) { if (e?.code !== 'declined') alertBox(e?.message || String(e)); }
 }
 const alertBox = (m) => { $('check-out').insertAdjacentHTML('beforeend', `<div class="msg bad">${esc(m)}</div>`); };
-$('dl-wb').onclick = () => save(S.built.workbook, S.built.workbook.split('/').pop());
+const saveWorkbook = () => save(S.built.workbook, S.built.workbook.split('/').pop());
+document.querySelector('#rail-wb button').onclick = saveWorkbook;
 $('dl-hl').onclick = () => save(S.checked.highlighted, 'fairefier_marked.xlsx');
 $('dl-rv').onclick = () => save('/work/review/review_sheet_reviewed.xlsx', 'review_sheet.xlsx');
 drawPv();
