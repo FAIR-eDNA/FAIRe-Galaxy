@@ -248,7 +248,8 @@ each converted value beside what their table said.
 Then run `check` (FAIRe-fier). Explain errors and the most common warnings in a sentence each, and
 give the researcher `check/fairefier_highlighted.xlsx` (problem cells yellow or red, each with a
 note). Fix what can be fixed, build and check again. Coordinates with fewer than five decimal places and similar
-warnings can stay if the data were recorded that way.
+warnings can stay if the data were recorded that way. Notes (blue) mark the researcher's own
+columns: ask if each should stay, as some repositories refuse extra terms.
 
 ## Step 8. Offer conversion
 

@@ -27,7 +27,7 @@ model is used, as agreed; the tools are built so one can be added later (see bel
 
 ## Status
 
-- Version 0.18.1. `planemo lint`: passes with no warnings. `pyflakes`: clean.
+- Version 0.18.2. `planemo lint`: passes with no warnings. `pyflakes`: clean.
 - Goes to Galaxy Australia as an early version with the wrapped FAIRe tools (decided 6 November
   2026). Each tool's help starts with a note saying so, which asks users to check the results and
   send problems to the Galaxy Australia help desk (to confirm with Galaxy Australia, question 8).
@@ -43,6 +43,16 @@ model is used, as agreed; the tools are built so one can be added later (see bel
 <details>
 <summary><b>Version history</b> (newest first, with the reviews and trials behind each change)</summary>
 
+- New in 0.18.2 (9 December 2026), from a trial of the FAIRe tools on all four platforms. The
+  workbook's columns are now wide enough to read: in projectMetadata, the section and term name
+  columns (B and C) were Excel's narrow default, so column D covered them, and sampleMetadata and the
+  other sheets of samples are widened to their terms and values too (up to 45 characters). The
+  README's numbers now follow the person's edits: the *How complete the workbook is* table and its
+  chart, and the status of the two stages that wait on mandatory values (*Map sample information*
+  and *Complete methods and project information*), are formulas on a hidden table that counts the
+  filled cells of each Mandatory and Highly recommended term, so filling in a cell highlighted in red
+  updates them when the workbook is next calculated (Excel and LibreOffice do so as they open it).
+  The values as written are stored with the formulas, for readers that do not calculate.
 - New in 0.18.1 (9 December 2026), after a colleague built a workbook from the full day-night dataset
   and FAIRe-fier flagged the controls. Labs name their controls in their own words (*Filtration
   control*, *Extraction blank*, *NTC*), and the mapper kept these words, which are not FAIRe's
