@@ -25,7 +25,7 @@ local({
   shiny::onStop(function() compiler::enableJIT(jit))
 })
 
-APP_VERSION <- "0.10.4"
+APP_VERSION <- "0.11.0"
 
 # Colours from the logo: petrol, teal, navy, red, orange and yellow (darkened where white text sits
 # on them, to keep it readable).
@@ -46,7 +46,9 @@ ui <- page_navbar(
     # The journey across the top of every page, and the next step at the top of the page on narrow screens,
     # where the sidebar is folded away
     uiOutput("journey_bar"),
-    div(class = "ns-narrow", uiOutput("next_step_top"))),
+    div(class = "ns-narrow", uiOutput("next_step_top")),
+    # the next step, floating at the foot of the window
+    uiOutput("next_float")),
   sidebar = sidebar(
     width = 300, open = "desktop",
     uiOutput("next_step_side"),
@@ -103,6 +105,18 @@ server <- function(input, output, session) {
                               collapse = "/"))
   }
   file_link <- function(path, label = basename(path)) tags$a(href = file_href(path), download = basename(path), label)
+
+  # The FAIRe workbook, the end product of making a workbook, shown large with its download button
+  workbook_card <- function(path, note, passes = NA) {
+    div(class = paste("final-wb", if (isTRUE(passes)) "passes"),
+        div(class = "fw-icon", icon("file-excel", `aria-hidden` = "true")),
+        div(class = "fw-text",
+            div(class = "fw-eyebrow", "Your FAIRe workbook"),
+            div(class = "fw-name", basename(path)),
+            div(class = "fw-note", note)),
+        tags$a(class = "btn btn-primary btn-lg fw-dl", href = file_href(path), download = basename(path),
+               icon("download"), "Download the workbook"))
+  }
 
   record <- function(res) {
     rv$runs[[length(rv$runs) + 1]] <- res
@@ -449,7 +463,9 @@ server <- function(input, output, session) {
   }
   output$current_workbook <- renderUI({
     if (is.null(rv$workbook)) return(help_text("None yet. Build one with the FAIRe mapper, or choose one of your files on the Check page."))
-    tagList(div(class = "wb-card", icon("file-excel"), file_link(rv$workbook), tags$br(), tags$small(rv$workbook_from)),
+    tagList(div(class = "wb-card", icon("file-excel"), file_link(rv$workbook), tags$br(), tags$small(rv$workbook_from),
+                tags$a(class = "btn btn-primary btn-sm wb-dl", href = file_href(rv$workbook), download = basename(rv$workbook),
+                       icon("download"), "Download the workbook")),
             if (wb_stale()) stale_note("goto_write_sidebar"))
   })
   observeEvent(input$goto_write_sidebar, goto_write())
@@ -2031,9 +2047,12 @@ server <- function(input, output, session) {
     res <- rv$res$apply
     if (is.null(res)) return(help_text("The workbook appears here, with the mapper's notes on what it wrote."))
     tagList(
+      if (res$ok && file.exists(res$outputs$workbook %||% ""))
+        workbook_card(res$outputs$workbook, tagList(
+          "The end product of the FAIRe mapper, and now the workbook in use. Next, ",
+          actionLink("goto_check", "check it with FAIRe-fier"), ", then download it to keep.")),
       result_ui(res),
       if (res$ok) tagList(
-        tags$p(inline("This is now the workbook in use. Next, ", actionLink("goto_check", "check it with FAIRe-fier"), ".")),
         tags$details(tags$summary("What the mapper wrote, and what is still empty"), tags$pre(class = "log", apply_log()))))
   })
   observeEvent(input$goto_check, nav_select("main", "2. Check"))
@@ -2071,7 +2090,10 @@ server <- function(input, output, session) {
     if (is.null(res)) return(help_text("FAIRe-fier's findings appear here."))
     s <- if (file.exists(res$outputs$summary %||% "")) jsonlite::fromJSON(res$outputs$summary) else NULL
     sheets <- if (!is.null(s)) intersect(c("projectMetadata", "sampleMetadata", "experimentRunMetadata"), names(s)) else character()
+    checked_wb <- rv$checked$path %||% ""
     tagList(
+      if (!is.null(s) && isTRUE(s$valid) && file.exists(checked_wb))
+        workbook_card(checked_wb, "It passes FAIRe-fier: this is the file to keep, share and convert.", passes = TRUE),
       if (!is.null(s)) tagList(
         div(class = if (isTRUE(s$valid)) "res-ok big" else "res-fail big",
             icon(if (isTRUE(s$valid)) "circle-check" else "circle-xmark"),
@@ -2597,6 +2619,7 @@ server <- function(input, output, session) {
   output$journey_bar <- renderUI(journey_bar_ui(journey_now()))
   output$next_step_side <- renderUI(next_step_ui(journey_now(), "side"))
   output$next_step_top <- renderUI(next_step_ui(journey_now(), "top"))
+  output$next_float <- renderUI(next_float_ui(journey_now()))
   outputOptions(output, "next_step_top", suspendWhenHidden = FALSE)
   # Going to a stage, from the bar or the card: a recommendation, never a gate, so every stage can be opened
   go_step <- function(step) { nav_select("main", "FAIRe mapper: from your own tables"); nav_select("mapper_steps", step) }

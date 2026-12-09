@@ -208,8 +208,12 @@ with sync_playwright() as p:
     pg.wait_for_timeout(1000)
     check(shown() == n_open, 'review: the fold stays open after saving')
     go_card(pg)
-    pg.click('#methods_steps > .accordion-item[data-value=primers] .accordion-button')
-    pg.wait_for_timeout(800)
+    # the card opens the primers section and rings Find primers, the step's own button
+    pg.wait_for_timeout(1800)
+    check(pg.is_visible('#run_primers'), 'the card opens d. at Find primers')
+    if not pg.is_visible('#run_primers'):
+        pg.click('#methods_steps > .accordion-item[data-value=primers] .accordion-button')
+        pg.wait_for_timeout(800)
     pg.click('#run_primers')
     pg.wait_for_selector('.pr-item', timeout=180000)
     pg.wait_for_timeout(1000)

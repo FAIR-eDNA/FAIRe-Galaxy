@@ -117,11 +117,13 @@ go_action <- function(label, target) list(type = "go", label = label, target = t
 next_step <- function(path, st, f) {
   s <- function(id) st$status[st$id == id]
   d <- function(id) st$detail[st$id == id]
-  out <- function(stage, title, attention, why, action, more = list(), state = "todo") {
+  # do: the button on that stage's page that takes the step (Build the FAIRe workbook, say), which the
+  # floating next-step button presses, or brings into view, so the person need not scroll to find it
+  out <- function(stage, title, attention, why, action, more = list(), state = "todo", do = "") {
     k <- match(stage, st$id)
     before <- if (!is.na(k) && k > 1) rev(st$done_text[seq_len(k - 1)][st$status[seq_len(k - 1)] == "done"]) else character()
     list(stage = stage, num = if (is.na(k)) NA else k, title = title, attention = attention, why = why, action = action,
-         more = more, state = state, done = if (length(before)) before[1] else "")
+         more = more, state = state, done = if (length(before)) before[1] else "", do = do)
   }
   targeted <- identical(f$assay_type, "targeted")
   if (path == "empty")
@@ -139,26 +141,27 @@ next_step <- function(path, st, f) {
     return(switch(first,
       files = out("files", "Identify your files", paste0(d("files"), "."),
                   "The app then says what each file is and offers it in the step it belongs to.",
-                  go_action("Go to a. Prepare your files", "files")),
+                  go_action("Go to a. Prepare your files", "files"), do = "run_identify"),
       map = if (isTRUE(f$map_failed)) out("map", "The mapping stopped", "The result in b says why and what to do.",
                                           "The mapping proposes a FAIRe term for each column of your sample table.",
                                           go_action("Go to b. Map sample information", "map"))
             else out("map", "Map your sample information", "Your sample table is not mapped yet.",
                      "The mapper proposes a FAIRe term for each column of your sample table.",
-                     go_action("Go to b. Map sample information", "map")),
+                     go_action("Go to b. Map sample information", "map"), do = "run_map"),
       review = if (s("review") == "todo" && identical(f$review, "unsaved"))
                  out("review", "Save your review", "You have changed decisions that are not saved yet.",
-                     "The workbook is built from the saved review.", go_action("Go to c. Review the matches", "review"))
+                     "The workbook is built from the saved review.", go_action("Go to c. Review the matches", "review"),
+                     do = "save_review")
                else out("review", "Review the uncertain matches",
                         if (g2(f$n_open)) paste0(plural(f$n_open, "column"), " need", if (f$n_open == 1) "s" else "",
                                                  " your decision.")
                         else "No column needs a decision, but check the matches and save the review.",
                         "Your decisions set which FAIRe term each column of your table goes to.",
-                        go_action("Go to c. Review the matches", "review")),
+                        go_action("Go to c. Review the matches", "review"), do = "save_review"),
       project = if (g2(f$n_pv) == 0)
                   out("project", "Find the primers and method details", "No method or project values yet.",
                       "Most of the project information comes from your methods: the primers, kits, PCR and sequencing.",
-                      go_action("Go to d. Methods and project information", "project"))
+                      go_action("Go to d. Methods and project information", "project"), do = "run_primers")
                 else if (length(f$missing))
                   out("project", "Complete the mandatory project information",
                       paste0(plural(length(f$missing), "mandatory term"), " still missing: ", name_list(f$missing), "."),
@@ -170,7 +173,7 @@ next_step <- function(path, st, f) {
       build = if (s("build") == "stale")
                 out("build", "Rebuild the workbook", "The review or project values changed after the workbook was built.",
                     "The workbook in use does not have your latest changes yet.",
-                    go_action("Go to e. DNA results and the workbook", "build"), state = "stale")
+                    go_action("Go to e. DNA results and the workbook", "build"), state = "stale", do = "run_apply")
               else if (g2(f$n_dna) == 0)
                 out("build", if (targeted) "Add your qPCR or ddPCR results" else "Add your DNA results",
                     paste0(if (targeted) "No qPCR or ddPCR results" else "No OTU or ASV table", " chosen yet."),
@@ -178,7 +181,7 @@ next_step <- function(path, st, f) {
                     go_action("Go to e. DNA results and the workbook", "build"))
               else out("build", "Build the FAIRe workbook", "Everything it needs is ready: check the tables chosen in step 2, then build it.",
                        "It joins your sample, project and DNA information into one FAIRe workbook.",
-                       go_action("Go to e. DNA results and the workbook", "build")),
+                       go_action("Go to e. DNA results and the workbook", "build"), do = "run_apply"),
       check = if (isTRUE(f$check_current) && !is.null(f$checked) && !isTRUE(f$checked$valid))
                 out("check", "Fix the errors and check again",
                     paste0("FAIRe-fier found ", plural(g2(f$checked$errors), "error"), "."),
@@ -188,7 +191,7 @@ next_step <- function(path, st, f) {
                        if (path == "mapper") "The workbook has not been checked since it was built."
                        else "Your FAIRe workbook has not been checked yet.",
                        "FAIRe-fier finds missing mandatory fields and values in the wrong format.",
-                       go_action("Go to the Check page", "check"))))
+                       go_action("Go to the Check page", "check"), do = "run_fairefier")))
   }
   if (s("convert") == "optional")
     return(out("convert", "Convert it, if you need to", "Your workbook passes FAIRe-fier.",
@@ -235,7 +238,8 @@ next_step_ui <- function(j, where) {
   action <- function(a, primary = TRUE) {
     cls <- if (primary) "btn btn-primary btn-sm ns-go" else "btn btn-link btn-sm ns-more"
     switch(a$type,
-      go = tags$button(type = "button", class = cls, onclick = go_js(a$target), if (primary) icon("arrow-right"), a$label),
+      go = tags$button(type = "button", class = cls, onclick = go_js(a$target), `data-do` = if (primary) n$do,
+                       if (primary) icon("arrow-right"), a$label),
       upload = tags$button(type = "button", class = cls, onclick = "document.getElementById('upload').click()",
                            icon("upload"), a$label),
       link = tags$a(class = cls, href = a$href, download = NA, icon("download"), a$label))
@@ -250,4 +254,16 @@ next_step_ui <- function(j, where) {
       div(class = "ns-why", n$why),
       action(n$action),
       if (length(n$more)) div(class = "ns-alt", lapply(n$more, action, primary = FALSE)))
+}
+
+# The next step as a floating button at the foot of the window, in the next-step colour (violet, used for
+# nothing else), so it is always in view however long the page. On the page of the step, it presses the
+# step's button (Build the FAIRe workbook, say), whose label it takes (app.js); elsewhere it goes there.
+next_float_ui <- function(j) {
+  n <- j$next_step
+  if (!identical(n$action$type, "go") || identical(n$state, "done")) return(NULL)
+  div(class = "next-float", role = "region", `aria-label` = "Next step",
+      div(class = "nf-text", tags$span(class = "nf-head", "Next step"), tags$span(class = "nf-title", n$title)),
+      tags$button(type = "button", class = "btn nf-go", `data-target` = n$action$target, `data-do` = n$do,
+                  `data-go-label` = n$action$label, n$action$label))
 }

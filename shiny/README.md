@@ -13,7 +13,7 @@ sheet, to the one the same steps give from the command line (`dev/faire_mapper_s
 the same files and the same values for the whole project.
 
 This version is a demonstration that runs on one computer. It is written so that it can later be
-hosted on a server (see *Hosting later*, below). The current version is 0.10.4 (2 December 2026).
+hosted on a server (see *Hosting later*, below). The current version is 0.11.0 (9 December 2026).
 
 <details>
 <summary><b>Version history</b> (oldest first)</summary>
@@ -171,6 +171,17 @@ it converts each on its own and names its files by assay, as `tests/conversions.
 FAIRe2QIIME's own test workbook. The Galaxy converters' help says what each needs from the workbook,
 and the assistant's `convert check` reports the same for its conversions.
 
+Version 0.11.0 (9 December 2026), from a colleague's test of the app: the next step is easier to
+find and the workbook easier to see. The next step has a colour of its own, violet, used for nothing
+else: the *Next step* box, the current step in the journey bar, and a new floating button at the foot
+of the window. On the page of the step, that button takes the label of the step's own button (*Build
+the FAIRe workbook*, say) and presses it, so you need not scroll to the bottom of the page to find it;
+elsewhere it goes to that page and rings the step's button. The workbook, the end product, is shown
+large with a *Download the workbook* button once it is built (on *e*) and once it passes FAIRe-fier
+(on the Check page), and the sidebar's *Workbook in use* has the same button. With FAIRe mapper
+0.18.2 and FAIRe-fier +galaxy6: readable column widths, README counts that follow your edits, and
+extra columns reported as notes (blue), not warnings.
+
 Version 0.10.4 (2 December 2026): the app reads the review sheets of FAIRe mapper 0.14.0, whose
 headings are below a title and a count of the decisions still needed, as well as those of earlier
 versions, and writes the decisions made on screen into them in the same way. The review sheet a person
@@ -305,6 +316,12 @@ and, once it passes, convert it if you are publishing or analysing the data (con
 With no files, it offers your own files, the demonstration data or a blank template; with a FAIRe
 workbook of your own, it goes straight to checking it (steps 1 to 5 are *Not needed*); and after
 FAIRe-ator, it says to fill in the template, add it and check it.
+
+The next step is violet, and nothing else is. Besides the box, a floating *Next step* button sits at
+the foot of the window, so it is in view however long the page. On the page of the step it does the
+step: it carries the label of the step's own button (*Identify my files*, *Save the review*, *Find
+primers*, *Build the FAIRe workbook*, *Check the workbook*) and presses it, opening its section first
+if it is folded. On any other page it goes to the step and rings that button in violet.
 
 Each status has an icon and a word as well as a colour: **Done**, **To do**, **Optional**, **Out of
 date**, **Waiting** (for an earlier step) and **Not needed**. The bar, the box, the mapper's step list
