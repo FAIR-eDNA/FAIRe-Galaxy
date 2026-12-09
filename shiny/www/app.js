@@ -295,6 +295,24 @@ window.faireToggleGroup = function (id) {
     }, 600);
   }
   document.addEventListener('DOMContentLoaded', function () {
-    if (window.Shiny && Shiny.addCustomMessageHandler) Shiny.addCustomMessageHandler('ring_review', ring);
+    if (window.Shiny && Shiny.addCustomMessageHandler) {
+      Shiny.addCustomMessageHandler('ring_review', ring);
+      // a project value to correct, from the Check page: its row of the table in d. (term and assay), found
+      // once the table is drawn, brought into view, ringed and its Value cell ready to edit with a double click
+      Shiny.addCustomMessageHandler('ring_pv', function (m) {
+        var tries = 0;
+        (function find() {
+          var rows = Array.prototype.slice.call(document.querySelectorAll('#pv_table tbody tr'));
+          var row = rows.filter(function (r) {
+            return r.cells.length > 3 && r.cells[1].innerText.trim() === m.term && r.cells[3].innerText.trim() === (m.assay || '');
+          })[0];
+          if (!row) { if (++tries < 20) setTimeout(find, 300); return; }
+          row.scrollIntoView({block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+          row.classList.add('next-ring', 'pv-to-correct');
+          row.cells[2].setAttribute('title', 'Double-click to correct the value');
+          setTimeout(function () { row.classList.remove('next-ring'); }, 6000);
+        })();
+      });
+    }
   });
 })();

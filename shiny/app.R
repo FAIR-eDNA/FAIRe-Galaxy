@@ -25,7 +25,7 @@ local({
   shiny::onStop(function() compiler::enableJIT(jit))
 })
 
-APP_VERSION <- "0.11.1"
+APP_VERSION <- "0.11.2"
 
 # Colours from the logo: petrol, teal, navy, red, orange and yellow (darkened where white text sits
 # on them, to keep it readable).
@@ -313,6 +313,10 @@ server <- function(input, output, session) {
     for (i in seq_len(nrow(up))) {
       rv$files <- c(rv$files[names(rv$files) != sub("\\.gz$", "", up$name[i])],
                     add_to_library(file.path(sd, "files"), up$name[i], up$datapath[i]))
+      # A corrected copy of the sample table already mapped replaces it: the mapping, and the workbook built
+      # from it, still have the old values until the table is mapped again
+      if (!is.null(rv$map) && identical(sub("\\.gz$", "", up$name[i]), rv$map_args$table_name))
+        rv$table_replaced <- rv$map_args$table_name
     }
   })
 
@@ -722,7 +726,7 @@ server <- function(input, output, session) {
     rv$res$map <- res
     rv$profile <- if (prof$ok) read_tsv(prof$outputs$profile) else NULL
     if (res$ok) {
-      rv$map <- res; rv$map_args <- args
+      rv$map <- res; rv$map_args <- args; rv$table_replaced <- NULL
       rv$crosswalk <- res$outputs$review_sheet; rv$crosswalk_from <- "proposed, not yet reviewed"
       rv$review_version <- rv$review_version + 1; rv$review_saved <- NULL; rv$review_saved_d <- NULL
       rv$model <- NULL; rv$model_used <- character()
@@ -758,7 +762,18 @@ server <- function(input, output, session) {
     if (is.null(res)) return(help_text("The proposed match for each column appears here."))
     if (!res$ok) return(result_ui(res))
     s <- map_summary()
+    checks <- read_tsv(rv$map$outputs$checks)
+    repeated <- if (!is.null(checks) && nrow(checks)) checks[checks$check == "repeated sample names", ] else NULL
     tagList(
+      if (!is.null(rv$table_replaced)) div(
+        class = "res-warn", icon("rotate"), tags$b("You added a new copy of ", rv$table_replaced, ". "),
+        "The mapping below is of the old copy. Map it again (the button above) and choose to keep your decisions."),
+      if (!is.null(repeated) && nrow(repeated)) div(
+        class = "res-fail", icon("triangle-exclamation"), tags$b("Repeated sample names: "),
+        sprintf("%s in column %s, counting rows as your table does (the header is row 1). ", repeated$rows[1], repeated$columns[1]),
+        "FAIRe-fier will not check a workbook until each sample has its own name. Correct the names in your table,",
+        "add it again under the same name (it replaces this copy), then map it again and keep your decisions.",
+        "You can carry on with the review meanwhile: your decisions are kept."),
       div(class = "stats",
           stat_tile(s$accept, "accepted", "accepted"), stat_tile(s$review, "for review", "for-review"),
           stat_tile(s$no_match, "no match", "no-match"),
@@ -1381,7 +1396,11 @@ server <- function(input, output, session) {
     if (sec != "all") t <- t[t$section == sec, , drop = FALSE]
     groups <- intersect(c(order, setdiff(unique(t$section), order)), unique(t$section))
     ch <- setNames(lapply(groups, function(g) { x <- t$term[t$section == g]; setNames(as.list(x), x) }), groups)
-    updateSelectizeInput(session, "pv_term", choices = ch, selected = character(), server = FALSE)
+    # a term to correct, from the Check page: offered first and chosen (a term of the samples too, which a
+    # value here gives every sample)
+    fix <- rv$pv_fix %||% ""
+    if (nzchar(fix)) ch <- c(setNames(list(setNames(list(fix), fix)), "To correct, from the Check page"), ch)
+    updateSelectizeInput(session, "pv_term", choices = ch, selected = if (nzchar(fix)) fix else character(), server = FALSE)
   })
   # The values in groups, by the checklist's sections, so a long list is easy to move through: each group's
   # name on its first row, with a line above it, and the primers and targets of each assay in a band of
@@ -1453,6 +1472,7 @@ server <- function(input, output, session) {
     if (length(bad_assay_names(split_assays(input$pv_assay))))
       return(notify_error(paste0(assay_name_rule(), "."), "pv_assay"))
     rv$pv <- rbind(rv$pv, data.frame(term = input$pv_term, value = input$pv_value, assay = split_assays(input$pv_assay)))
+    if (identical(input$pv_term, rv$pv_fix)) rv$pv_fix <- NULL
     updateTextInput(session, "pv_value", value = "")
   })
   output$pv_file_ui <- renderUI(selectInput("pv_file", NULL, c("Choose a file" = "", file_names("\\.(tsv|tab|txt|csv|xlsx)$", kinds = "project values"))))
@@ -2130,7 +2150,9 @@ server <- function(input, output, session) {
                  c("readme-checked", wb, res$outputs$summary, "--by", "the FAIRe tools app",
                    "--fix", "in the app (the Check page links each one to where it is set), then build the workbook again and check it"),
                  dirname(wb), timeout = 120)
-    rv$checked <- if (is.null(s)) NULL else list(
+    dup <- regmatches(res$log %||% "", regexec("Duplicate samp_name in sampleMetadata worksheet: '([^']+)'", res$log %||% ""))[[1]]
+    rv$checked <- if (length(dup)) list(path = wb, time = Sys.time(), valid = FALSE, errors = NA, repeated_name = dup[2])
+      else if (is.null(s)) NULL else list(
       path = wb, time = Sys.time(), valid = isTRUE(s$valid),
       errors = sum(vapply(intersect(c("projectMetadata", "sampleMetadata", "experimentRunMetadata"), names(s)),
                           function(sh) as.numeric(s[[sh]]$errors %||% 0), numeric(1))))
@@ -2200,17 +2222,36 @@ server <- function(input, output, session) {
     }, logical(1))
     if (any(hit)) r$input[which(hit)[1]] else ""
   }
-  output$fairefier_issues <- renderDT({
+  # FAIRe-fier's findings, each with where to correct it (the correct column)
+  issues_to_fix <- reactive({
     d <- read_tsv(rv$res$fairefier$outputs$issues); req(d)
     d <- d[, intersect(c("worksheet", "level", "record", "term", "input", "message", "suggested"), names(d))]
     # Where to correct it: the review row of the column a term came from, in c.; and, for a project term
     # written from a column (a value for each sample, joined), that the match is the mistake
     from <- vapply(seq_len(nrow(d)), function(i) if (identical(d$level[i], "note")) "" else source_column(d$term[i]), character(1))
+    e <- htmltools::htmlEscape
+    js <- function(input, value) sprintf("Shiny.setInputValue('%s', %s, {priority: 'event'}); return false;", input,
+                                         e(jsonlite::toJSON(value, auto_unbox = TRUE), attribute = TRUE))
     d$correct <- vapply(seq_len(nrow(d)), function(i) {
-      if (!nzchar(from[i])) return("")
-      e <- htmltools::htmlEscape
+      if (!nzchar(from[i])) {
+        # Not from a column of the table: a project value (from the methods, or given in d.), or a term no
+        # column gives. Corrected in d., where a value given for a term of the samples goes to every sample.
+        if (!identical(d$level[i], "error") || is.null(rv$map)) return("")
+        term <- d$term[i]
+        assay <- if (identical(d$worksheet[i], "projectMetadata") && !d$record[i] %in% c("project_level", "ALL", "")) d$record[i] else ""
+        given <- which(rv$pv$term == term & (!nzchar(assay) | is.na(rv$pv$assay) | rv$pv$assay %in% c("", assay)))
+        go <- function(text) sprintf("<a href='#' onclick=\"%s\">%s</a>", js("goto_pv_term", list(term = term, assay = assay)), text)
+        if (length(given))
+          return(paste0(go("Correct it in d."), " Double-click its Value cell to type the new value, then build again."))
+        if (identical(d$worksheet[i], "sampleMetadata"))
+          return(paste0("No sample has a value. ", go("Give one for every sample in d."),
+                        ", or, if a column of your table holds it, ",
+                        sprintf("<a href='#' onclick=\"%s\">match that column to it in c.</a>", js("journey_go", "review")),
+                        " Then build again."))
+        return(paste0("No value given. ", go("Give it in d."), ", then build again."))
+      }
       link <- sprintf("<a href='#' onclick=\"Shiny.setInputValue('goto_review_column', %s, {priority: 'event'}); return false;\">%s</a>",
-                      e(jsonlite::toJSON(from[i], auto_unbox = TRUE)), paste0("Change ", e(from[i]), " in c."))
+                      e(jsonlite::toJSON(from[i], auto_unbox = TRUE), attribute = TRUE), paste0("Change ", e(from[i]), " in c."))
       if (identical(d$worksheet[i], "projectMetadata"))
         paste0("From your column <b>", e(from[i]), "</b>, which has a value for each sample, but ", e(d$term[i]),
                " is one value for the whole project: reject the match (its values stay as your own column), ",
@@ -2218,6 +2259,10 @@ server <- function(input, output, session) {
       else paste0("From your column <b>", e(from[i]), "</b>. If the match is wrong: ", link)
     }, character(1))
     if (!any(nzchar(d$correct))) d$correct <- NULL
+    d
+  })
+  output$fairefier_issues <- renderDT({
+    d <- issues_to_fix()
     datatable(d, rownames = FALSE, class = "compact stripe", escape = setdiff(names(d), "correct"),
               options = list(scrollX = TRUE, pageLength = 10, autoWidth = TRUE,
                              columnDefs = list(list(width = "320px", targets = which(names(d) == "message") - 1)))) |>
@@ -2234,6 +2279,23 @@ server <- function(input, output, session) {
     nav_select("main", "FAIRe mapper: from your own tables")
     nav_select("mapper_steps", "c. Review the mapping")
     session$sendCustomMessage("ring_review", dec_id(i))
+  })
+
+  # From a problem on the Check page to its value in d.: the row of the table brought into view and ringed
+  # (app.js); or, with no value given yet, Add a value by hand opened with the term chosen (and its assay)
+  observeEvent(input$goto_pv_term, {
+    term <- input$goto_pv_term$term; assay <- input$goto_pv_term$assay %||% ""
+    go_step("d. Methods and project values")
+    a <- ifelse(is.na(rv$pv$assay), "", rv$pv$assay)
+    k <- which(rv$pv$term == term & (a == assay | a == "" | !nzchar(assay)))
+    if (length(k)) {
+      session$sendCustomMessage("ring_pv", list(term = term, assay = a[k[1]]))
+    } else {
+      rv$pv_fix <- term
+      accordion_panel_open("pv_more", "Add a value by hand")
+      updateTextInput(session, "pv_assay", value = assay)
+      session$sendCustomMessage("after_go", "pv_value")
+    }
   })
 
   # ------------------------------------------------------------ convert
@@ -2717,7 +2779,8 @@ server <- function(input, output, session) {
          n_pv = nrow(rv$pv), missing = pv_left(), project_id = e_project_id(), assay_type = md_assay_type(),
          n_dna = length(if (targeted) e_files("amp", rv$amp_n) else e_files("otu", rv$otu_n)),
          written = !is.null(rv$written) && identical(rv$workbook_from, "written by the FAIRe mapper"),
-         stale = wb_stale(), workbook = in_use, checked = ck, check_current = current, converted = unname(CONVERSIONS[done]))
+         stale = wb_stale(), workbook = in_use, checked = ck, check_current = current, converted = unname(CONVERSIONS[done]),
+         table_replaced = rv$table_replaced %||% "")
   })
   # Kept only when it changes, so the card and the bar are redrawn only then (and keep keyboard focus)
   journey_now <- reactiveVal(journey_status(list(n_files = 0)))
@@ -2735,11 +2798,12 @@ server <- function(input, output, session) {
            files = go_step("a. Your files"), map = go_step("b. Propose a mapping"), review = go_step("c. Review the mapping"),
            project = go_step("d. Methods and project values"), missing = go_step("d. Methods and project values"),
            build = go_step("e. Write the workbook"), check = nav_select("main", "2. Check"),
+           check_issues = nav_select("main", "2. Check"),
            convert = nav_select("main", "3. Convert"), outputs = nav_select("main", "Outputs"),
            run_id = go_step("e. Write the workbook"), lib_table = go_step("e. Write the workbook"),
            start = nav_select("main", "Start"), faireator = nav_select("main", "FAIRe-ator: a blank template"))
     # focus moves to the page's heading, or to the missing terms, or to the first OTU table's run ID
-    session$sendCustomMessage("after_go", switch(t, missing = "pv_missing", run_id = if (rv$otu_n) bid("otu", 1, "run") else "",
+    session$sendCustomMessage("after_go", switch(t, missing = "pv_missing", check_issues = "fairefier_issues", run_id = if (rv$otu_n) bid("otu", 1, "run") else "",
                                                  lib_table = if (rv$lib_n) bid("lib", 1, "file") else "", ""))
   })
 
@@ -2772,7 +2836,7 @@ server <- function(input, output, session) {
     removeModal()
     unlink(file.path(sd, c("runs", "files", "edna2obis_tables", "project_values.tsv")), recursive = TRUE)
     rv$files <- character(); rv$workbook <- NULL; rv$res <- list(); rv$runs <- list(); rv$identify <- NULL
-    rv$map <- NULL; rv$map_args <- NULL; rv$profile <- NULL; rv$crosswalk <- NULL; rv$review_saved <- NULL
+    rv$map <- NULL; rv$map_args <- NULL; rv$table_replaced <- NULL; rv$profile <- NULL; rv$crosswalk <- NULL; rv$review_saved <- NULL
     rv$review_saved_d <- NULL; rv$changed <- NULL; rv$written <- NULL
     rv$model <- NULL; rv$model_used <- character(); rv$primers <- NULL; rv$demo <- ""; rv$demo_examples <- FALSE; rv$eo_mapping <- NULL; rv$eo_changes <- NULL
     rv$pv <- data.frame(term = character(), value = character(), assay = character())

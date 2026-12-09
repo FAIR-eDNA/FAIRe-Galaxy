@@ -157,7 +157,7 @@ with sync_playwright() as p:
     expect_card(pg, 'Check the workbook', 'template added', 60000)
     go_card(pg)
     pg.click('#run_fairefier')
-    expect_card(pg, 'Fix the errors and check again', 'blank template checked')
+    expect_card(pg, 'Correct the errors and check again', 'blank template checked')
     colour_free(pg, 'template')
     pg.close()
 
@@ -263,7 +263,7 @@ with sync_playwright() as p:
     expect_card(pg, 'Check the workbook', 'rebuilt', 240000)
     go_card(pg)
     pg.click('#run_fairefier')
-    ok = wait_card(pg, 'Convert it, if you need to', 240000) or wait_card(pg, 'Fix the errors and check again', 1000)
+    ok = wait_card(pg, 'Convert it, if you need to', 240000) or wait_card(pg, 'Correct the errors and check again', 1000)
     check(ok, f'checked: the card says "{card(pg)}"')
     if card(pg) == 'Convert it, if you need to':
         check(bar_status(pg, 7) == 'Optional', 'passed: converting is optional')
@@ -296,6 +296,38 @@ with sync_playwright() as p:
         pg.click('#run_mdt')
         pg.wait_for_selector('#mdt_result .res-ok, #mdt_result .res-fail', timeout=240000)
         check(pg.locator('#mdt_result .res-ok').count() > 0, 'convert: FAIRe2MDT writes the MDT workbook')
+    # A project value written wrongly (an amplicon size of ~200): FAIRe-fier finds it; the card goes to the
+    # errors, and the error's correct link goes to its row in d.
+    # (typed into its Value cell in d., as a person would)
+    pg.evaluate("() => Shiny.setInputValue('journey_go', 'project', {priority: 'event'})")
+    pg.wait_for_selector('#pv_table tbody tr td', timeout=30000)
+    pg.wait_for_timeout(1000)
+    pg.evaluate("""() => { const rows = Array.from(document.querySelectorAll('#pv_table tbody tr'));
+                            const k = rows.findIndex(r => r.cells[1] && r.cells[1].innerText.trim() === 'ampliconSize');
+                            Shiny.setInputValue('pv_table_cell_edit', {row: k + 1, col: 2, value: '~200'}, {priority: 'event'}); }""")
+    expect_card(pg, 'Rebuild the workbook', 'a wrong project value added', 30000)
+    go_card(pg)
+    pg.click('#run_apply')
+    expect_card(pg, 'Check the workbook', 'rebuilt with the wrong value', 240000)
+    go_card(pg)
+    pg.click('#run_fairefier')
+    expect_card(pg, 'Correct the errors and check again', 'FAIRe-fier finds the wrong value', 240000)
+    go_card(pg)
+    focus = pg.evaluate("() => document.activeElement && document.activeElement.id")
+    check(focus == 'fairefier_issues', f'errors: the card goes to the list of errors ({focus})')
+    pg.wait_for_selector('#fairefier_issues tr:has-text("ampliconSize") a:has-text("Correct it in d.")', timeout=30000)
+    pg.click('#fairefier_issues tr:has-text("ampliconSize") a:has-text("Correct it in d.")')
+    pg.wait_for_timeout(2500)
+    check(active_pill(pg).startswith('d.'), f'errors: the link goes to d. ({active_pill(pg)})')
+    sel = pg.evaluate("() => { const r = document.querySelector('#pv_table tr.pv-to-correct'); return r ? r.innerText : ''; }")
+    check('ampliconSize' in sel and '~200' in sel, f'errors: its row in d. is ringed ({sel!r})')
+    # a value from a column of the table: its link goes to that column's row of the review in c.
+    pg.click('a.nav-link:has-text("Check")')
+    pg.wait_for_selector('#fairefier_issues a:has-text(" in c.")', timeout=30000)
+    pg.click('#fairefier_issues a:has-text(" in c.") >> nth=0')
+    pg.wait_for_timeout(2500)
+    check(active_pill(pg).startswith('c.'), f'errors: a column link goes to c. ({active_pill(pg)})')
+    check(pg.locator('.rv-row.next-ring').count() == 1, 'errors: the column\'s row of the review is ringed')
     pg.close()
 
     print('== 3. An existing FAIRe workbook')

@@ -13,7 +13,7 @@ sheet, to the one the same steps give from the command line (`dev/faire_mapper_s
 the same files and the same values for the whole project.
 
 This version is a demonstration that runs on one computer. It is written so that it can later be
-hosted on a server (see *Hosting later*, below). The current version is 0.11.1 (9 December 2026).
+hosted on a server (see *Hosting later*, below). The current version is 0.11.2 (9 December 2026).
 
 <details>
 <summary><b>Version history</b> (oldest first)</summary>
@@ -170,6 +170,16 @@ page. QIIME 2 is no longer said to need a target_subfragment for each assay on t
 it converts each on its own and names its files by assay, as `tests/conversions.R` now checks on
 FAIRe2QIIME's own test workbook. The Galaxy converters' help says what each needs from the workbook,
 and the assistant's `convert check` reports the same for its conversions.
+
+Version 0.11.2 (9 December 2026), from a trial of the app. A sample name used twice is shown in *b*
+with the rows of your table it is in. If FAIRe-fier will not check the workbook for that reason, the
+next step says how to correct it: add the corrected table again under the same name, map it again
+keeping your decisions, then build and check. Adding a new copy of the table already mapped marks the
+mapping out of date and asks you to map it again. On the Check page, every error now links to where it
+is corrected: a column's row of the review in *c*, or the value in *d* (ringed in the table, or offered
+in *Add a value by hand* when there is none yet). The links to *c*, which did nothing, now work. The
+next-step button for FAIRe-fier's errors goes to the list of errors, and no longer leaves you
+where you were.
 
 Version 0.11.1 (9 December 2026), as in the web page: once FAIRe-fier has checked the workbook the
 mapper wrote, its README says what FAIRe-fier found instead of asking you to run it; each problem on the

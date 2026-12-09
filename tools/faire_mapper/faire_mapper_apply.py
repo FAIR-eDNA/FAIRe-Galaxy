@@ -1726,8 +1726,15 @@ def build_workbook(args, df, rows, terms, by_name, log, others=()):
     names = [str(x) for x in sample_out['samp_name'] if not _blank(x)]
     dups = sorted({x for x in names if names.count(x) > 1})
     if dups:
-        log.add('Warnings', f"samp_name repeats ({len(dups)} names, e.g. '{dups[0]}'); FAIRe needs a unique name per "
-                            f"sample")
+        # the rows of the person's own table, so they can find and correct them (read_table keeps each row's
+        # place in the file in the index)
+        first = df.attrs.get('first_row', 2)
+        at = [int(i) + first if str(i).isdigit() else None for i in df.index]
+        rows = [r for r, x in zip(at, sample_out['samp_name']) if r is not None and str(x) == dups[0]]
+        log.add('Warnings', f"samp_name repeats ({len(dups)} name{'s' if len(dups) > 1 else ''}, e.g. '{dups[0]}'"
+                            + (f" in rows {' and '.join(map(str, rows))} of your table" if rows else '')
+                            + '); FAIRe needs a unique name per sample, and FAIRe-fier will not check the workbook '
+                              'until each sample has its own. Correct the table, add it again and map it again')
     if len(assays) > 1:
         log.add('Warnings', 'several assays: values from the table and the methods are in project_level; give '
                             'any that differ between assays an assay column in the project values file, or move '
@@ -1878,10 +1885,12 @@ def build_workbook(args, df, rows, terms, by_name, log, others=()):
         ws.cell(ws.max_row, 1).fill = PatternFill('solid', fgColor=LEVEL_FILL.get(r['requirement_level_code'], 'FFFFFF'))
         if r['term_name'] in log.empty_project:
             # A Mandatory term with values missing: its empty cells pale red until project_level, or the cell
-            # itself (an assay's), has a value
+            # itself (an assay's), has a value. With assay columns, project_level stays white once every assay
+            # has its own value, as the term is then given
             k, last = ws.max_row, get_column_letter(len(row))
+            some_assay_empty = f',SUMPRODUCT(--(LEN(TRIM($E{k}:${last}{k}))=0))>0' if len(assays) > 1 else ''
             ws.conditional_formatting.add(f'D{k}:{last}{k}', FormulaRule(
-                formula=[f'AND(LEN(TRIM($D{k}))=0,LEN(TRIM(D{k}))=0)'], fill=empty_fill()))
+                formula=[f'AND(LEN(TRIM($D{k}))=0,LEN(TRIM(D{k}))=0{some_assay_empty})'], fill=empty_fill()))
     for c in ws[1]:
         c.font = bold
     ws.freeze_panes = 'D2'

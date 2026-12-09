@@ -34,7 +34,7 @@ from pathlib import Path
 
 import pandas as pd
 
-__version__ = '0.18.3'
+__version__ = '0.18.4'
 
 # Excel saves a drop-down that lists cells of another sheet (the review sheet's replacement terms) in a
 # newer form that openpyxl does not read. Only the cell values are read here, so the warning says
@@ -2067,14 +2067,21 @@ def review_list(df, profiles, proposals, confused=None):
     if name_col is not None and name_col in df.columns:
         names = [str(v).strip() for v in df[name_col].tolist() if not is_missing(v)]
         counts = pd.Series(names).value_counts() if names else pd.Series(dtype=int)
-        repeats = [f'{k} ({v} rows)' for k, v in counts.items() if v > 1]
+        # each repeated name with the rows of the person's own table it is in, so they can find them
+        first = df.attrs.get('first_row', 2)
+        where = {}
+        for i, v in zip(df.index, df[name_col].tolist()):
+            if not is_missing(v):
+                where.setdefault(str(v).strip(), []).append(int(i) + first if str(i).isdigit() else None)
+        rows_of = (lambda k: ' and '.join(str(r) for r in where.get(k, []) if r is not None))
+        repeats = [f'{k} (rows {rows_of(k)})' if rows_of(k) else f'{k} ({v} rows)' for k, v in counts.items() if v > 1]
         if repeats:
             other = next((p.column for p in profiles if p.column != name_col and p.unique_per_row
                           and p.n_values == len(df) and p.filename_frac < 0.5 and p.numeric_frac < 0.5), None)
             out.append(['repeated sample names', name_col, _first(repeats),
                         'FAIRe needs one row per sample. Give each sample its own name in the table (a typing '
-                        'slip, such as 8B for 9B, or a replicate letter or number), then run Map sample '
-                        'information again'
+                        'slip, such as 8B for 9B, or a replicate letter or number), add the corrected table '
+                        'again under the same name, then map it again (the decisions made so far can be kept)'
                         + (f'. Or, if {other} (a different value on every row) names the samples, map it to '
                            f'samp_name instead' if other else '')])
         marked = any(pr.term in CONTROL_TERMS or CONTROL_TERMS & set(pr.also_terms()) for pr in mapped)
@@ -2368,9 +2375,10 @@ def read_table(path, sheet=None, header_row=1):
                 notes.append(f'decimal commas read as points in {len(fixed)} columns')
     df.attrs['read_notes'] = notes
     df = df.loc[:, [c for c in df.columns if not str(c).startswith('Unnamed:') or df[c].notna().any()]]
-    df = df.dropna(how='all')
+    df = df.dropna(how='all')   # keeps each row's place in the file, in the index
     if df.empty or not len(df.columns):
         raise SystemExit('ERROR: the table has no rows or no columns. Check the header row.')
+    df.attrs['first_row'] = skip + 2   # the row of the file (or sheet) that index 0 is: below the header
     return df
 
 

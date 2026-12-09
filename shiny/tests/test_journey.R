@@ -94,9 +94,19 @@ check("11 checked before it was rebuilt: still to check", j$next_step$title, "Ch
 
 # 12. FAIRe-fier failed
 j <- journey_status(with(checked = list(valid = FALSE, errors = 4)))
-check("12 failed: next step", j$next_step$title, "Fix the errors and check again")
-check("12 failed: states the errors", j$next_step$attention, "FAIRe-fier found 4 errors.")
+check("12 failed: next step", j$next_step$title, "Correct the errors and check again")
+check("12 failed: states the errors", j$next_step$attention,
+      "FAIRe-fier found 4 errors. The correct column beside each one goes to where it is set.")
+check("12 failed: goes to the errors, on the Check page", j$next_step$action$target, "check_issues")
 check("12 failed: convert waits", unname(status(j)["convert"]), "blocked")
+# FAIRe-fier would not check it, as two samples share a name
+j <- journey_status(with(checked = list(valid = FALSE, errors = NA, repeated_name = "M056")))
+check("12 repeated name: next step", j$next_step$title, "Give each sample its own name")
+check("12 repeated name: adds the corrected table", j$next_step$action$type, "upload")
+# a corrected copy of the sample table, added after it was mapped
+j <- journey_status(with(table_replaced = "samples.csv"))
+check("12 table replaced: map again", j$next_step$title, "Map the corrected table again")
+check("12 table replaced: map out of date", unname(status(j)["map"]), "stale")
 
 # 13. Passed: converting is optional
 j <- journey_status(base)
