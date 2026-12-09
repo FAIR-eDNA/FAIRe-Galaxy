@@ -2083,14 +2083,18 @@ server <- function(input, output, session) {
         div(class = "stats", lapply(sheets, function(sh) {
           x <- s[[sh]]
           stat_tile(if (isTRUE(x$valid)) "passes" else sprintf("%d errors", x$errors),
-                    sprintf("%s, %d warnings", sh, x$warnings), if (isTRUE(x$valid)) "accepted" else "failed")
+                    sprintf("%s, %d warnings%s", sh, x$warnings,
+                            if (isTRUE(x$notes > 0)) sprintf(", %d notes", x$notes) else ""),
+                    if (isTRUE(x$valid)) "accepted" else "failed")
         })),
         if (!is.null(s$checklist_note)) help_text(s$checklist_note)),
       if (file.exists(res$outputs$issues %||% "")) tagList(
-        tags$h6("Errors and warnings"),
-        help_text("Errors must be fixed. Warnings are worth a look: an extra term, for example, may be a field you",
-                  "meant to name differently. fairefier_highlighted.xlsx, below, is your workbook with each problem cell",
-                  "filled yellow (warning) or red (error) and a note on the cell giving the message."),
+        tags$h6("Errors, warnings and notes"),
+        help_text("Errors must be fixed. Warnings are worth a look. Notes mark columns kept under your own headings,",
+                  "which don't map to FAIRe or MIxS: check you want to include each, as some repositories will not",
+                  "accept extra terms. fairefier_highlighted.xlsx, below, is your workbook with each problem cell",
+                  "filled yellow (warning), red (error) or blue (an extra column, kept under your own heading)",
+                  "and a note on the cell giving the message."),
         DTOutput("fairefier_issues")),
       result_ui(res))
   })
@@ -2100,7 +2104,8 @@ server <- function(input, output, session) {
     datatable(d, rownames = FALSE, class = "compact stripe",
               options = list(scrollX = TRUE, pageLength = 10, autoWidth = TRUE,
                              columnDefs = list(list(width = "320px", targets = which(names(d) == "message") - 1)))) |>
-      formatStyle("level", target = "row", backgroundColor = styleEqual(c("error", "warning"), c("#fde2e1", "#fff4d6")))
+      formatStyle("level", target = "row",
+                  backgroundColor = styleEqual(c("error", "warning", "note"), c("#fde2e1", "#fff4d6", "#e3eefa")))
   })
 
   # ------------------------------------------------------------ convert

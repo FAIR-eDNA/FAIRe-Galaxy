@@ -34,6 +34,11 @@ run_faireator <- function(session_dir, project_id, assay_type, assay_name, sampl
     sample_type <- c("Water", "Soil", "Sediment", "Air", "HostAssociated", "MicrobialMatBiofilm", "SymbiontAssociated")
   call <- c(
     sprintf("suppressPackageStartupMessages(source('%s'))", gsub("\\\\", "/", tool_path("faireator", "FAIReator.R"))),
+    # As the wrapper: wider columns in projectMetadata, so its sections and term names can be read
+    "saveWorkbook <- function(wb, ...) {",
+    "  if ('projectMetadata' %in% names(wb)) openxlsx::setColWidths(wb, 'projectMetadata', cols = 1:4, widths = c(24, 32, 34, 30))",
+    "  openxlsx::saveWorkbook(wb, ...)",
+    "}",
     "suppressPackageStartupMessages(FAIReator(",
     sprintf("  req_lev = %s,", rvec(c("M", req_lev))),
     sprintf("  sample_type = %s,", rvec(sample_type)),

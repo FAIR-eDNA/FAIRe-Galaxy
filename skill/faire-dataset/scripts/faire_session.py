@@ -1776,7 +1776,8 @@ def cmd_check(args):
                       + (f', e.g. {eg}' if eg else '') + ')')
             print('All of them: check/fairefier_issues.tsv.')
     if (d / 'fairefier_highlighted.xlsx').exists():
-        print('The workbook with each problem cell filled yellow (warning) or red (error), and a note on the cell '
+        print('The workbook with each problem cell filled yellow (warning) or red (error), each extra column blue '
+              '(a note), and a note on the cell '
               'giving the message: check/fairefier_highlighted.xlsx. Offer it to the researcher.')
     print('\nA pass means the format and required fields are right. Whether the values are right rests on the review.')
     return 0
@@ -2285,7 +2286,8 @@ def cmd_summary(args):
         L.append(f"- FAIRe-fier ran ({c['when']}): {short(json.dumps(c.get('summary'), ensure_ascii=False), 400)}")
         if (w / 'check' / 'fairefier_highlighted.xlsx').exists() and s.get('workbook'):
             L.append(f"- {Path(s['workbook']).stem}_highlighted.xlsx is the workbook with each cell FAIRe-fier flagged "
-                     'filled yellow (warning) or red (error), with a note on the cell giving the message.')
+                     'filled yellow (warning) or red (error), each extra column blue (a note), with a note on the '
+                     'cell giving the message.')
     else:
         L.append('- FAIRe-fier has NOT been run on this workbook in this session. Run it in the Shiny app or Galaxy '
                  'before sharing the data.')

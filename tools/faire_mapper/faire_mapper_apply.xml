@@ -236,8 +236,18 @@ python '$__tool_directory__/faire_mapper_apply.py'
             </repeat>
             <output name="workbook" ftype="xlsx">
                 <assert_contents>
+                    <!-- The README's counts are formulas on its hidden table, which counts the filled cells of
+                         project_level and the two assay columns, and they are stored with their values -->
+                    <has_archive_member path="xl/worksheets/sheet1.xml">
+                        <has_text text="COUNTIFS("/>
+                        <has_text text="SUMPRODUCT(--(LEN(TRIM(projectMetadata!$E$"/>
+                        <has_text text=":$F$"/>
+                        <has_text text="&lt;v&gt;11 mandatory terms of projectMetadata with values missing (highlighted in red)&lt;/v&gt;"/>
+                    </has_archive_member>
                     <has_archive_member path="xl/worksheets/sheet2.xml">
                         <has_text text="CmaeCOI | CmaeND2"/>
+                        <!-- columns widened to their contents -->
+                        <has_text text="customWidth="/>
                     </has_archive_member>
                     <has_archive_member path="xl/worksheets/sheet6.xml">
                         <not_has_text text="&lt;t&gt;Undetermined&lt;/t&gt;"/>

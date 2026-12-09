@@ -103,6 +103,11 @@ class Log:
         self.completeness = {s: {lv: Counter() for lv in ('M', 'HR')} for s in ('projectMetadata', 'sampleMetadata')}
         self.empty_project = set()   # terms of projectMetadata
         self.empty_sample = {}       # {term of sampleMetadata: [row indices]}
+        # Where each count above comes from, so the README can count again as the person fills cells in:
+        # (sheet, level, term, cells, (cells needed, cells filled)) with cells ('project', row in pm, number
+        # of assay columns) or ('sample', column index, [row indices the term applies to]), or ('filled',) for
+        # a term always filled
+        self.completeness_cells = []
 
     def add(self, section, line):
         self.sections[section].append(line)
@@ -259,6 +264,114 @@ def _stacked_bar(ws, top, n, colours, anchor):
     ws.add_chart(chart, anchor)
 
 
+LIVE_COL = 27   # column AA of the README: the hidden table the live counts are worked out from
+
+
+def _filled_cells(sheet, col, rows, first_row):
+    """A formula counting the cells of column col (1-based) in the given rows (0-based, below first_row)
+    that hold something: one SUMPRODUCT for each run of consecutive rows."""
+    letter, parts, start = get_column_letter(col), [], rows[0]
+    for a, b in zip(rows, rows[1:] + [None]):
+        if b != a + 1:
+            rng = f'{sheet}!${letter}${start + first_row}' + (f':${letter}${a + first_row}' if a > start else '')
+            parts.append(f'SUMPRODUCT(--(LEN(TRIM({rng}))>0))')
+            start = b
+    return '+'.join(parts)
+
+
+def write_live_table(ws, log):
+    """The hidden table behind the README's live counts, in columns AA to AF: one row for each Mandatory or
+    Highly recommended term, with formulas that count its filled cells in projectMetadata or sampleMetadata
+    and give its state (filled, partly or empty). The counts and the chart then follow the person's edits.
+    Returns (count, cached, write): count(sheet, level, state) gives a formula for the number of terms in that
+    state ('not filled' for partly or empty), cached holds each formula cell's value as written, for readers
+    that do not calculate (see store_cached_values), and write() writes the table, once the rest is written."""
+    c0, cached, cells_out = LIVE_COL, {}, []
+    head = ['sheet', 'level', 'term', 'cells needed', 'cells filled', 'state']
+    for j, h in enumerate(head):
+        cells_out.append((1, c0 + j, h))
+    for i, (sheet, lvl, term, cells, (need, have)) in enumerate(log.completeness_cells, 2):
+        if cells[0] == 'project':
+            _, i_pm, k = cells
+            r = i_pm + 2   # below projectMetadata's heading row
+            filled = (f'IF(LEN(TRIM(projectMetadata!$D${r}))>0,{max(k, 1)},'
+                      + (f'SUMPRODUCT(--(LEN(TRIM(projectMetadata!$E${r}:${get_column_letter(4 + k)}${r}))>0)))'
+                         if k else '0)'))
+        elif cells[0] == 'sample':
+            filled = _filled_cells('sampleMetadata', cells[1] + 1, cells[2], first_row=4)
+        else:
+            filled = '1'
+        e, f = get_column_letter(c0 + 3), get_column_letter(c0 + 4)
+        state = 'filled' if have >= need else 'empty' if have == 0 else 'partly'
+        for j, (v, c) in enumerate(((sheet, None), (lvl, None), (term, None), (need, None),
+                                    ('=' + filled, have),
+                                    (f'=IF({f}{i}>={e}{i},"filled",IF({f}{i}=0,"empty","partly"))', state))):
+            cells_out.append((i, c0 + j, v))
+            if c is not None:
+                cached[f'{get_column_letter(c0 + j)}{i}'] = c
+    last = max(2, len(log.completeness_cells) + 1)
+    for j in range(len(head)):
+        ws.column_dimensions[get_column_letter(c0 + j)].hidden = True
+    col = {k: f'${get_column_letter(c0 + j)}$2:${get_column_letter(c0 + j)}${last}' for j, k in
+           enumerate(('sheet', 'level', 'term', 'need', 'have', 'state'))}
+
+    def count(sheet, level, state):
+        levels = [level] if level else ['M', 'HR']
+        crit = '"<>filled"' if state == 'not filled' else f'"{state}"'
+        return '+'.join(f'COUNTIFS({col["sheet"]},"{sheet}",{col["level"]},"{lv}",{col["state"]},{crit})'
+                        for lv in levels)
+
+    def write():   # last, as the README's other rows are appended below whatever row is filled
+        for r, c, v in cells_out:
+            ws.cell(r, c, v)
+    return count, cached, write
+
+
+def store_cached_values(path, sheet_index, cached):
+    """Give the formula cells of one sheet their values as written, in the saved file. Excel and LibreOffice
+    calculate the formulas again when they open the workbook (openpyxl sets fullCalcOnLoad), but pandas,
+    Galaxy's preview and some viewers read only the stored value, which openpyxl leaves empty."""
+    import shutil
+    import tempfile
+    import zipfile
+    from xml.sax.saxutils import escape
+    name = f'xl/worksheets/sheet{sheet_index}.xml'
+    with zipfile.ZipFile(path) as z:
+        items = [(i, z.read(i.filename)) for i in z.infolist()]
+    out = []
+    for info, data in items:
+        if info.filename == name:
+            xml = data.decode('utf-8')
+            for ref, value in cached.items():
+                text = escape(str(value))
+                kind = '' if isinstance(value, (int, float)) else ' t="str"'
+                xml = re.sub(rf'<c r="{ref}"([^>]*)><f>(.*?)</f><v\s*/>',
+                             lambda m: f'<c r="{ref}"{m.group(1)}{kind}><f>{m.group(2)}</f><v>{text}</v>', xml, count=1)
+            data = xml.encode('utf-8')
+        out.append((info, data))
+    with tempfile.NamedTemporaryFile(delete=False, suffix='.xlsx', dir=Path(path).parent) as tmp:
+        with zipfile.ZipFile(tmp, 'w', zipfile.ZIP_DEFLATED) as z:
+            for info, data in out:
+                z.writestr(info, data)
+    shutil.move(tmp.name, path)
+
+
+def fit_columns(ws, header_row, lo=10, hi=45, fixed=None):
+    """Widen each column to its longest entry from header_row down (the first 500 rows), between lo and hi
+    characters, so terms and values can be read without the next column covering them. fixed gives the
+    widths of some columns by letter."""
+    widths = {}
+    for row in ws.iter_rows(min_row=header_row, max_row=min(ws.max_row, header_row + 500)):
+        for c in row:
+            if c.value is not None:
+                n = max(len(x) for x in str(c.value).split('\n'))
+                widths[c.column_letter] = max(widths.get(c.column_letter, 0), n)
+    for letter, n in widths.items():
+        ws.column_dimensions[letter].width = min(max(n + 2, lo), hi)
+    for letter, w in (fixed or {}).items():
+        ws.column_dimensions[letter].width = w
+
+
 def write_readme(ws, readme, log, warnings, project_id, stamp, facts):
     """The README sheet: a summary at the top, then the lines FAIRe-ator's README has and the review lines. The
     summary gives the progress through the seven stages of the FAIRe tools app and the next step, what to review
@@ -299,6 +412,7 @@ def write_readme(ws, readme, log, warnings, project_id, stamp, facts):
             c.font, c.fill = Font(bold=True), fills['head']
         return ws.max_row
 
+    count, cached, write_table = write_live_table(ws, log)
     heading(f'FAIRe workbook for {project_id}', size=16)
     ws.append([f'Made by FAIRe mapper {__version__} on {stamp[:10]}. Check it before you submit it anywhere.'])
     ws.cell(ws.max_row, 1).font = Font(italic=True)
@@ -309,6 +423,11 @@ def write_readme(ws, readme, log, warnings, project_id, stamp, facts):
     heading('Your progress')
     table_head(['Stage', 'Status', 'Where it stands'])
     ws.merge_cells(start_row=ws.max_row, start_column=3, end_row=ws.max_row, end_column=6)
+    # The two stages that wait on Mandatory values follow the person's edits: their status and the number of
+    # terms with values missing are formulas on the hidden table (write_live_table)
+    own = f"; {_n(facts['n_own'], 'column', 'columns')} kept as your own terms" if facts['n_own'] else ''
+    live = {'Map sample information': ('sampleMetadata', own),
+            'Complete methods and project information': ('projectMetadata', '')}
     for stage, status, detail in stages:
         word, ink, paper = STATUS[status]
         ws.append([stage, word, detail])
@@ -319,6 +438,20 @@ def write_readme(ws, readme, log, warnings, project_id, stamp, facts):
         b.font, b.fill = Font(bold=status in ('done', 'todo'), color=ink), PatternFill('solid', fgColor=paper)
         b.alignment = Alignment(vertical='top')
         ws.row_dimensions[r].height = 15.5 * max(1 + len(detail) // 60, 1 + len(stage) // 42)
+        if stage in live and status in ('done', 'todo'):
+            on, own = live[stage]
+            n = count(on, 'M', 'not filled')
+            # the text once every mandatory term has a value (own columns are added after it, below)
+            done = ('sampleMetadata written' if on == 'sampleMetadata' else detail if status == 'done'
+                    else 'every mandatory term has a value')
+            ws.cell(r, 2).value = f'=IF(({n})=0,"{STATUS["done"][0]}","{STATUS["todo"][0]}")'
+            ws.cell(r, 3).value = (f'=IF(({n})=0,"{done}",({n})&IF(({n})=1," mandatory term"," mandatory terms")'
+                                   f'&" of {on} with values missing (highlighted in red)")' + (f'&"{own}"' if own else ''))
+            cached[ws.cell(r, 2).coordinate], cached[ws.cell(r, 3).coordinate] = word, detail
+            b.font, b.fill = Font(bold=True, color=STATUS['todo'][1]), PatternFill('solid', fgColor=STATUS['todo'][2])
+            ws.conditional_formatting.add(b.coordinate, FormulaRule(
+                formula=[f'({n})=0'], font=Font(bold=True, color=STATUS['done'][1]),
+                fill=PatternFill('solid', start_color=STATUS['done'][2], end_color=STATUS['done'][2])))
     ws.append([])
     heading('Next step', colour=STATUS['todo'][1])
     boxed(first, 'next', sheet)
@@ -353,7 +486,7 @@ def write_readme(ws, readme, log, warnings, project_id, stamp, facts):
               'are right.', 'warn' if review or empty else 'good')
 
     # how complete the workbook is: the Mandatory and Highly recommended terms of this study, filled or not
-    rows = [[f'{sheet}: {label}', c['filled'], c['partly'], c['empty']]
+    rows = [(sheet, lv, f'{sheet}: {label}', c)
             for sheet, by_level in log.completeness.items()
             for lv, label in (('M', 'mandatory'), ('HR', 'highly recommended'))
             for c in [by_level[lv]] if sum(c.values())]
@@ -361,10 +494,13 @@ def write_readme(ws, readme, log, warnings, project_id, stamp, facts):
         ws.append([])
         heading('How complete the workbook is')
         top = table_head(['Terms', 'Filled', 'Partly filled', 'Empty'])
-        for row in rows:
-            ws.append(row)
+        for on, lv, label, c in rows:
+            # formulas on the hidden table, so the numbers and the chart follow the person's edits
+            ws.append([label] + [f'={count(on, lv, state)}' for state in ('filled', 'partly', 'empty')])
+            for j, state in enumerate(('filled', 'partly', 'empty'), 2):
+                cached[ws.cell(ws.max_row, j).coordinate] = c[state]
         ws.append(['Partly filled: given for some samples (or assays) only. The terms are those of this study: its '
-                   'assay type and sample types.'])
+                   'assay type and sample types. The numbers and the chart update as you fill in cells.'])
         ws.cell(ws.max_row, 1).font = Font(italic=True)
         _stacked_bar(ws, top, len(rows), ('009E73', 'E69F00', 'A5A5A5'), f'G{top - 1}')
         for _ in range(max(1, math.ceil((3.6 + 1.1 * len(rows)) / 0.53) - len(rows))):   # room for the chart
@@ -408,6 +544,8 @@ def write_readme(ws, readme, log, warnings, project_id, stamp, facts):
     ws.sheet_view.showGridLines = False
     ws.sheet_properties.pageSetUpPr.fitToPage = True  # printed one page wide
     ws.page_setup.fitToWidth, ws.page_setup.fitToHeight = 1, 0
+    write_table()
+    return cached
 
 
 # ------------------------------------------------------------------ reading the crosswalk
@@ -1617,17 +1755,22 @@ def build_workbook(args, df, rows, terms, by_name, log, others=()):
             return ''
         return f'; {cond[0].lower()}{cond[1:]}' if cond.lower().startswith('mandatory') else \
             f'; mandatory {cond[0].lower()}{cond[1:]}'
-    for r in pm.to_dict('records'):
+    for i_pm, r in enumerate(pm.to_dict('records')):
         term, lvl = r['term_name'], r['requirement_level_code']
         if term == 'assay_name' and len(assays) > 1:
             if lvl in ('M', 'HR'):
                 log.completeness['projectMetadata'][lvl]['filled'] += 1
+                log.completeness_cells.append(('projectMetadata', lvl, term, ('filled',), (1, 1)))
             continue   # in the assay columns
         if lvl in ('M', 'HR'):
             per_assay = [not _blank(by_assay.get(x, {}).get(term)) for x in assays] if len(assays) > 1 else []
             state = ('filled' if not _blank(project.get(term)) or (per_assay and all(per_assay))
                      else 'partly' if any(per_assay) else 'empty')
             log.completeness['projectMetadata'][lvl][state] += 1
+            k = len(assays) if len(assays) > 1 else 0
+            log.completeness_cells.append(('projectMetadata', lvl, term, ('project', i_pm, k),
+                                           (max(k, 1), max(k, 1) if not _blank(project.get(term)) else
+                                            sum(per_assay))))
             if lvl == 'M' and state != 'filled':
                 log.empty_project.add(term)
         if r['requirement_level_code'] == 'M' and _blank(project.get(term)):
@@ -1654,6 +1797,8 @@ def build_workbook(args, df, rows, terms, by_name, log, others=()):
             needed = [i for i in range(n) if not ctrl[i]]
         empty = sum(_blank(vals[i]) for i in needed)
         log.completeness['sampleMetadata'][lvl]['empty' if empty == len(needed) else 'partly' if empty else 'filled'] += 1
+        log.completeness_cells.append(('sampleMetadata', lvl, term, ('sample', sample_terms.index(term), needed),
+                                       (len(needed), len(needed) - empty)))
         if lvl != 'M':
             continue
         if empty:
@@ -1716,7 +1861,7 @@ def build_workbook(args, df, rows, terms, by_name, log, others=()):
     lines, warnings = review_lines(log)
     if lines or warnings:
         readme += ['', 'Review;'] + [w[0].upper() + w[1:] for w in warnings] + [x[0].upper() + x[1:] for x in lines]
-    write_readme(ws, readme, log, warnings, args.project_id, stamp, facts)
+    cached = write_readme(ws, readme, log, warnings, args.project_id, stamp, facts)
     bold = Font(bold=True)
 
     # projectMetadata
@@ -1740,6 +1885,7 @@ def build_workbook(args, df, rows, terms, by_name, log, others=()):
     for c in ws[1]:
         c.font = bold
     ws.freeze_panes = 'D2'
+    fit_columns(ws, 1, hi=50)
 
     # sampleMetadata
     ws = wb.create_sheet('sampleMetadata')
@@ -1758,6 +1904,7 @@ def build_workbook(args, df, rows, terms, by_name, log, others=()):
                 ws.cell(ws.max_row, j).number_format = '0.' + '0' * dp
     _style_sample_sheet(ws, levels, bold)
     highlight_empty(ws, sample_terms, log.empty_sample, first_row=4)
+    fit_columns(ws, 3)
 
     by_stage = {st: [t for t in otu_tables if t['stage'] == st] for st in ('Raw', 'Final')}
     in_place = {st: len(ts) == 1 and not ts[0]['suffix'] for st, ts in by_stage.items()}
@@ -1787,6 +1934,7 @@ def build_workbook(args, df, rows, terms, by_name, log, others=()):
             for r in amp_rows:
                 ws.append([_cell(r.get(c)) for c in cols])
         _style_sample_sheet(ws, lv, bold)
+        fit_columns(ws, 3)
         if st and in_place[st]:
             _write_otu_sheet(wb, f'otu{st}', by_stage[st][0]['counts'], bold)
     for st, tables in by_stage.items():
@@ -1852,6 +2000,7 @@ def build_workbook(args, df, rows, terms, by_name, log, others=()):
                       f"your table, for you to check" if changes else
                       f"no values of sampleMetadata were converted from your table (the {CHANGED_SHEET} sheet says so)")
     wb.save(args.output)
+    store_cached_values(args.output, 1, cached)   # the README is the first sheet
     return {'samples': n, 'terms': len(written), 'user_fields': len(user_fields)}
 
 

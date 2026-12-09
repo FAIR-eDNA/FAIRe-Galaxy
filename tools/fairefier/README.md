@@ -11,7 +11,17 @@ Upstream: [csiro/FAIRe-fier](https://github.com/csiro/FAIRe-fier) at commit `183
 ## Status
 
 - `planemo lint`: passes with no warnings. `pyflakes`: clean.
-- `planemo test`: all 6 tests pass in Galaxy 25.0 (summary at the end of this file).
+- `planemo test`: all 6 tests pass in Galaxy 25.0 (summary at the end of this file). A seventh, for
+  extra terms reported as notes, was added on 9 December 2026 and runs in the repository's checks.
+- Changed 9 December 2026 (+galaxy6): FAIRe-fier's warnings of extra terms ("Extra term found that is
+  not defined in the model"), which the FAIRe mapper's workbooks carry for every column kept under the
+  lab's own name, are now notes, with the message "You have included an extra column with your own
+  heading that doesn't map to FAIRe or MIxS. Please check you want to include it, as some
+  repositories will not accept extra terms." They are counted as notes in the summary, listed with
+  level `note` in the issues table, filled blue in the highlighted workbook, and moved from the
+  `_warning` sheets of `fairefier_warn_error.xlsx` to new `_note` sheets. For a workbook with extra
+  terms, `fairefier_warn_error.xlsx` therefore differs from the web app's download; the other checks
+  are unchanged.
 - Fixed 24 November 2026: the highlighted workbook of warnings and errors stopped with an
   AttributeError when sample names were numbers (1520, as in the khapra beetle data), because pandas
   reads them as integers. `highlight_cells_bysampnameloc` now compares them as text. The outputs for
@@ -54,15 +64,15 @@ It writes the same two workbooks as the app's download buttons:
 
 When there are warnings or errors it also writes `fairefier_highlighted.xlsx`, an addition to
 FAIRe-fier's outputs: a copy of the workbook as given, every sheet kept, with each problem cell filled
-yellow (warning) or light red (error) and a note on the cell giving the message and any suggested
-value. A problem with a whole column marks the column's heading; a template's own note on a term is
+yellow (warning), light red (error) or light blue (an extra term, reported as a note) and a note on
+the cell giving the message and any suggested value. A problem with a whole column marks the column's heading; a template's own note on a term is
 kept below FAIRe-fier's.
 
 It also writes two files for scripts and pipelines, including the planned AI-assisted mapper:
 
-- `fairefier_issues.tsv`: one row per warning or error (worksheet, level, record, term, input,
+- `fairefier_issues.tsv`: one row per error, warning or note (worksheet, level, record, term, input,
   type, message, suggested value);
-- `fairefier_summary.json`: pass or fail for each worksheet, error and warning counts, the
+- `fairefier_summary.json`: pass or fail for each worksheet, error, warning and note counts, the
   checklist version used and the app's validation message.
 
 The exit status is 0 when validation ran (pass or fail), 2 when the workbook could not be read

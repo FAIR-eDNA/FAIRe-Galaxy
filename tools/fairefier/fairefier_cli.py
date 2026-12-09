@@ -17,8 +17,10 @@
 #   fairefier_warn_error.xlsx  when there are warnings or errors
 # plus, added for the FAIRe-Galaxy tools:
 #   fairefier_highlighted.xlsx when there are warnings or errors: a copy of the workbook as given,
-#                              every sheet kept, with each flagged cell yellow (warning) or red
-#                              (error) and a note giving FAIRe-fier's message
+#                              every sheet kept, with each flagged cell yellow (warning), red
+#                              (error) or blue (an extra term) and a note giving FAIRe-fier's message
+# and FAIRe-fier's warnings of extra terms (columns or rows kept under the person's own names) are
+# reported as notes, in plainer words, in these files and in fairefier_warn_error.xlsx (its *_note sheets)
 # and, for scripts and pipelines:
 #   a tab-separated table of every warning and error
 #   a JSON summary (pass/fail per worksheet, counts, message)
@@ -51,6 +53,17 @@ warn_color = '#DDAA33'
 error_color = '#BB5566'
 
 FAILED = 'Failed! Please download the error and/or warning files, review them, and correct any errors before resubmitting the data for validation.'
+
+# FAIRe-fier warns of every term it does not know. A column (or row) the person kept under their own name is
+# not a problem with the data, so these are reported as notes, in plainer words (an addition to FAIRe-fier)
+EXTRA_TERM = 'Extra term found that is not defined in the model'
+NOTE_EXTRA = {'sampleMetadata': "You have included an extra column with your own heading that doesn't map to FAIRe or "
+                                'MIxS. Please check you want to include it, as some repositories will not accept '
+                                'extra terms.',
+              'projectMetadata': "You have included an extra row with your own term that doesn't map to FAIRe or "
+                                 'MIxS. Please check you want to include it, as some repositories will not accept '
+                                 'extra terms.'}
+note_color = '#BDD7EE'
 
 
 class ReadError(Exception):
@@ -278,6 +291,22 @@ def run_validator(checklist_path, df_xlsx_projectmetadata, df_xlsx_samplemetadat
     }
 
 
+def split_notes(res):
+    """Move FAIRe-fier's warnings of extra terms into notes (res['note_projectmetadata'] and
+    res['note_samplemetadata']), with the message in NOTE_EXTRA. The other warnings stay as they are."""
+    for sheet in ('projectMetadata', 'sampleMetadata'):
+        warn = res[f'warn_{sheet.lower()}']
+        if warn.empty:
+            res[f'note_{sheet.lower()}'] = pd.DataFrame()
+            continue
+        extra = warn['msg'].astype(str).str.strip().str.startswith(EXTRA_TERM)
+        note = warn[extra].copy()
+        note['msg'] = NOTE_EXTRA[sheet]
+        res[f'note_{sheet.lower()}'] = note.reset_index(drop=True)
+        res[f'warn_{sheet.lower()}'] = warn[~extra].reset_index(drop=True)
+    return res
+
+
 # ---------------------------------------------------------------- writing
 
 def write_metadata(res, path):
@@ -343,14 +372,21 @@ def write_warn_error(res, df_xlsx_projectmetadata, df_xlsx_samplemetadata, path)
             else df_error_samplemetadata.style.map_index(lambda _: f"background-color: {error_color}", axis='columns'))\
             .to_excel(writer, sheet_name='sampleMetadata_error', index=False)
         styler_samplemetadata.to_excel(writer, sheet_name='sampleMetadata_revise', header=True, index=False)
+        # the extra terms, as notes (an addition to FAIRe-fier's sheets)
+        for sheet in ('projectMetadata', 'sampleMetadata'):
+            note = res.get(f'note_{sheet.lower()}', pd.DataFrame())
+            if not note.empty:
+                note.style.map_index(lambda _: f"background-color: {note_color}", axis='columns')\
+                    .to_excel(writer, sheet_name=f'{sheet}_note', index=False)
 
 
 def issues_table(res):
     """All warnings and errors in one long table, for scripts and pipelines."""
     parts = []
     for sheet, key_col in (('projectMetadata', term_name_col), ('sampleMetadata', samp_name_col)):
-        for level in ('error', 'warning'):
-            df = res[f"{'warn' if level == 'warning' else 'error'}_{sheet.lower()}"]
+        for level in ('error', 'warning', 'note'):
+            key = {'warning': 'warn'}.get(level, level)
+            df = res.get(f'{key}_{sheet.lower()}', pd.DataFrame())
             if df.empty:
                 continue
             t = pd.DataFrame({
@@ -370,14 +406,17 @@ def issues_table(res):
 
 def write_highlighted(workbook, issues, path):
     """A copy of the workbook as given, every sheet and row kept, with each cell FAIRe-fier flags filled
-    yellow (warning) or light red (error) and a note giving its message and any suggested value. A
+    yellow (warning), light red (error) or light blue (a note: an extra term, kept under the person's own
+    name) and a note giving its message and any suggested value. A
     problem with a whole column (record ALL) marks the column's heading; with a term or column that is
     not in the sheet, the sample name (or term name) of the row. An addition to FAIRe-fier's outputs."""
     from openpyxl import load_workbook
     from openpyxl.comments import Comment
     from openpyxl.styles import PatternFill
     wb = load_workbook(workbook)
-    fills = {'warning': PatternFill('solid', fgColor='FFFF00'), 'error': PatternFill('solid', fgColor='FFC7CE')}
+    fills = {'warning': PatternFill('solid', fgColor='FFFF00'), 'error': PatternFill('solid', fgColor='FFC7CE'),
+             'note': PatternFill('solid', fgColor=note_color.lstrip('#'))}
+    rank = {'note': 0, 'warning': 1, 'error': 2}
     flagged = {}
     for sheet, key in (('projectMetadata', term_name_col), ('sampleMetadata', samp_name_col)):
         name = f'{sheet}_revise' if f'{sheet}_revise' in wb.sheetnames else sheet
@@ -406,9 +445,9 @@ def write_highlighted(workbook, issues, path):
             text = f'{i.level.capitalize()}, {term}: {i.message}'
             if isinstance(i.suggested, str) and i.suggested.strip():
                 text += f' Suggested: {i.suggested.strip()}'
-            f = flagged.setdefault((name, r, c), {'level': 'warning', 'text': []})
-            if i.level == 'error':
-                f['level'] = 'error'
+            f = flagged.setdefault((name, r, c), {'level': i.level, 'text': []})
+            if rank[i.level] > rank[f['level']]:
+                f['level'] = i.level
             if text not in f['text']:
                 f['text'].append(text)
     for (name, r, c), f in flagged.items():
@@ -504,14 +543,15 @@ def main(argv=None):
         return 2
     print(f"INFO: {note}")
 
-    res = run_validator(checklist_path, df_pm, df_sm)
+    res = split_notes(run_validator(checklist_path, df_pm, df_sm))
     print(res['message'])
 
     written = []
     if not res['out_projectmetadata'].empty or not res['out_samplemetadata'].empty:
         write_metadata(res, outdir / 'fairefier_metadata.xlsx')
         written.append('fairefier_metadata.xlsx')
-    if any(not res[k].empty for k in ('warn_projectmetadata', 'error_projectmetadata', 'warn_samplemetadata', 'error_samplemetadata')):
+    if any(not res[k].empty for k in ('warn_projectmetadata', 'error_projectmetadata', 'warn_samplemetadata',
+                                      'error_samplemetadata', 'note_projectmetadata', 'note_samplemetadata')):
         write_warn_error(res, df_pm, df_sm, outdir / 'fairefier_warn_error.xlsx')
         written.append('fairefier_warn_error.xlsx')
 
@@ -521,7 +561,8 @@ def main(argv=None):
         try:
             n = write_highlighted(args.workbook, issues, outdir / 'fairefier_highlighted.xlsx')
             written.append('fairefier_highlighted.xlsx')
-            print(f"INFO: fairefier_highlighted.xlsx marks {n} cell(s): warnings yellow, errors red, each with a note")
+            print(f"INFO: fairefier_highlighted.xlsx marks {n} cell(s): warnings yellow, errors red, extra terms blue, "
+                  f"each with a note")
         except Exception as e:  # the highlighted copy is a convenience; the checks above stand without it
             print(f"WARNING: could not write fairefier_highlighted.xlsx ({e})")
     pm_ok = 'For projectMetadata: Success!' in res['message']
@@ -533,10 +574,12 @@ def main(argv=None):
         'valid': pm_ok and sm_ok,
         'projectMetadata': {'valid': pm_ok,
                             'errors': int(((issues.worksheet == 'projectMetadata') & (issues.level == 'error')).sum()),
-                            'warnings': int(((issues.worksheet == 'projectMetadata') & (issues.level == 'warning')).sum())},
+                            'warnings': int(((issues.worksheet == 'projectMetadata') & (issues.level == 'warning')).sum()),
+                            'notes': int(((issues.worksheet == 'projectMetadata') & (issues.level == 'note')).sum())},
         'sampleMetadata': {'valid': sm_ok,
                            'errors': int(((issues.worksheet == 'sampleMetadata') & (issues.level == 'error')).sum()),
-                           'warnings': int(((issues.worksheet == 'sampleMetadata') & (issues.level == 'warning')).sum())},
+                           'warnings': int(((issues.worksheet == 'sampleMetadata') & (issues.level == 'warning')).sum()),
+                           'notes': int(((issues.worksheet == 'sampleMetadata') & (issues.level == 'note')).sum())},
         'message': res['message'],
         'files': written + ['fairefier_issues.tsv'],
     }

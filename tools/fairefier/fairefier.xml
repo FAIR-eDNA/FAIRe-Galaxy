@@ -4,7 +4,7 @@
         <!-- Upstream has no tagged releases. The version is the date of the pinned
              commit (csiro/FAIRe-fier 183505d). -->
         <token name="@TOOL_VERSION@">2026.06.30</token>
-        <token name="@VERSION_SUFFIX@">5</token>
+        <token name="@VERSION_SUFFIX@">6</token>
         <import>faire_guide.xml</import>
     </macros>
     <creator>
@@ -86,6 +86,31 @@ python '$__tool_directory__/fairefier_cli.py' input.xlsx
                     <has_text text="For sampleMetadata: Success!"/>
                 </assert_contents>
             </output>
+        </test>
+        <!-- A column kept under the person's own name: a note, not a warning, and the workbook passes -->
+        <test expect_num_outputs="4">
+            <param name="input_file" value="faire_extra_column.xlsx"/>
+            <output name="summary">
+                <assert_contents>
+                    <has_json_property_with_value property="valid" value="true"/>
+                    <has_text_matching expression="&quot;warnings&quot;: 0,\s*&quot;notes&quot;: 1"/>
+                </assert_contents>
+            </output>
+            <output name="issues">
+                <assert_contents>
+                    <has_n_lines n="2"/>
+                    <has_line_matching expression="^sampleMetadata\tnote\tALL\tsite_code\t\t\tYou have included an extra column with your own heading that doesn't map to FAIRe or MIxS\..*$"/>
+                </assert_contents>
+            </output>
+            <output_collection name="workbooks" type="list" count="3">
+                <element name="fairefier_warn_error">
+                    <assert_contents>
+                        <has_archive_member path="xl/workbook.xml">
+                            <has_text text="name=&quot;sampleMetadata_note&quot;"/>
+                        </has_archive_member>
+                    </assert_contents>
+                </element>
+            </output_collection>
         </test>
         <!-- Invalid workbook; checklist version read from checkls_ver -->
         <test expect_num_outputs="4">
@@ -188,20 +213,21 @@ after that version, the two may differ until this tool is updated too.
 
 **Outputs**
 
-- **summary** (JSON): whether each worksheet passed, the number of errors and warnings, and the
-  checklist version used.
-- **warnings and errors** (tabular): one row for each problem, giving the worksheet, the sample or
-  project column it is in (ALL if it applies to every one), the field, the value found, the message
-  and any suggested value.
+- **summary** (JSON): whether each worksheet passed, the number of errors, warnings and notes, and
+  the checklist version used.
+- **warnings and errors** (tabular): one row for each problem or note, giving the worksheet, the
+  sample or project column it is in (ALL if it applies to every one), the field, the value found, the
+  message and any suggested value.
 - **workbooks** (collection):
 
   - *fairefier_metadata*: the checked metadata, written when the worksheets pass.
   - *fairefier_warn_error*: the warnings and errors, plus *_revise* copies of your worksheets with
-    the problem cells highlighted, red for errors and yellow for warnings.
+    the problem cells highlighted, red for errors and yellow for warnings, and *_note* sheets listing
+    any extra terms.
   - *fairefier_highlighted*: a copy of your workbook as you gave it, every sheet kept, with each
-    problem cell filled yellow (warning) or red (error) and a note giving the message and any
-    suggested value. Hover over a cell to read its note. A problem with a whole column marks the
-    column's heading.
+    problem cell filled yellow (warning), red (error) or blue (an extra term) and a note giving the
+    message and any suggested value. Hover over a cell to read its note. A problem with a whole
+    column marks the column's heading.
 
 - **log**: a record of the run.
 
@@ -214,8 +240,12 @@ after that version, the two may differ until this tool is updated too.
 - The checklist defines *checkls_ver* as a number (for example 1), but FAIRe-ator templates fill it
   with the checklist file name, which FAIRe-fier reports as an error. Replace it with a number until
   the two tools agree.
-- Warnings about extra terms (fields not in the checklist) may appear in a different order from one
-  run to the next.
+- **Extra terms are notes, not warnings.** A column of sampleMetadata (or a row of projectMetadata)
+  that keeps your own heading, because it maps to no FAIRe or MIxS term, is reported as a note: check
+  that you want to include it, as some repositories will not accept extra terms. FAIRe-fier's web app
+  reports these as warnings ("Extra term found that is not defined in the model"); this tool
+  reports them as notes, in plainer words. Notes may appear in a different order from one run to the
+  next.
 
 @HELP_FAIRE_GUIDE@
 
