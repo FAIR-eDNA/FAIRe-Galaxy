@@ -1181,6 +1181,8 @@ def control_words_frac(distinct):
     """The fraction of a column's distinct values that are words for a sample or control."""
     vals = [v for v in distinct[:40] if str(v).strip() and not is_missing(v)]
     return sum(control_words(v) is not None for v in vals) / len(vals) if vals else 0.0
+
+
 # Terms whose value may be built from several columns, in order. geo_loc_name is
 # "Country: region, locality", often held in a country, a region and a locality column.
 COMBINABLE = ('geo_loc_name',)
