@@ -262,7 +262,7 @@ server <- function(input, output, session) {
       if (basename(f) == "README.md") next
       rv$files <- c(rv$files[names(rv$files) != basename(f)], add_to_library(file.path(sd, "files"), basename(f), f))
     }
-    rv$demo <- id
+    rv$demo <- id; rv$demo_examples <- FALSE
     # The values for the whole project start empty: the person finds them in the demonstration's files
     # with find primers and find method details, and types the rest, as with their own data.
     rv$pv <- rv$pv[0, , drop = FALSE]
@@ -886,8 +886,21 @@ server <- function(input, output, session) {
             tags$span(class = "badge text-bg-warning", sum(r$earlier_kind == "check" | (r$earlier_kind == "new" & r$kind == "review")),
                       "new or changed to review"),
           if (nzchar(rv$demo) && identical(rv$map_args$table_name, DEMOS[[rv$demo]]$sample_table))
-            actionButton("demo_answers", "Fill in the authors' answers", icon = icon("flask"), class = "btn-sm"),
+            actionButton("demo_answers", "Fill in example decisions", icon = icon("flask"), class = "btn-sm"),
           actionButton("save_review", "Save the review", icon = icon("floppy-disk"), class = "btn-primary btn-sm")),
+      # once the example decisions are filled in, each with its reason
+      if (isTRUE(rv$demo_examples) && nzchar(rv$demo)) {
+        ex <- DEMOS[[rv$demo]]$decisions
+        div(class = "example-decisions",
+            tags$p(tags$b("The example decisions are filled in."), "They are the review from our trial of this dataset,",
+                   "based on the authors' files and answers to our questions. Look them over, then save the review."),
+            tags$ul(lapply(seq_len(nrow(ex)), function(i) {
+              e <- htmltools::htmlEscape
+              tags$li(HTML(paste0("<b>", e(ex$input[i]), "</b>: ", e(ex$decision[i]),
+                                  if (nzchar(ex$replacement[i])) paste0(" to <code>", e(ex$replacement[i]), "</code>"),
+                                  ". ", e(ex$reason[i]))))
+            })))
+      },
       help_text(paste0("The decisions in use: ", rv$crosswalk_from, ".")),
       tags$details(class = "review-excel more-about",
           tags$summary("Review in Excel instead"),
@@ -1083,8 +1096,9 @@ server <- function(input, output, session) {
     if (length(notes)) notify_warning(msg, duration = 15) else notify_info(msg)
   })
 
-  # The authors' answers for the demonstration's sample table (DEMOS in R/demos.R).
+  # The example decisions for the demonstration's sample table, with their reasons (DEMOS in R/demos.R).
   observeEvent(input$demo_answers, {
+    rv$demo_examples <- TRUE
     req(nzchar(rv$demo))
     ans <- DEMOS[[rv$demo]]$decisions
     d <- review_state()
@@ -1092,7 +1106,7 @@ server <- function(input, output, session) {
     d$decision[!is.na(k)] <- ans$decision[k[!is.na(k)]]
     d$replacement[!is.na(k)] <- ans$replacement[k[!is.na(k)]]
     show_decisions(d)
-    notify_info("Filled in. Look them over, then save the review.")
+    notify_info("Filled in, with the reason for each above the table. Look them over, then save the review.")
   })
 
   # A model's answer for a column for review: its term is the proposed one (Accept), another one (Change)
@@ -2668,7 +2682,7 @@ server <- function(input, output, session) {
     rv$files <- character(); rv$workbook <- NULL; rv$res <- list(); rv$runs <- list(); rv$identify <- NULL
     rv$map <- NULL; rv$map_args <- NULL; rv$profile <- NULL; rv$crosswalk <- NULL; rv$review_saved <- NULL
     rv$review_saved_d <- NULL; rv$changed <- NULL; rv$written <- NULL
-    rv$model <- NULL; rv$model_used <- character(); rv$primers <- NULL; rv$demo <- ""; rv$eo_mapping <- NULL; rv$eo_changes <- NULL
+    rv$model <- NULL; rv$model_used <- character(); rv$primers <- NULL; rv$demo <- ""; rv$demo_examples <- FALSE; rv$eo_mapping <- NULL; rv$eo_changes <- NULL
     rv$pv <- data.frame(term = character(), value = character(), assay = character())
     rv$md_prov <- rv$md_prov[0, , drop = FALSE]
     rv$otu_n <- 1; rv$lib_n <- 1; rv$amp_n <- 0; rv$block_version <- rv$block_version + 1

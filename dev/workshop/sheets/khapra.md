@@ -53,7 +53,7 @@ installers, ask your IT support before the workshop.
    - Change *Category* to samp_category;
    - Change *Extraction technique* to nucl_acid_ext_kit.
 
-   *Fill in the authors' answers* does this for you.
+   *Fill in example decisions* does this for you, and says why for each.
 5. **d. Methods and project information**: the values for the whole project start empty, and each
    assay needs its own. Open *1. Find the primers*, run *Find primers* on the README and the notes, tick each pair and
    give the two assays that used it as its assay names (*OlsonViiA7, OlsonFranklin* for the 16S pair,

@@ -674,7 +674,7 @@ access, and its two steps were not run on the demonstration in testing; the Darw
 tested through the app's code on edna2obis's own test data, with its stand-in mapping table.
 
 What you should see: the mapping accepts 11 of the table's 23 columns, sends 6 for review and finds
-no term for 6. *Fill in the authors' answers* gives a reviewer's decisions for these rows
+no term for 6. *Fill in example decisions* gives a reviewer's decisions for these rows, each with its reason
 (`dev/faire_mapper_seames/reviewer_decisions.tsv`). Once the review is saved, the workbook has 13
 samples and 58 FAIRe terms, plus 9 columns kept as their own terms, with the 16S ASV table as otuRaw
 and taxaRaw and the 48 curated fish taxa as otuFinal and taxaFinal. FAIRe-fier passes both sheets, with
@@ -690,7 +690,7 @@ version 0.8.0 gave the same mapping, workbook and FAIRe-fier result through the 
 and FAIRe to Darwin Core wrote 108 presence records for the 11 samples, leaving out the 2 controls.)
 
 For the khapra beetle demonstration: *a. Prepare your files* finds the sample table, the qPCR results, the
-taxon table, the README and the notes from the paper. *Fill in the authors' answers* rejects *sample
+taxon table, the README and the notes from the paper. *Fill in example decisions* rejects *sample
 type* (kept as the authors' own term) and changes *Category* to samp_category and *Extraction
 technique* to nucl_acid_ext_kit. The workbook has 90 rows (57 samples, 33 controls), ampData with the
 766 reactions, and detected_notDetected for each of the four assays (each assay on each machine). Apply
@@ -701,7 +701,7 @@ published data. FAIRe-fier passes both sheets. FAIRe to Darwin Core writes 162 r
 project found and typed as the steps say.)
 
 For the eelgrass demonstration: the mapping accepts 11 of the sample table's 13 columns and sends
-*Replicate* for review, which the authors' answers reject. The workbook has 50 samples, with the
+*Replicate* for review, which the example decisions reject. The workbook has 50 samples, with the
 species table as otuFinal and taxaFinal (138 taxa, each named by its seq_id). It lists seq_run_id
 among the mandatory terms with no value, and warns that dna_sequence is empty. FAIRe-fier passes
 both sheets. FAIRe to Darwin Core writes 869 presence records. (Tested the same way, 23 and 25

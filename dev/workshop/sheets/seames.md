@@ -42,7 +42,7 @@ installers, ask your IT support before the workshop.
    - Accept Control_Neg as samp_category, *depth, and samp_vol_we_dna_ext;
    - Reject replicate, bioproject_accession and Location.
 
-   *Fill in the authors' answers* does this for you.
+   *Fill in example decisions* does this for you, and says why for each.
 4. **d. Methods and project information**: the values for the whole project start empty. Open *1. Find the primers* and find primers in
    `methods.txt` and the notes: two pairs match exactly. Which one goes with these data? Add it, and
    check its ampliconSize. Go on to *2. Find the other method details*: the reliable values come ticked. Add them, then

@@ -28,22 +28,33 @@ DEMOS <- list(
                      "Illumina sequencing in December 2024."),
     lib = list(list(file = "filereport_read_run_PRJNA1263580.tsv", filter = "16SFish")),
     amp = list(),
-    # The authors' answers for the 10 L table (dev/faire_mapper_seames/reviewer_decisions.tsv)
+    # Example decisions for the 10 L table, each with its reason: the review from our trial of this dataset
+    # (dev/faire_mapper_seames/reviewer_decisions.tsv), based on the authors' NCBI submission, data record and
+    # answers to our questions
     decisions = data.frame(
       input = c("Control_Neg", "*depth", "samp_vol_we_dna_ext", "sample_title", "replicate", "bioproject_accession",
                 "Location"),
       decision = c("Accept", "Accept", "Accept", "Reject", "Reject", "Reject", "Reject"),
-      replacement = "", stringsAsFactors = FALSE),
+      replacement = "",
+      reason = c("Y marks the field controls, so this column gives samp_category: negative control for Y, sample for N.",
+                 "The depth each sample was taken from (NCBI's depth attribute), not the depth of the water column.",
+                 "The authors gave this column as samp_vol_we_dna_ext in their NCBI submission.",
+                 "A label for each sample in the field, which no FAIRe term holds.",
+                 "It repeats sample_title. It is not a count of replicates, so it is not biological_rep.",
+                 "The BioProject reaches associatedSequences from the sequencing run report, so this column is not needed.",
+                 "Station names (N33.2, S3.1), not where the samples were sequenced."),
+      stringsAsFactors = FALSE),
     accessions = "biosample_accessions.tsv",
     receipt = "ena_sample_receipt.xml",
     dwc = list(),
     steps = function() tags$ol(
       tags$li(HTML("In the FAIRe mapper (<em>Make a workbook</em>), run <em>a. Prepare your files</em> and",
                    "<em>b. Map sample information</em> on SEA-MES_10L_samples.csv.")),
-      tags$li(HTML("In <em>c. Review the matches</em>, decide the six rows for review. The authors' answers: Accept",
+      tags$li(HTML("In <em>c. Review the matches</em>, decide the six rows for review. The example decisions: Accept",
                    "Control_Neg as samp_category (Y marks the field controls), *depth as the sampling depth and",
                    "samp_vol_we_dna_ext; Reject replicate, bioproject_accession and Location, which are kept as",
-                   "their own terms. <em>Fill in the authors' answers</em> does this for you. Save the review.")),
+                   "their own terms. <em>Fill in example decisions</em> does this for you, with the reason for each.",
+                   "Save the review.")),
       tags$li(HTML("In <em>d.</em>, your methods are methods.txt and SEA-MES_notes.md (the data record's contact and",
                    "licence). <em>1. Find the primers</em>: two pairs match exactly, the 16S fish primers and the COI",
                    "primers, both ticked, each with the assay name it will be added under. These data are the 16S table:",
@@ -81,11 +92,15 @@ DEMOS <- list(
     otu = list(),
     lib = list(),
     amp = list(list(file = "khapra_qpcr_prepared.csv", assay_column = "assay_name")),
-    # A reviewer's decisions (dev/faire_mapper_khapra/reviewer_decisions.tsv)
+    # Example decisions, each with its reason: the review from our trial (dev/faire_mapper_khapra/reviewer_decisions.tsv)
     decisions = data.frame(
       input = c("sample type", "Category", "Extraction technique"),
       decision = c("Reject", "Change", "Change"),
-      replacement = c("", "samp_category", "nucl_acid_ext_kit"), stringsAsFactors = FALSE),
+      replacement = c("", "samp_category", "nucl_acid_ext_kit"),
+      reason = c("The authors' own sample types (dust, airborne, field control and so on), kept as their own column. Category gives samp_category.",
+                 "It says whether each row is a sample, a negative control or a positive control, which is FAIRe's samp_category.",
+                 "It names the extraction kit (Biomeme M1 sample prep, DNeasy Blood and Tissue kit), not how the samples were processed."),
+      stringsAsFactors = FALSE),
     accessions = "",
     receipt = "",
     dwc = list(
@@ -110,7 +125,8 @@ DEMOS <- list(
                    "the assay type.")),
       tags$li(HTML("In <em>c. Review the matches</em>: Reject <em>sample type</em> (the authors' own categories, kept as their own",
                    "term), Change <em>Category</em> to samp_category, and Change <em>Extraction technique</em> to",
-                   "nucl_acid_ext_kit. <em>Fill in the authors' answers</em> does this for you. Save the review.")),
+                   "nucl_acid_ext_kit. <em>Fill in example decisions</em> does this for you, with the reason for each.",
+                   "Save the review.")),
       tags$li(HTML("In <em>d.</em>, your methods are the README and khapra_notes.md, details of the assays from",
                    "the paper. <em>1. Find the primers</em> gives each assay's pair as written, as neither is in the reference",
                    "table. Tick the der16SF4/der16SR1 pair and give <em>OlsonViiA7, OlsonFranklin</em> as its assay names, tick",
@@ -151,8 +167,11 @@ DEMOS <- list(
     otu = list(list(file = "Final_ASVTable_withTaxonomy_Filtered.csv", run = "", stage = "final")),
     lib = list(),
     amp = list(),
-    # A reviewer's decision (dev/faire_mapper_eelgrass/reviewer_decisions.tsv)
-    decisions = data.frame(input = "Replicate", decision = "Reject", replacement = "", stringsAsFactors = FALSE),
+    # An example decision, with its reason: the review from our trial (dev/faire_mapper_eelgrass/reviewer_decisions.tsv)
+    decisions = data.frame(input = "Replicate", decision = "Reject", replacement = "",
+                           reason = paste("The replicate number at each site (1 to 3). FAIRe's biological_rep is the number of",
+                                          "replicates for the project, so the column is kept as the authors' own."),
+                           stringsAsFactors = FALSE),
     accessions = "",
     receipt = "",
     dwc = list(
@@ -177,8 +196,8 @@ DEMOS <- list(
                    "The study published no sample table: this one was made from the species table's column names",
                    "and the site coordinates, as the guide describes.")),
       tags$li(HTML("In <em>c. Review the matches</em>: Reject <em>Replicate</em> (kept as the authors' own term: FAIRe's",
-                   "biological_rep is the number of replicates for the project). <em>Fill in the authors'",
-                   "answers</em> does this for you. Save the review.")),
+                   "biological_rep is the number of replicates for the project). <em>Fill in example decisions</em>",
+                   "does this for you, with the reason. Save the review.")),
       tags$li(HTML("In <em>d.</em>, your methods are Dryad_README.md and eelgrass_notes.md, details the README",
                    "leaves out. <em>1. Find the primers</em>: the README names only the Leray et al. (2013) primer set, which",
                    "fits six published pairs, but the notes give the sequences from the authors' QIIME 2 script, which",
