@@ -36,7 +36,7 @@ under *Start here* to get going:
 <a href="#start-with-galaxy"><img src="docs/images/way_galaxy.svg" width="250" alt="Galaxy, in your web browser: nothing to install, a record of every step, joins your analysis workflows. Galaxy Australia eDNA Lab. Select to start with Galaxy."></a>
 <a href="#start-with-the-shiny-app"><img src="docs/images/way_shiny.svg" width="250" alt="Shiny app, on your own computer: data stay with you, works offline, good for a first try. Needs R and Python. Select to start with the Shiny app."></a>
 <a href="#start-with-the-web-page"><img src="docs/images/way_web.svg" width="250" alt="Web page, in your web browser: nothing to install, files stay on your computer, the mapper, checks and exports. No FAIRe-ator, FAIRe2MDT or edna2obis. Select to start with the web page."></a>
-<a href="skill/README.md#setting-it-up"><img src="docs/images/way_ai.svg" width="250" alt="AI assistant, in a chat with Claude, ChatGPT or Microsoft 365 Copilot: talks you through each decision, copes with untidy files. Your files go to the AI company. Select to set up the AI assistant."></a>
+<a href="#start-with-the-ai-assistant"><img src="docs/images/way_ai.svg" width="250" alt="AI assistant, in a chat with Claude, ChatGPT or Microsoft 365 Copilot: talks you through each decision, copes with untidy files. Your files go to the AI company. Select to start with the AI assistant."></a>
 </p>
 
 | | Where it runs | Choose it if | Start here |
@@ -44,7 +44,7 @@ under *Start here* to get going:
 | 🟦 **Galaxy** | In your web browser, on Galaxy Australia's servers | you want nothing to install, a record of every step, or to join the FAIRe steps to your analysis workflows | [Start with Galaxy](#start-with-galaxy), below |
 | 🟩 **Shiny app** | On your own computer; needs R and Python | your data must stay with you, you want to work offline, or you'd like a first try | [Start with the Shiny app](#start-with-the-shiny-app), below |
 | 🟪 **Web page** | In your web browser, on your own computer; nothing to install | you want to map your sample information, build and check the workbook and export it, without installing anything, and with your files staying on your computer | [Start with the web page](#start-with-the-web-page), below |
-| 🟧 **AI assistant** | In a chat with Claude, ChatGPT or Microsoft 365 Copilot; your files go to the AI company | you'd like to be talked through each decision, or your files are untidy or unusual | [Setting up the AI assistant](skill/README.md#setting-it-up), in the skill's README |
+| 🟧 **AI assistant** | In a chat with Claude, ChatGPT or Microsoft 365 Copilot; your files go to the AI company | you'd like to be talked through each decision, or your files are untidy or unusual | [Start with the AI assistant](#start-with-the-ai-assistant), below |
 
 All four use the same review sheets, so you can start in one and finish in another.
 
@@ -55,18 +55,6 @@ set up. Once they are there, open the Lab in your web browser and follow
 [the guide to the tools](docs/faire_tools_guide.md). It says which tool to start with, depending on
 what you already have, and the same guide is in each tool's help. Until then, the Shiny app and the
 AI assistant run the same tools.
-
-### Start with the web page
-
-Open <https://fair-edna.github.io/FAIRe-Galaxy/> in your web browser. The page runs Python inside
-the browser, so nothing is installed and nothing you load leaves your computer. The first visit
-downloads Python and its packages (about 25 MB), so it takes up to a minute to start. To try it
-first, press *Use the SEA-MES example*.
-
-The page covers the FAIRe mapper, FAIRe-fier and the exports for NCBI, ENA (samples), QIIME 2, and
-GBIF or OBIS (FAIRe to Darwin Core). For FAIRe-ator, FAIRe2MDT, edna2obis, ENA experiments and runs,
-or the language model review, use Galaxy or the Shiny app. [The page's README](web/README.md) has
-more.
 
 ### Start with the Shiny app
 
@@ -85,6 +73,32 @@ The first time takes about 15 minutes, most of it downloading packages. To try t
 your own data, load one of the demonstration datasets on its *Start* page. The app's README has
 [more on setting it up](shiny/README.md#downloading-and-running-it), including what to do if you
 don't have Python yet, and [the demonstration datasets](shiny/README.md#trying-it-with-the-demonstration-data).
+
+### Start with the web page
+
+Open <https://fair-edna.github.io/FAIRe-Galaxy/> in your web browser. The page runs Python inside
+the browser, so nothing is installed and nothing you load leaves your computer. The first visit
+downloads Python and its packages (about 25 MB), so it takes up to a minute to start. To try it
+first, press *Use the SEA-MES example*.
+
+The page covers the FAIRe mapper, FAIRe-fier and the exports for NCBI, ENA (samples), QIIME 2, and
+GBIF or OBIS (FAIRe to Darwin Core). For FAIRe-ator, FAIRe2MDT, edna2obis, ENA experiments and runs,
+or the language model review, use Galaxy or the Shiny app. [The page's README](web/README.md) has
+more.
+
+### Start with the AI assistant
+
+The AI assistant is a skill: a set of instructions and scripts that an AI chat assistant follows to
+take you through the same steps, in conversation. Download the zip for your assistant from the
+[latest release](https://github.com/FAIR-eDNA/FAIRe-Galaxy/releases/latest), add it to Claude,
+ChatGPT or Microsoft 365 Copilot (your subscription and your organisation's settings decide whether
+you can), then attach your sample sheet, OTU tables and methods and ask for a FAIRe workbook. It asks
+you about each decision the tools leave to a person, and runs the same checks and exports.
+
+Your files go to the AI company that runs the assistant, so use it only for data you may share with
+that company. So far it has run whole sessions in Claude; in Microsoft 365 Copilot it installs and
+sets up, but a whole session has not been tried. [Setting up the AI
+assistant](skill/README.md#setting-it-up), in the skill's README, gives the steps for each assistant.
 
 ## The tools
 
