@@ -265,6 +265,9 @@ table.md{table-layout:fixed}.md td{overflow-wrap:anywhere}
 .iss td:first-child{white-space:nowrap}.iss td:nth-child(4){min-width:24ch}.iss td:nth-child(5){min-width:220px}
 .iss input{width:100%}.iss .now{font-size:13px;color:var(--mute);margin-top:4px;overflow-wrap:anywhere}
 .fixed{background:var(--okbg)}
+.from-col{font-size:14px;max-width:46ch}
+button.linkish{min-height:0;padding:0;border:0;background:none;color:var(--sea);font:inherit;font-weight:600;text-decoration:underline;cursor:pointer}
+tr.ringed td{background:var(--sea2);box-shadow:inset 0 2px 0 var(--next),inset 0 -2px 0 var(--next)}
 </style>
 <section class="step" id="check">
   <h2>5. Check and download</h2>
@@ -551,14 +554,15 @@ function drawReview(secs) {
   const n = S.review.filter(needs).length;
   $('map-out').innerHTML = (S.examples ? `<div class="msg">The example decisions are filled in, each with its reason. They are the review from our trial of this dataset, based on the authors' NCBI submission, data record and answers to our questions. Look them over before you go on.</div>` : '') + `<div class="row"><span id="count">${n ? `${n} decision${n > 1 ? 's' : ''} still needed` : 'No decisions still needed'}</span>${S.demo ? '<button class="quiet" id="authors">Fill in example decisions</button>' : ''}${secs ? `<span class="note">Mapped in ${secs} s.</span>` : ''}</div>
   <div class="scroll"><table class="rv stack"><thead><tr><th>Your column</th><th>Examples</th><th>Proposed FAIRe term</th><th>Mapper's call</th><th>Your decision</th></tr></thead><tbody>${
-    S.review.map((x, i) => `<tr class="${needs(x) ? 'need' : ''}"><td class="term">${esc(x['Input term'])}</td><td class="ex">${esc(x['Example values'])}</td>
+    S.review.map((x, i) => `<tr id="rv${i}" class="${needs(x) ? 'need' : ''}"><td class="term">${esc(x['Input term'])}</td><td class="ex">${esc(x['Example values'])}</td>
     <td>${termHtml(x['Proposed FAIRe term'])}<details class="why"><summary>Why</summary>${esc(x["Mapper's reasoning"])}${x['Also check'] ? '<br>' + esc(x['Also check']) : ''}</details></td>
     <td><span class="call ${x["Mapper's call"].startsWith('review') ? 'review' : ''}">${esc(x["Mapper's call"])}</span></td>
     <td><select data-i="${i}" class="dec" aria-label="Decision for ${esc(x['Input term'])}"><option value=""></option>${(x['Proposed FAIRe term'] ? ['Accept', 'Reject', 'Change'] : ['Reject', 'Change']).map((d) => `<option${x.decision === d ? ' selected' : ''}>${d}</option>`).join('')}</select>${x.decision === 'Change' ? `<input type="text" data-i="${i}" class="rep" list="samp-terms" value="${esc(x.replacement)}" placeholder="FAIRe term" aria-label="Replacement for ${esc(x['Input term'])}" style="margin-top:6px;width:100%">` : ''}
     <div class="then">${consequence(x)}</div>${x.example ? `<div class="example"><b>Example: ${esc(x.example[0])}.</b> ${esc(x.example[1])}</div>` : ''}</td></tr>`).join('')}</tbody></table></div>` +
     nextButton('methods');
-  for (const s of document.querySelectorAll('.dec')) s.onchange = () => { S.review[s.dataset.i].decision = s.value; drawReview(); };
-  for (const s of document.querySelectorAll('.rep')) s.onchange = () => { S.review[s.dataset.i].replacement = s.value.trim(); drawReview(); };
+  // changed() first: drawReview replaces the row, so the change no longer reaches the page's own listener
+  for (const s of document.querySelectorAll('.dec')) s.onchange = () => { S.review[s.dataset.i].decision = s.value; changed(); drawReview(); };
+  for (const s of document.querySelectorAll('.rep')) s.onchange = () => { S.review[s.dataset.i].replacement = s.value.trim(); changed(); drawReview(); };
   if ($('authors')) $('authors').onclick = () => {
     for (const x of S.review) { const d = DEMO.decisions[x['Input term']]; if (d) { x.decision = d[0]; x.example = d; } }
     S.examples = true; drawReview();
@@ -717,15 +721,43 @@ function where(x) {
 }
 // One correction box for an error or warning: for one sample (or the project), the value to write; for
 // every sample, the value for the empty cells, or the value to replace the one shown in every sample
+// The column of the sample sheet a FAIRe term was written from, by the review: an accepted match (or one
+// the mapper accepted, with no decision) or a change to that term. Returns its row of the review, or -1.
+function sourceRow(term) {
+  return S.review.findIndex((x) => {
+    const proposed = String(x['Proposed FAIRe term'] || '').split(/\s*\+\s*/);
+    if (x.decision === 'Change') return x.replacement === term;
+    if (x.decision === 'Accept') return proposed.includes(term);
+    return !x.decision && !x["Mapper's call"].startsWith('review') && x["Mapper's call"] !== 'no match' && proposed.includes(term);
+  });
+}
+const backTo = (k, text) => `<div class="row" style="margin:6px 0 0"><button class="quiet small" data-review="${k}">${esc(text)}</button></div>`;
 function fixCell(x, i) {
   if (x.level === 'note') return '<span class="note">Keep each, or take a column out of your sample sheet and build again.</span>';
+  const k = sourceRow(x.term), col = k >= 0 ? S.review[k]['Input term'] : '';
+  // A project term written from a column of the sample sheet: the column holds a value for each sample, so
+  // the match is the mistake, and the place to correct it is the review, in step 2
+  if (k >= 0 && x.worksheet === 'projectMetadata')
+    return `<div class="from-col">This value came from your column <span class="term">${esc(col)}</span>, which holds a value for each sample, but ${termHtml(x.term)} is one value for the whole project. Change the column's decision in step 2 (Reject keeps its values as your own column), then build the workbook again. If you know the project's value, add it in step 3.</div>` +
+      backTo(k, `Change ${col} in step 2`);
   const all = x.record === 'ALL' && x.worksheet === 'sampleMetadata', now = String(x.input || '').trim();
   const label = all ? (now ? `Replace ${now} in every sample with` : 'Value for every sample') : 'Correct value';
   const had = S.fixes[fixKey(x)]?.new || '';
   return `<input type="text" data-fix="${i}" value="${esc(had)}" placeholder="${esc(label)}" aria-label="${esc(label)}: ${esc(x.term)}">` +
     (x.suggested && String(x.suggested).trim() ? `<div class="row" style="margin:6px 0 0"><button class="quiet small" data-use="${i}">Use ${esc(x.suggested)}</button></div>` : '') +
-    (now ? `<div class="now">Now: ${esc(now)}</div>` : '');
+    (now ? `<div class="now">Now: ${esc(now)}</div>` : '') +
+    (k >= 0 ? `<div class="now">From your column <span class="term">${esc(col)}</span>: if the match is wrong, <button class="linkish" data-review="${k}">change it in step 2</button>.</div>` : '');
 }
+// Back to a row of the review in step 2: brought into view, ringed and its decision focused
+document.addEventListener('click', (e) => {
+  const b = e.target.closest?.('[data-review]');
+  if (!b) return;
+  const row = $('rv' + b.dataset.review);
+  if (!row) return;
+  row.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  row.classList.add('ringed'); setTimeout(() => row.classList.remove('ringed'), 4000);
+  row.querySelector('select')?.focus({ preventScroll: true });
+});
 async function runCheck(note) {
   $('check-out').innerHTML = '<span class="work">FAIRe-fier is checking the workbook</span>';
   const c = await call('check'); S.checked = c; done('check');
