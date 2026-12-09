@@ -33,7 +33,7 @@ from xml.etree.ElementTree import Element, ElementTree, indent, SubElement
 
 import pandas as pd
 
-__version__ = '0.2.0'
+__version__ = '0.2.1'
 HERE = Path(__file__).resolve().parent
 TERMS = HERE / 'faire2dwc_terms.tsv'
 
@@ -327,9 +327,14 @@ def convert(args):
     def sample_value(r, term):
         return clean(r.get(term)) if term in r.index else ''
 
+    # The terms that fill each file's fields, found once: finding them again for every record took most of
+    # the time (a minute for the 9,705 records of the day-night study, and several in the web page)
+    by_file = {(f, src): list(terms[(terms.file == f) & (terms.source == src)].itertuples())
+               for f in ('occurrence', 'dna') for src in ('sample', 'project')}
+
     def sample_fields(r, file):
         out = {}
-        for t in terms[(terms.file == file) & (terms.source == 'sample')].itertuples():
+        for t in by_file[(file, 'sample')]:
             v = sample_value(r, t.faire_term)
             if v and t.unit and not t.unit.startswith('['):
                 u = sample_value(r, t.unit)
@@ -339,7 +344,7 @@ def convert(args):
 
     def project_fields(values, file):
         out = {}
-        for t in terms[(terms.file == file) & (terms.source == 'project')].itertuples():
+        for t in by_file[(file, 'project')]:
             v = clean(values.get(t.faire_term))
             if v and t.unit and not t.unit.startswith('['):
                 u = clean(values.get(t.unit))
