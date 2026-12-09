@@ -1,0 +1,10 @@
+# The packages the web page's tools use, at the versions the page runs: Pyodide 314.0.8 provides
+# pandas, numpy, pydantic, pyyaml and jinja2; openpyxl and pypdf are the FAIRe mapper's versions
+# (build_site.py adds them to the page). Used by web/test_engine.py.
+pandas==3.0.2
+numpy==2.4.6
+pydantic==2.12.5
+pyyaml==6.0.3
+jinja2==3.1.6
+openpyxl==3.1.5
+pypdf==5.1.0

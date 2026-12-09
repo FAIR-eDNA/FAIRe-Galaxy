@@ -1,0 +1,50 @@
+# Publish the FAIRe workbook builder web page (web/) with GitHub Pages, at each release, from the
+# tools of that release. It can also be run by hand from the Actions tab (Run workflow).
+#
+# Needs GitHub Pages turned on once, in the repository's Settings > Pages, with "GitHub Actions"
+# as the source.
+name: Web page
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Check every step of the page with these tools
+        run: |
+          pip install --quiet -r web/requirements.txt
+          python web/test_engine.py
+      - name: Build the site
+        run: |
+          python web/build_site.py _site --release "${{ github.event.release.tag_name && format('release {0}', github.event.release.tag_name) || format('{0} ({1})', github.ref_name, github.sha) }}"
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

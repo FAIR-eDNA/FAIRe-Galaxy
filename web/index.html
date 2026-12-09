@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FAIRe workbook builder</title>
+<link rel="icon" href="data:,">
+<meta name="claude:search" content="A browser tool that turns an eDNA sample sheet, OTU tables and methods text into a FAIRe metadata workbook, checked with FAIRe-fier. The person loads files, reviews proposed matches to FAIRe terms, adds primers and method details, builds and downloads the workbook, then exports it for NCBI, ENA, GBIF, OBIS or QIIME 2. Python runs inside the browser, so files stay on the computer. A step-by-step form with tables, like a lab data-entry wizard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm, precise lab tool; plain instructions, no flourish.
+   IDEA: a sample-processing worksheet: five numbered stations, each with its own result.
+   PICTURE: the working tool itself, starting with the file tray and the step rail.
+   COLOUR and TYPE: deep sea teal header field, white worksheet, coral for "needs you"; IBM Plex Sans, Plex Mono for FAIRe terms.
+   LAYOUT: sticky step rail on the left above 900px, stacked steps below. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1416);--ink:light-dark(#122326,#e4eeee);--mute:light-dark(#5b6d70,#93a6a8);--line:light-dark(#d9e3e3,#22363a);--sea:light-dark(#0d4b4f,#0f5a5e);--sea2:light-dark(#e6f1f0,#12292c);--coral:light-dark(#d9482b,#ff7a5c);--coralbg:light-dark(#fff0eb,#3a1d16);--ok:light-dark(#1d6b46,#6fd3a0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance}
+.term{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:14px}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--sea);background:var(--sea);color:#fff;font-weight:600;cursor:pointer}
+button.quiet{background:transparent;color:var(--ink);border-color:var(--line)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+select,input[type=text],input[type=number]{min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-size:12px}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+header{background:var(--sea);color:#fff;padding:clamp(22px,3vw,40px) max(5vw,16px)}
+header .in{max-width:1240px;margin:auto;display:flex;flex-wrap:wrap;gap:12px 32px;align-items:end;justify-content:space-between}
+header h1{font-size:clamp(28px,4vw,44px);font-weight:700}
+header p{margin:8px 0 0;max-width:62ch;color:#d4e8e6}
+#py{display:flex;align-items:center;gap:10px;font-size:15px;background:rgba(255,255,255,.1);padding:10px 14px;border-radius:8px}
+#py i{width:10px;height:10px;border-radius:50%;background:#f3c26b;flex:none}
+#py.ready i{background:#7ee2a8}#py.failed i{background:var(--coral)}
+</style>
+<header><div class="in">
+  <div><h1>FAIRe workbook builder</h1>
+  <p>Turn your sample sheet, OTU tables and methods into a FAIRe workbook, check it with FAIRe-fier and convert it for NCBI, ENA, GBIF, OBIS or QIIME 2. Python runs inside your browser, so your files stay on this computer.</p></div>
+  <div id="py" role="status"><i></i><span>Starting Python…</span></div>
+</div></header>
+
+<style>
+.wrap{max-width:1240px;margin:auto;display:grid;grid-template-columns:210px minmax(0,1fr);gap:40px;padding:32px max(5vw,16px) 80px}
+nav.rail ol{list-style:none;margin:0;padding:0;position:sticky;top:24px;display:grid;gap:4px}
+nav.rail a{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:8px;color:var(--ink);text-decoration:none}
+nav.rail a b{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line);font-size:14px;flex:none}
+nav.rail a.done b{background:var(--sea);border-color:var(--sea);color:#fff}
+nav.rail a:hover{background:var(--sea2)}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr);gap:20px}nav.rail ol{position:static;display:flex;flex-wrap:wrap}nav.rail a span{display:none}}
+.step{padding-bottom:36px;margin-bottom:36px;border-bottom:1px solid var(--line);scroll-margin-top:16px}
+.step h2{font-size:clamp(24px,3vw,32px);display:flex;gap:14px;align-items:baseline}
+.step h2 small{font-size:15px;color:var(--mute);font-weight:400}
+.lead{color:var(--mute);margin:8px 0 18px;max-width:70ch}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:14px 0}
+label.f{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.note{font-size:14px;color:var(--mute)}
+.msg{margin:12px 0;padding:12px 14px;border-radius:8px;background:var(--sea2)}
+.msg.bad{background:var(--coralbg)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips label{display:flex;gap:6px;align-items:center;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:22px;cursor:pointer;font-size:15px}
+.chips input{width:18px;height:18px}
+.work{display:inline-flex;gap:8px;align-items:center;color:var(--mute);font-size:15px}
+.work::before{content:"";width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--sea);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
+</style>
+<div class="wrap">
+<nav class="rail" aria-label="Steps"><ol>
+  <li><a href="#files" id="n-files"><b>1</b><span>Your files</span></a></li>
+  <li><a href="#map" id="n-map"><b>2</b><span>Map sample information</span></a></li>
+  <li><a href="#methods" id="n-methods"><b>3</b><span>Methods and project</span></a></li>
+  <li><a href="#build" id="n-build"><b>4</b><span>Build the workbook</span></a></li>
+  <li><a href="#check" id="n-check"><b>5</b><span>Check and download</span></a></li>
+  <li><a href="#export" id="n-export"><b>6</b><span>Export</span></a></li>
+</ol></nav>
+<main>
+
+<style>
+.drop{border:2px dashed var(--line);border-radius:12px;padding:28px;display:grid;gap:12px;justify-items:start;background:var(--sea2)}
+.drop.over{border-color:var(--sea)}
+.drop input{max-width:100%}
+.kind{font-weight:600}
+</style>
+<section class="step" id="files">
+  <h2>1. Your files</h2>
+  <p class="lead">Add your sample sheet, OTU or ASV tables (with taxonomy if you have it), your methods as text, Word or PDF, and a sequencing run report if you have one. Nothing is uploaded: the files go only to the Python running in this page.</p>
+  <div class="drop" id="drop">
+    <strong>Drop files here, or choose them</strong>
+    <input type="file" id="pick" multiple>
+    <div class="row" style="margin:0"><button class="quiet" id="demo">Use the SEA-MES example</button>
+    <span class="note">13 seawater samples, a 16S fish ASV table and the methods (Deagle et al. 2025)</span></div>
+  </div>
+  <div id="files-out"></div>
+</section>
+
+<style>
+.rv td:nth-child(2){min-width:16ch}.rv td:nth-child(5){min-width:150px}
+.rv tr.need{background:var(--coralbg)}
+.call{font-size:13px;padding:2px 8px;border-radius:10px;background:var(--sea2);white-space:nowrap}
+.call.review{background:var(--coral);color:#fff}
+.ex{color:var(--mute);font-size:14px;max-width:26ch;overflow-wrap:anywhere}
+.why{font-size:13px;color:var(--mute);margin-top:4px}
+#count{font-weight:600}
+</style>
+<section class="step" id="map">
+  <h2>2. Map sample information</h2>
+  <p class="lead">The mapper matches each column of your sample sheet to a FAIRe term. Check every match. Those marked <span class="call review">review</span> need your decision: Accept, Reject (keeps the column under its own name) or Change to another term.</p>
+  <div class="row">
+    <label class="f">Sample sheet<select id="m-table"></select></label>
+    <label class="f">Header row<input type="number" id="m-header" value="1" min="1" style="width:6em"></label>
+    <label class="f">Assay type<select id="m-type"><option value="metabarcoding">Metabarcoding</option><option value="targeted">Targeted (qPCR or ddPCR)</option></select></label>
+    <label class="f">Earlier review sheet (optional)<select id="m-earlier"><option value="">None</option></select></label>
+  </div>
+  <p class="note" style="margin-top:-6px">An earlier review sheet, from this page, Galaxy or the FAIRe tools app, carries its decisions over: only new columns, and those whose proposed term has changed, are left for you.</p>
+  <div class="f note" style="margin-bottom:6px">Sample types</div>
+  <div class="chips" id="m-st"></div>
+  <div class="row"><button id="run-map" disabled>Map sample information</button><span id="map-work"></span></div>
+  <div id="map-out"></div>
+</section>
+
+<style>
+.pair{border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;gap:6px;margin:8px 0}
+.pair .top{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.pair .seq{font-family:"IBM Plex Mono",monospace;font-size:13px;overflow-wrap:anywhere;color:var(--mute)}
+.pair input[type=checkbox],.md input[type=checkbox]{width:20px;height:20px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:28px}
+.pv td input{width:100%}
+</style>
+<section class="step" id="methods">
+  <h2>3. Methods and project</h2>
+  <p class="lead">Find the primers and other method details in your methods text, then give the values that apply to the whole project. Values for one assay carry its name.</p>
+  <div class="f note" style="margin-bottom:6px">Methods files</div>
+  <div class="chips" id="t-files"></div>
+  <div class="row"><button id="run-primers" disabled>Find primers</button><button id="run-details" disabled>Find method details</button><span id="meth-work"></span></div>
+  <div class="two">
+    <div><h3>Primers</h3><div id="primers-out" class="note">Not searched yet.</div></div>
+    <div><h3>Method details</h3><div id="details-out" class="note">Not searched yet.</div></div>
+  </div>
+  <h3 style="margin-top:28px">Project values <small class="note" id="pv-n"></small></h3>
+  <div class="scroll" style="max-height:440px;overflow-y:auto;border:1px solid var(--line);border-radius:8px"><table class="pv stack"><thead><tr><th>FAIRe term</th><th>Value</th><th>Assay</th><th></th></tr></thead><tbody id="pv-body"></tbody></table></div>
+  <div class="row">
+    <label class="f">FAIRe term<input type="text" id="pv-term" list="proj-terms" placeholder="e.g. project_contact"></label>
+    <label class="f">Value<input type="text" id="pv-value"></label>
+    <label class="f">Assay (if for one)<input type="text" id="pv-assay" style="width:9em"></label>
+    <button class="quiet" id="pv-add">Add</button>
+  </div>
+  <div id="pv-missing" class="note"></div>
+  <datalist id="proj-terms"></datalist><datalist id="samp-terms"></datalist>
+</section>
+
+<style>.otu{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;align-items:end;padding:12px 0;border-bottom:1px solid var(--line)}</style>
+<section class="step" id="build">
+  <h2>4. Add DNA results and build the workbook</h2>
+  <p class="lead">Name the study, then give each OTU or ASV table with what it holds. The workbook follows the FAIRe template, with your sample sheet as sampleMetadata.</p>
+  <div class="row">
+    <label class="f">Project ID<input type="text" id="b-pid" placeholder="e.g. SEA-MES_eDNA"></label>
+    <label class="f">Assay name<input type="text" id="b-assay" placeholder="e.g. Fish16S"></label>
+  </div>
+  <h3>OTU or ASV tables</h3><div id="otus"></div>
+  <div class="row"><button class="quiet" id="add-otu">Add a table</button></div>
+  <h3>Sequencing run report <small class="note">(optional)</small></h3>
+  <div class="otu"><label class="f">File<select id="lib-file"></select></label><label class="f">Assay<input type="text" id="lib-assay"></label><label class="f">Rows for this assay contain<input type="text" id="lib-filter"></label></div>
+  <div class="row"><button id="run-build" disabled>Build the workbook</button><span id="build-work"></span></div>
+  <div id="build-out"></div>
+</section>
+
+<style>.sum{display:flex;flex-wrap:wrap;gap:12px;margin:14px 0}.sum div{padding:14px 18px;border-radius:10px;background:var(--sea2);min-width:200px}.sum b{display:block;font-size:22px}.sum .bad{background:var(--coralbg)}</style>
+<section class="step" id="check">
+  <h2>5. Check and download</h2>
+  <p class="lead">FAIRe-fier checks the workbook against the FAIRe checklist as soon as it is built. A pass means the format is right; it does not check that the values are true.</p>
+  <div id="check-out" class="note">Build the workbook first.</div>
+  <div class="row"><button id="dl-wb" disabled>Download the workbook</button><button class="quiet" id="dl-hl" disabled>Download FAIRe-fier's marked copy</button><button class="quiet" id="dl-rv" disabled>Download the review sheet</button></div>
+  <p class="note" id="about">The same tools run in Galaxy and the FAIRe tools app, from <a href="https://github.com/FAIR-eDNA/FAIRe-Galaxy">FAIR-eDNA/FAIRe-Galaxy</a>.</p>
+</section>
+
+<style>
+.ex-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:18px}
+.card{border:1px solid var(--line);border-radius:12px;padding:18px;display:grid;gap:12px;align-content:start}
+.card h3{font-size:20px}
+.card .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px}
+.card textarea{font:inherit;font-size:16px;min-height:72px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;width:100%}
+.card input[type=text],.card select{width:100%}
+.prev{font:13px/1.45 "IBM Plex Mono",monospace;background:var(--sea2);padding:10px;border-radius:8px;max-height:200px;overflow:auto;white-space:pre}
+</style>
+<section class="step" id="export" style="border:0">
+  <h2>6. Export</h2>
+  <p class="lead">Convert the workbook for a database or for analysis. Each export downloads as a zip of the files to submit or use. edna2obis is not offered here: it looks names up in WoRMS and GBIF in a way that cannot run in a web browser. Use FAIRe to Darwin Core for OBIS or GBIF, or edna2obis in Galaxy or the FAIRe tools app.</p>
+  <div class="ex-grid">
+    <div class="card" data-ex="biosample"><h3>NCBI BioSample</h3>
+      <p class="note">A batch table of samples for NCBI's BioSample submission portal.</p>
+      <div class="fields">
+        <label class="f">Organism for samples with none<select id="x-bs-org"></select></label>
+        <label class="f">BioProject (if registered)<input type="text" id="x-bs-proj" placeholder="PRJNA…"></label>
+        <label class="f">Empty mandatory fields<select id="x-bs-fill"><option value="stop">Stop and list them</option><option>not collected</option><option>not provided</option><option>not applicable</option><option>missing</option></select></label>
+        <label class="f">Field that tells apart identical samples<input type="text" id="x-bs-dup" placeholder="e.g. replicate"></label>
+      </div><div class="row" style="margin:0"><button data-run="biosample">Make the BioSample table</button></div><div class="res"></div></div>
+    <div class="card" data-ex="sra"><h3>NCBI SRA</h3>
+      <p class="note">The SRA metadata table that links each sequencing library to its BioSample.</p>
+      <div class="fields"><label class="f">Organism<select id="x-sra-org"></select></label></div>
+      <div class="row" style="margin:0"><button data-run="sra">Make the SRA table</button></div><div class="res"></div></div>
+    <div class="card" data-ex="ena"><h3>ENA samples</h3>
+      <p class="note">Sample XML for ENA's Webin. Experiments and runs need the receipt ENA returns, so make those in Galaxy or the FAIRe tools app.</p>
+      <div class="fields">
+        <label class="f">Centre name, as on your Webin account<input type="text" id="x-ena-centre" placeholder="e.g. CSIRO"></label>
+        <label class="f">Sample taxon<select id="x-ena-taxon"><option value="408172">marine metagenome (408172)</option><option value="449393">freshwater metagenome (449393)</option><option value="1169740">aquatic metagenome (1169740)</option></select></label>
+      </div><div class="row" style="margin:0"><button data-run="ena">Make the ENA sample XML</button></div><div class="res"></div></div>
+    <div class="card" data-ex="qiime"><h3>QIIME 2</h3>
+      <p class="note">A sample metadata file and a manifest of sequence files for each assay, ready for QIIME 2.</p>
+      <div class="fields">
+        <label class="f">Sample IDs from<select id="x-q-col"><option value="lib_id">lib_id (one per library)</option><option value="samp_name">samp_name</option></select></label>
+        <label class="f">Folder holding the sequence files<input type="text" id="x-q-dir" value="/path/to/sequences"></label>
+      </div><div class="row" style="margin:0"><button data-run="qiime">Make the QIIME 2 files</button></div><div class="res"></div></div>
+    <div class="card" data-ex="dwc"><h3>Darwin Core for GBIF or OBIS</h3>
+      <p class="note">A Darwin Core Archive of occurrences with their DNA data, and a report of what to check before you publish.</p>
+      <div class="fields">
+        <label class="f">Check for<select id="x-d-target"><option value="gbif">GBIF</option><option value="obis">OBIS</option><option value="both">Both</option></select></label>
+        <label class="f">Country code (if not clear from geo_loc_name)<input type="text" id="x-d-cc" placeholder="e.g. AU"></label>
+        <label class="f">Dataset title<input type="text" id="x-d-title"></label>
+        <label class="f">Contact given name<input type="text" id="x-d-given"></label>
+        <label class="f">Contact surname<input type="text" id="x-d-sur"></label>
+        <label class="f">Organisation<input type="text" id="x-d-org"></label>
+        <label class="f">Email<input type="text" id="x-d-email"></label>
+      </div>
+      <label class="f">Abstract<textarea id="x-d-abs"></textarea></label>
+      <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="x-d-abs0" checked style="width:20px;height:20px">Include absences (targeted assays)</label>
+      <div class="row" style="margin:0"><button data-run="dwc">Make the Darwin Core Archive</button></div><div class="res"></div></div>
+  </div>
+</section>
+</main></div>
+
+<script type="module">
+{
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const S = { files: [], review: [], primers: [], details: [], pv: [], terms: [], otus: [], built: null, checked: null, demo: false };
+const SAMPLE_TYPES = ['Water', 'Soil', 'Sediment', 'Air', 'HostAssociated', 'MicrobialMatBiofilm', 'SymbiontAssociated', 'other'];
+
+// ---- the Python worker. The page fetches the worker's code and the two zips of Python code itself, and
+// starts the worker from a blob: URL, which the artifact viewer's sandboxed frame allows.
+const pending = new Map(); let nextId = 1, heard = false;
+const own = async (u) => { const r = await fetch(u); if (!r.ok) throw new Error(`${u}: ${r.status}`); return r; };
+const started = (async () => {
+  const cfg = await (await own('assets.json')).json();
+  if (cfg.version) $('about').insertAdjacentText('beforeend', ` This page runs FAIRe mapper ${cfg.version.mapper} and FAIRe-fier ${cfg.version.fairefier}, from ${cfg.version.release}.`);
+  const src = await (await own('worker.js')).text();
+  const w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })), { type: 'module' });
+  w.onmessage = ({ data }) => {
+    heard = true;
+    if (data.log) { S.lastLog = data.log; return; }
+    if (data.status) return pyStatus(data.status);
+    const p = pending.get(data.id); pending.delete(data.id);
+    data.error ? p.reject(new Error(data.error)) : p.resolve(data.result);
+  };
+  w.onerror = (e) => pyStatus('failed: ' + (e.message || 'the Python worker stopped'));
+  pyStatus('Downloading Python (about 25 MB the first time)');
+  const names = Object.keys(cfg.files || {});
+  const got = await Promise.all([cfg.pylibs, cfg.tools, ...names.map((k) => cfg.files[k])].map(async (u) => (await own(u)).arrayBuffer()));
+  const [pylibs, tools] = got, files = Object.fromEntries(names.map((k, i) => [k, got[i + 2]]));
+  w.postMessage({ init: { pyodide: cfg.pyodide, files, pylibs, tools } }, got);
+  return w;
+})();
+started.catch((e) => pyStatus('failed: ' + e.message));
+setTimeout(() => { if (!heard) pyStatus('failed: no answer from the Python worker after 60 s'); }, 60000);
+const post = async (m, transfer) => { const w = await started; return new Promise((resolve, reject) => { const id = nextId++; pending.set(id, { resolve, reject }); w.postMessage({ id, ...m }, transfer || []); }); };
+const call = async (fn, ...args) => JSON.parse(await post({ fn, args }));
+let t0 = performance.now(), stage = 'Starting Python', stageAt = performance.now();
+// While Python starts, the badge shows how long the current stage has taken, and the latest problem
+// Python reported; a stage that takes over 3 minutes is reported as stuck
+const tick = setInterval(() => {
+  const el = $('py');
+  if (el.className) return clearInterval(tick);
+  const secs = Math.round((performance.now() - stageAt) / 1000);
+  el.querySelector('span').textContent = `${stage}… ${secs} s` + (S.lastLog ? ` (${S.lastLog})` : '');
+  if (secs > 180) { clearInterval(tick); pyStatus(`failed: stuck on "${stage}" for 3 minutes` + (S.lastLog ? `; last message: ${S.lastLog}` : '')); }
+}, 1000);
+function pyStatus(s) {
+  const el = $('py'), secs = ((performance.now() - t0) / 1000).toFixed(0);
+  if (s !== 'ready' && !s.startsWith('failed')) { stage = s; stageAt = performance.now(); }
+  if (s === 'ready') { el.className = 'ready'; el.querySelector('span').textContent = `Python ready (${secs} s)`; onReady(); }
+  else if (s.startsWith('failed')) { el.className = 'failed'; el.querySelector('span').textContent = 'Python could not start: ' + s.slice(8);
+    if (S.queued) $('files-out').innerHTML = `<div class="msg bad">Python could not start, so the files cannot be read: ${esc(s.slice(8))}</div>`; }
+  else el.querySelector('span').textContent = s + '…';
+}
+async function onReady() {
+  S.terms = await call('terms');
+  $('proj-terms').innerHTML = S.terms.filter((t) => t.sheet.includes('projectMetadata')).map((t) => `<option value="${esc(t.term)}">`).join('');
+  $('samp-terms').innerHTML = S.terms.filter((t) => t.sheet.includes('sampleMetadata')).map((t) => `<option value="${esc(t.term)}">`).join('');
+  for (const id of ['run-map', 'run-primers', 'run-details', 'run-build']) $(id).disabled = false;
+  if (S.queued) { const q = S.queued; S.queued = null; await addFiles(q); }
+}
+// A working message with a seconds counter, so a slow step shows it is still going
+const timers = {};
+const busy = (id, text) => {
+  clearInterval(timers[id]);
+  $(id).innerHTML = text ? `<span class="work">${esc(text)} <span class="secs"></span></span>` : '';
+  if (!text) return;
+  const t = performance.now();
+  timers[id] = setInterval(() => { const el = $(id).querySelector('.secs'); if (!el) return clearInterval(timers[id]);
+    const s = Math.round((performance.now() - t) / 1000); el.textContent = s >= 2 ? `(${s} s)` : ''; }, 1000);
+};
+const done = (step) => $('n-' + step).classList.add('done');
+const fail = (box, r) => { $(box).innerHTML = `<div class="msg bad"><strong>That step stopped.</strong><pre class="scroll" style="white-space:pre-wrap;font-size:13px">${esc((r.log || r.message || '').trim().split('\n').slice(-12).join('\n'))}</pre></div>`; };
+
+// ---- 1. files
+$('m-st').innerHTML = SAMPLE_TYPES.map((t) => `<label><input type="checkbox" value="${t}">${t}</label>`).join('');
+async function addFiles(list) {
+  if ($('py').className !== 'ready') { S.queued = list; $('files-out').innerHTML = '<p class="work">Waiting for Python to start</p>'; return; }
+  for (const f of list) {
+    await post({ write: { name: f.name, data: f.data } }, [f.data]);
+    if (!S.files.includes(f.name)) S.files.push(f.name);
+  }
+  busy('files-out', 'Working out what each file is');
+  const r = await call('identify');
+  clearInterval(timers['files-out']);
+  S.kinds = Object.fromEntries(r.rows.map((x) => [x.file, x.kind]));
+  $('files-out').innerHTML = `<div class="scroll"><table class="stack"><thead><tr><th>File</th><th>What it looks like</th><th>Use it as</th></tr></thead><tbody>${
+    r.rows.map((x) => `<tr><td>${esc(x.file)}</td><td><span class="kind">${esc(x.kind)}</span><div class="why">${esc(x['looks like'])}</div></td><td>${esc(x['give it as'])}</td></tr>`).join('')}</tbody></table></div><p class="note">Worked out in ${r.seconds} s.</p>`;
+  fillFileChoices(); done('files');
+}
+function fillFileChoices() {
+  const opt = (kinds, blank) => (blank ? '<option value="">None</option>' : '') + S.files.filter((f) => !kinds || kinds.includes(S.kinds?.[f])).map((f) => `<option>${esc(f)}</option>`).join('');
+  $('m-table').innerHTML = opt(['sample table']) || opt();
+  $('m-earlier').innerHTML = '<option value="">None</option>' + S.files.filter((f) => S.kinds?.[f] === 'crosswalk' || /\.xlsx$/i.test(f) && S.kinds?.[f] !== 'sample table')
+    .map((f) => `<option${S.kinds?.[f] === 'crosswalk' ? ' selected' : ''}>${esc(f)}</option>`).join('');
+  $('t-files').innerHTML = S.files.filter((f) => S.kinds?.[f] === 'text' || /\.(txt|md|docx|pdf)$/i.test(f)).filter((f) => !/\.xml$/i.test(f))
+    .map((f) => `<label><input type="checkbox" value="${esc(f)}" checked>${esc(f)}</label>`).join('') || '<span class="note">No text files yet.</span>';
+  $('lib-file').innerHTML = opt(['library table'], true);
+  if (!S.otus.length) for (const f of S.files.filter((f) => S.kinds?.[f] === 'OTU or ASV table')) S.otus.push({ file: f, stage: 'final', run: '', taxa: '', sequences: '' });
+  drawOtus();
+}
+const readFiles = async (fl) => Promise.all([...fl].map(async (f) => ({ name: f.name, data: await f.arrayBuffer() })));
+$('pick').onchange = async (e) => addFiles(await readFiles(e.target.files));
+$('drop').ondragover = (e) => { e.preventDefault(); $('drop').classList.add('over'); };
+$('drop').ondragleave = () => $('drop').classList.remove('over');
+$('drop').ondrop = async (e) => { e.preventDefault(); $('drop').classList.remove('over'); addFiles(await readFiles(e.dataTransfer.files)); };
+
+const DEMO = { dir: 'demo/seames/', files: ['SEA-MES_10L_samples.csv', '4_SEA-MES_16S_ASV_level_output_with_seq.csv', '5_SEA_MES_Fish16S_Tax_Feb_27_2025.csv', 'methods.txt', 'SEA-MES_notes.md', 'filereport_read_run_PRJNA1263580.tsv'],
+  decisions: { Control_Neg: 'Accept', '*depth': 'Accept', samp_vol_we_dna_ext: 'Accept', sample_title: 'Reject', replicate: 'Reject', bioproject_accession: 'Reject', Location: 'Reject' },
+  values: [['targetTaxonomicAssay', 'Fish (teleosts and elasmobranchs)'], ['recordedBy', 'missing: not provided'], ['project_contact', 'Bruce Deagle'], ['institution', 'CSIRO'], ['license', 'https://creativecommons.org/licenses/by/4.0/legalcode'], ['samp_vol_we_dna_ext_unit', 'mL']] };
+$('demo').onclick = async () => {
+  S.demo = true; $('demo').disabled = true;
+  // a copy whose host does not serve .tsv keeps the file as .tsv.txt
+  const get = async (f) => { let r = await fetch(DEMO.dir + f); if (!r.ok) r = await fetch(DEMO.dir + f + '.txt'); return r.arrayBuffer(); };
+  const list = await Promise.all(DEMO.files.map(async (f) => ({ name: f, data: await get(f) })));
+  for (const c of $('m-st').querySelectorAll('input')) c.checked = c.value === 'Water';
+  $('b-pid').value = 'SEA-MES_eDNA'; $('b-assay').value = 'Fish16S';
+  $('x-bs-org').value = $('x-sra-org').value = 'seawater metagenome'; $('x-bs-fill').value = 'not collected'; $('x-bs-dup').value = 'replicate';
+  $('x-ena-centre').value = 'CSIRO'; $('x-d-cc').value = 'AU'; $('x-d-title').value = 'Fish eDNA from SEA-MES seawater samples';
+  $('x-d-given').value = 'Bruce'; $('x-d-sur').value = 'Deagle'; $('x-d-org').value = 'CSIRO'; $('lib-assay').value = 'Fish16S'; $('lib-filter').value = '16SFish';
+  S.otus = [{ file: '4_SEA-MES_16S_ASV_level_output_with_seq.csv', stage: 'raw', run: 'AGRF_2024-12', taxa: '', sequences: '' },
+            { file: '5_SEA_MES_Fish16S_Tax_Feb_27_2025.csv', stage: 'final', run: 'AGRF_2024-12', taxa: '', sequences: '' }];
+  await addFiles(list);
+  $('lib-file').value = 'filereport_read_run_PRJNA1263580.tsv';
+};
+
+// ---- 2. map
+$('run-map').onclick = async () => {
+  const st = [...$('m-st').querySelectorAll('input:checked')].map((c) => c.value).join(',');
+  if (!$('m-table').value) return ($('map-out').innerHTML = '<div class="msg bad">Add your sample sheet in step 1 first.</div>');
+  busy('map-work', 'Matching columns to FAIRe terms');
+  const r = await call('map_table', $('m-table').value, $('m-type').value, st, $('m-header').value, $('m-earlier').value);
+  busy('map-work');
+  if (!r.ok) return fail('map-out', r);
+  S.review = r.review.map((x) => ({ ...x, decision: x["Reviewer's decision"] || '', replacement: x['Replacement FAIRe term'] || '' }));
+  drawReview(r.seconds); done('map');
+};
+const needs = (x) => x["Mapper's call"].startsWith('review') && !x.decision;
+function drawReview(secs) {
+  const n = S.review.filter(needs).length;
+  $('map-out').innerHTML = `<div class="row"><span id="count">${n ? `${n} decision${n > 1 ? 's' : ''} still needed` : 'No decisions still needed'}</span>${S.demo ? '<button class="quiet" id="authors">Fill in the authors\' answers</button>' : ''}${secs ? `<span class="note">Mapped in ${secs} s.</span>` : ''}</div>
+  <div class="scroll"><table class="rv stack"><thead><tr><th>Your column</th><th>Examples</th><th>Proposed FAIRe term</th><th>Mapper's call</th><th>Your decision</th></tr></thead><tbody>${
+    S.review.map((x, i) => `<tr class="${needs(x) ? 'need' : ''}"><td class="term">${esc(x['Input term'])}</td><td class="ex">${esc(x['Example values'])}</td>
+    <td><span class="term">${esc(x['Proposed FAIRe term'] || '—')}</span><details class="why"><summary>Why</summary>${esc(x["Mapper's reasoning"])}${x['Also check'] ? '<br>' + esc(x['Also check']) : ''}</details></td>
+    <td><span class="call ${x["Mapper's call"].startsWith('review') ? 'review' : ''}">${esc(x["Mapper's call"])}</span></td>
+    <td><select data-i="${i}" class="dec" aria-label="Decision for ${esc(x['Input term'])}"><option value=""></option>${['Accept', 'Reject', 'Change'].map((d) => `<option${x.decision === d ? ' selected' : ''}>${d}</option>`).join('')}</select>${x.decision === 'Change' ? `<input type="text" data-i="${i}" class="rep" list="samp-terms" value="${esc(x.replacement)}" placeholder="FAIRe term" aria-label="Replacement for ${esc(x['Input term'])}" style="margin-top:6px;width:100%">` : ''}</td></tr>`).join('')}</tbody></table></div>`;
+  for (const s of document.querySelectorAll('.dec')) s.onchange = () => { S.review[s.dataset.i].decision = s.value; drawReview(); };
+  for (const s of document.querySelectorAll('.rep')) s.onchange = () => { S.review[s.dataset.i].replacement = s.value.trim(); };
+  if ($('authors')) $('authors').onclick = () => { for (const x of S.review) if (DEMO.decisions[x['Input term']]) x.decision = DEMO.decisions[x['Input term']]; drawReview(); };
+}
+
+// ---- 3. methods and project values
+const texts = () => [...$('t-files').querySelectorAll('input:checked')].map((c) => c.value).join(',');
+const likely = (x) => (x.how_likely || '').split(':')[0];
+const pairName = (x) => (x.assay_name || (x.target_gene || '').split(' ')[0]).replace(/[^A-Za-z0-9_-]+/g, '_').replace(/^_+|_+$/g, '');
+$('run-primers').onclick = async () => {
+  busy('meth-work', 'Searching the methods for primers');
+  const r = await call('primers', texts()); busy('meth-work');
+  if (!r.ok) return fail('primers-out', r);
+  S.primers = r.rows; S.primerFields = r.fields;
+  const shown = S.primers.map((x, i) => [x, i]).filter(([x]) => likely(x) !== 'less likely');
+  $('primers-out').innerHTML = shown.length ? shown.map(([x, i]) => `<div class="pair"><div class="top"><input type="checkbox" id="pp${i}" ${likely(x) === 'exact match' && (!S.demo || pairName(x) === 'Fish16S') ? 'checked' : ''}><label for="pp${i}"><strong>${esc(x.pcr_primer_name_forward)} / ${esc(x.pcr_primer_name_reverse)}</strong> · ${esc(x.target_gene)}</label></div>
+    <div class="note">${esc(x.how_likely)}</div><div class="seq">${esc(x.pcr_primer_forward)}<br>${esc(x.pcr_primer_reverse)}</div>
+    <label class="f">Add under the assay name<input type="text" id="pn${i}" value="${esc(pairName(x))}"></label></div>`).join('') + '<button class="quiet" id="add-pairs">Add the ticked pairs</button>'
+    : '<p>No primer pairs found in these files.</p>';
+  if ($('add-pairs')) $('add-pairs').onclick = () => {
+    for (const [x, i] of shown) if ($('pp' + i).checked) {
+      const a = $('pn' + i).value.trim();
+      for (const f of S.primerFields) if ((x[f] || '').trim()) setPv(f, x[f], a);
+    }
+    drawPv();
+  };
+};
+$('run-details').onclick = async () => {
+  busy('meth-work', 'Searching the methods for other details');
+  const r = await call('method_details', texts(), $('b-assay').value.trim(), $('m-type').value); busy('meth-work');
+  if (!r.ok) return fail('details-out', r);
+  S.details = r.rows;
+  $('details-out').innerHTML = `<div class="scroll" style="max-height:420px;overflow-y:auto"><table class="md stack"><thead><tr><th></th><th>FAIRe term</th><th>Value found</th><th>How reliable</th></tr></thead><tbody>${
+    S.details.map((x, i) => `<tr><td><input type="checkbox" id="md${i}" ${x.confidence === 'reliable' ? 'checked' : ''} aria-label="Keep ${esc(x.term)}"></td><td class="term">${esc(x.term)}</td><td>${esc(x.value)}<div class="why">${esc((x.evidence || '').slice(0, 160))}</div></td><td>${esc(x.confidence)}</td></tr>`).join('')}</tbody></table></div><button class="quiet" id="add-md" style="margin-top:10px">Add the ticked values</button>`;
+  $('add-md').onclick = () => { S.details.forEach((x, i) => { if ($('md' + i).checked) setPv(x.term, x.value, x.assay || ''); }); drawPv(); };
+};
+function setPv(term, value, assay) {
+  S.pv = S.pv.filter((p) => !(p.term === term && p.assay === assay));
+  S.pv.push({ term, value, assay });
+}
+function drawPv() {
+  $('pv-n').textContent = S.pv.length ? `${S.pv.length} values` : '';
+  $('pv-body').innerHTML = S.pv.map((p, i) => `<tr><td class="term">${esc(p.term)}</td><td><input type="text" data-i="${i}" class="pvv" value="${esc(p.value)}" aria-label="Value of ${esc(p.term)}"></td><td>${esc(p.assay)}</td><td><button class="quiet" data-i="${i}" aria-label="Remove ${esc(p.term)}">Remove</button></td></tr>`).join('') || '<tr><td colspan="4" class="note">No values yet.</td></tr>';
+  for (const el of document.querySelectorAll('.pvv')) el.onchange = () => { S.pv[el.dataset.i].value = el.value; };
+  for (const el of $('pv-body').querySelectorAll('button')) el.onclick = () => { S.pv.splice(el.dataset.i, 1); drawPv(); };
+  const have = new Set(S.pv.map((p) => p.term)), skip = new Set(['project_id', 'assay_name', 'assay_type', 'checkls_ver']);
+  const mb = $('m-type').value === 'metabarcoding';
+  if (mb) skip.add('pcr_0_1');   // the build gives 1 for a metabarcoding study
+  const miss = S.terms.filter((t) => t.sheet === 'projectMetadata' && t.level === 'M' && !have.has(t.term) && !skip.has(t.term)
+    && !(mb && t.section === 'Targeted assay detection')).map((t) => t.term);
+  $('pv-missing').innerHTML = (miss.length ? `Mandatory project terms with no value yet: <span class="term">${miss.map(esc).join(', ')}</span>` : 'Every mandatory project term has a value.') +
+    (S.demo ? ' <button class="quiet" id="demo-pv">Add the authors\' values</button>' : '');
+  if ($('demo-pv')) $('demo-pv').onclick = () => {
+    for (const [t, v] of DEMO.values) setPv(t, v, '');
+    for (const p of S.pv) if (p.term === 'ampliconSize' && p.value.startsWith('~')) p.value = '180-230';
+    drawPv();
+  };
+  if (S.pv.length) done('methods');
+}
+$('m-type').onchange = drawPv;
+$('pv-add').onclick = () => {
+  const t = $('pv-term').value.trim(), v = $('pv-value').value.trim();
+  if (!t || !v) return;
+  setPv(t, v, $('pv-assay').value.trim()); $('pv-term').value = $('pv-value').value = ''; drawPv();
+};
+
+// ---- 4. build
+function drawOtus() {
+  const fo = (sel, blank) => (blank ? '<option value="">None</option>' : '') + S.files.map((f) => `<option${f === sel ? ' selected' : ''}>${esc(f)}</option>`).join('');
+  $('otus').innerHTML = S.otus.map((o, i) => `<div class="otu"><label class="f">Table<select data-i="${i}" data-k="file">${fo(o.file)}</select></label>
+    <label class="f">Stage<select data-i="${i}" data-k="stage"><option value="final"${o.stage === 'final' ? ' selected' : ''}>Final (curated)</option><option value="raw"${o.stage === 'raw' ? ' selected' : ''}>Raw</option></select></label>
+    <label class="f">Sequencing run ID<input type="text" data-i="${i}" data-k="run" value="${esc(o.run)}"></label>
+    <label class="f">Taxonomy table (if separate)<select data-i="${i}" data-k="taxa">${fo(o.taxa, true)}</select></label>
+    <button class="quiet" data-x="${i}">Remove</button></div>`).join('') || '<p class="note">No OTU tables yet.</p>';
+  for (const el of $('otus').querySelectorAll('[data-k]')) el.onchange = () => { S.otus[el.dataset.i][el.dataset.k] = el.value; };
+  for (const el of $('otus').querySelectorAll('[data-x]')) el.onclick = () => { S.otus.splice(el.dataset.x, 1); drawOtus(); };
+}
+$('add-otu').onclick = () => { S.otus.push({ file: S.files[0] || '', stage: 'final', run: '', taxa: '', sequences: '' }); drawOtus(); };
+$('run-build').onclick = async () => {
+  const pid = $('b-pid').value.trim(), assay = $('b-assay').value.trim();
+  if (!S.review.length) return ($('build-out').innerHTML = '<div class="msg bad">Map your sample information in step 2 first.</div>');
+  if (!pid) return ($('build-out').innerHTML = '<div class="msg bad">Give a project ID.</div>');
+  busy('build-work', 'Saving your decisions');
+  await call('save_review', JSON.stringify(S.review.map((x) => ({ input: x['Input term'], decision: x.decision, replacement: x.replacement }))));
+  busy('build-work', 'Building the workbook');
+  const settings = { table: $('m-table').value, header_row: $('m-header').value, assay_type: $('m-type').value,
+    sample_types: [...$('m-st').querySelectorAll('input:checked')].map((c) => c.value).join(','), project_id: pid, assay_name: assay,
+    date_order: 'stop', project_values: S.pv, otu: S.otus.filter((o) => o.file).map((o) => ({ ...o, assay })),
+    library: $('lib-file').value ? [{ file: $('lib-file').value, assay: $('lib-assay').value.trim() || assay, filter: $('lib-filter').value.trim() }] : [] };
+  const r = await call('build', JSON.stringify(settings)); busy('build-work');
+  if (!r.ok) return fail('build-out', r);
+  S.built = r; done('build');
+  const lines = r.log.split('\n');
+  const warn = lines.filter((l) => l.startsWith('WARNING')).map((l) => l.replace(/^WARNING: /, ''));
+  const wrote = lines.find((l) => l.startsWith('INFO: wrote')) || '';
+  $('build-out').innerHTML = `<div class="msg"><strong>Workbook built in ${r.seconds} s.</strong> ${esc(wrote.replace(/^INFO: /, ''))}</div>` +
+    (warn.length ? `<h3>Check these</h3><ul>${warn.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>` : '') +
+    `<details><summary>Full log</summary><pre class="scroll" style="white-space:pre-wrap;font-size:13px">${esc(r.build_log || r.log)}</pre></details>`;
+  $('dl-wb').disabled = false; $('dl-rv').disabled = false;
+  $('check-out').innerHTML = '<span class="work">FAIRe-fier is checking the workbook</span>';
+  const c = await call('check'); S.checked = c; done('check');
+  const sm = c.summary || {}, sheet = (n) => sm[n] || {};
+  const issues = (c.issues || []).filter((x) => x.level === 'error' || x.level === 'warning');
+  $('check-out').innerHTML = `<div class="sum">${['projectMetadata', 'sampleMetadata'].map((n) => `<div class="${sheet(n).valid ? '' : 'bad'}"><span class="note">${n}</span><b>${sheet(n).valid ? 'Passes' : 'Fails'}</b>${sheet(n).errors || 0} errors, ${sheet(n).warnings || 0} warnings</div>`).join('')}</div>` +
+    (issues.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Level</th><th>Sheet</th><th>Term</th><th>Message</th></tr></thead><tbody>${issues.map((x) => `<tr><td>${esc(x.level)}</td><td>${esc(x.worksheet)}</td><td class="term">${esc(x.term)}</td><td>${esc(x.message)}</td></tr>`).join('')}</tbody></table></div>` : '') +
+    `<p class="note">Checked in ${c.seconds} s.</p>`;
+  $('dl-hl').disabled = false;
+  location.hash = 'check';
+};
+
+// ---- 6. export
+const ORGANISMS = ['marine metagenome', 'seawater metagenome', 'freshwater metagenome', 'aquatic metagenome', 'estuary metagenome',
+  'marine sediment metagenome', 'freshwater sediment metagenome', 'soil metagenome', 'metagenome'];
+for (const id of ['x-bs-org', 'x-sra-org']) $(id).innerHTML = ORGANISMS.map((o) => `<option>${o}</option>`).join('');
+const v = (id) => $(id).value.trim();
+const EXPORTS = {
+  biosample: () => ['to_ncbi_biosample', v('x-bs-org'), v('x-bs-proj'), v('x-bs-fill'), v('x-bs-dup')],
+  sra: () => ['to_ncbi_sra', v('x-sra-org')],
+  ena: () => ['to_ena_samples', v('x-ena-centre'), v('x-ena-taxon')],
+  qiime: () => ['to_qiime', v('x-q-col'), v('x-q-dir')],
+  dwc: () => ['to_darwin_core', v('x-d-target'), v('x-d-cc').toUpperCase(), v('x-d-title'), v('x-d-abs'), '', v('x-d-given'), v('x-d-sur'), v('x-d-org'), v('x-d-email'), $('x-d-abs0').checked],
+};
+const kb = (n) => n < 1024 ? `${n} B` : `${(n / 1024).toFixed(n < 10240 ? 1 : 0)} kB`;
+for (const b of document.querySelectorAll('[data-run]')) b.onclick = async () => {
+  const card = b.closest('.card'), res = card.querySelector('.res'), kind = b.dataset.run;
+  if (!S.built) { res.innerHTML = '<div class="msg bad">Build the workbook in step 4 first.</div>'; return; }
+  if (kind === 'ena' && !v('x-ena-centre')) { res.innerHTML = '<div class="msg bad">Give your centre name, as registered with your Webin account.</div>'; return; }
+  res.id ||= 'res-' + kind;
+  busy(res.id, 'Converting');
+  const [fn, ...args] = EXPORTS[kind]();
+  const r = await call(fn, ...args);
+  clearInterval(timers[res.id]);
+  if (!r.ok) { const lines = r.log.trim().split('\n'); res.innerHTML = `<div class="msg bad"><strong>The conversion stopped.</strong><pre class="scroll" style="white-space:pre-wrap;font-size:13px">${esc(lines.slice(-10).join('\n'))}</pre></div>`; return; }
+  done('export');
+  res.innerHTML = `<div class="msg">Done in ${r.seconds} s: ${r.files.map((f) => `<span class="term">${esc(f.name)}</span> (${kb(f.size)})`).join(', ')}</div>` +
+    (r.preview ? `<div class="prev">${esc(r.preview)}</div>` : '') +
+    `<div class="row" style="margin:0"><button class="quiet dlz">Download ${esc(r.zip.split('/').pop())}</button></div>` +
+    `<details><summary class="note">Log</summary><pre class="scroll" style="white-space:pre-wrap;font-size:13px">${esc(r.log)}</pre></details>`;
+  res.querySelector('.dlz').onclick = () => save(r.zip, r.zip.split('/').pop());
+};
+
+// ---- downloads: the platform's save prompt where it is offered, a plain link elsewhere
+let dl = null;
+(async () => { try { dl = await window.claude?.use?.('downloads'); } catch { dl = null; } })();
+async function save(path, filename) {
+  const bytes = await post({ read: path });
+  try {
+    if (dl) return await dl.save({ filename, data: bytes });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytes])); a.download = filename; a.click();
+  } catch (e) { if (e?.code !== 'declined') alertBox(e?.message || String(e)); }
+}
+const alertBox = (m) => { $('check-out').insertAdjacentHTML('beforeend', `<div class="msg bad">${esc(m)}</div>`); };
+$('dl-wb').onclick = () => save(S.built.workbook, S.built.workbook.split('/').pop());
+$('dl-hl').onclick = () => save(S.checked.highlighted, 'fairefier_marked.xlsx');
+$('dl-rv').onclick = () => save('/work/review/review_sheet_reviewed.xlsx', 'review_sheet.xlsx');
+drawPv();
+}
+</script>
+</body>
+</html>
