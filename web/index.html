@@ -486,6 +486,8 @@ async function addFiles(list) {
   for (const f of list) {
     await post({ write: { name: f.name, data: f.data } }, [f.data]);
     if (!S.files.includes(f.name)) S.files.push(f.name);
+    // a corrected copy of the sample sheet already mapped: the matches, and any workbook, have the old values
+    if (S.review && f.name === S.mapTable) { S.tableReplaced = true; S.keptNote = ''; changed(); }
   }
   busy('files-out', 'Working out what each file is');
   const r = await call('identify');
@@ -496,6 +498,7 @@ async function addFiles(list) {
     <td><button class="quiet small" data-peek="${esc(x.file)}" data-out="fp${i}" aria-label="Preview ${esc(x.file)}">Preview</button></td></tr><tr class="peekrow"><td colspan="4" id="fp${i}"></td></tr>`).join('')}</tbody></table></div><p class="note">Worked out in ${r.seconds} s.</p>` +
     nextButton('map');
   fillFileChoices(); done('files'); setNext('map');
+  if (S.tableReplaced) { $('m-table').value = S.mapTable; drawReview(); }
 }
 function fillFileChoices() {
   const opt = (kinds, blank) => (blank ? '<option value="">None</option>' : '') + S.files.filter((f) => !kinds || kinds.includes(S.kinds?.[f])).map((f) => `<option>${esc(f)}</option>`).join('');
@@ -550,7 +553,16 @@ $('run-map').onclick = async () => {
   const r = await call('map_table', $('m-table').value, $('m-type').value, st, $('m-header').value, $('m-earlier').value);
   busy('map-work');
   if (!r.ok) return fail('map-out', r);
-  S.review = r.review.map((x) => ({ ...x, decision: x["Reviewer's decision"] || '', replacement: x['Replacement FAIRe term'] || '' }));
+  // Mapping the same table again (a corrected copy, say) keeps the decisions already made on this page
+  const before = S.mapTable === $('m-table').value ? Object.fromEntries((S.review || []).filter((x) => x.decision).map((x) => [x['Input term'], x])) : {};
+  S.review = r.review.map((x) => {
+    const o = before[x['Input term']];
+    return o ? { ...x, decision: o.decision, replacement: o.replacement, example: o.example }
+      : { ...x, decision: x["Reviewer's decision"] || '', replacement: x['Replacement FAIRe term'] || '' };
+  });
+  const kept = S.review.filter((x) => before[x['Input term']]).length;
+  S.keptNote = kept ? `Mapped again, keeping your ${kept} decision${kept === 1 ? '' : 's'}.` : '';
+  S.mapTable = $('m-table').value; S.tableReplaced = false; S.checks = r.checks || [];
   drawReview(r.seconds); done('map');
 };
 // A replacement the build would not use: not a FAIRe term for samples, nor a MIxS or Darwin Core term
@@ -582,7 +594,10 @@ function consequence(x) {
 }
 function drawReview(secs) {
   const n = S.review.filter(needs).length;
-  $('map-out').innerHTML = (S.examples ? `<div class="msg">The example decisions are filled in, each with its reason. They are the review from our trial of this dataset, based on the authors' NCBI submission, data record and answers to our questions. Look them over before you go on.</div>` : '') + `<div class="row"><span id="count">${n ? `${n} decision${n > 1 ? 's' : ''} still needed` : 'No decisions still needed'}</span>${S.demo ? '<button class="quiet" id="authors">Fill in example decisions</button>' : ''}${secs ? `<span class="note">Mapped in ${secs} s.</span>` : ''}</div>
+  const rep = (S.checks || []).find((c) => c.check === 'repeated sample names');
+  $('map-out').innerHTML = (S.tableReplaced ? `<div class="msg bad"><strong>You added a new copy of ${esc(S.mapTable)}.</strong> The matches below are from the old copy. Map it again (the button above): your decisions are kept.</div>` : '') +
+    (rep ? `<div class="msg bad"><strong>Repeated sample names:</strong> ${esc(rep.rows)} in column ${esc(rep.columns.replace(/^\*/, ''))}, counting rows as your sheet does (the header is row 1). FAIRe-fier will not check a workbook until each sample has its own name. Correct the names in your sample sheet and add it again in step 1 (it replaces this copy), then map it again: your decisions are kept, so you can carry on reviewing meanwhile.</div>` : '') +
+    (S.keptNote ? `<div class="msg">${esc(S.keptNote)}</div>` : '') + (S.examples ? `<div class="msg">The example decisions are filled in, each with its reason. They are the review from our trial of this dataset, based on the authors' NCBI submission, data record and answers to our questions. Look them over before you go on.</div>` : '') + `<div class="row"><span id="count">${n ? `${n} decision${n > 1 ? 's' : ''} still needed` : 'No decisions still needed'}</span>${S.demo ? '<button class="quiet" id="authors">Fill in example decisions</button>' : ''}${secs ? `<span class="note">Mapped in ${secs} s.</span>` : ''}</div>
   <div class="scroll"><table class="rv stack"><thead><tr><th>Your column</th><th>Examples</th><th>Proposed FAIRe term</th><th>Mapper's call</th><th>Your decision</th></tr></thead><tbody>${
     S.review.map((x, i) => `<tr id="rv${i}" class="${needs(x) ? 'need' : ''}"><td class="term">${esc(x['Input term'])}</td><td class="ex">${esc(x['Example values'])}</td>
     <td>${termHtml(x['Proposed FAIRe term'])}<details class="why"><summary>Why</summary>${esc(x["Mapper's reasoning"])}${x['Also check'] ? '<br>' + esc(x['Also check']) : ''}</details></td>
@@ -597,7 +612,7 @@ function drawReview(secs) {
     for (const x of S.review) { const d = DEMO.decisions[x['Input term']]; if (d) { x.decision = d[0]; x.example = d; } }
     S.examples = true; drawReview();
   };
-  setNext('methods');
+  if (S.tableReplaced) setNext('map', 'Map the corrected sheet again'); else setNext('methods');
 }
 
 // ---- 3. methods and project values, in three parts: primers, then method details, then project values
@@ -882,10 +897,13 @@ function drawCheck(c, note) {
     if (n.length) issues.push({ ...n[0], record: 'ALL', terms: n.map((x) => x.term) });
   }
   const nErr = ['projectMetadata', 'sampleMetadata'].reduce((n, k) => n + (sheet(k).errors || 0), 0);
+  // FAIRe-fier will not read a workbook with two samples of one name: say how to correct it
+  const dup = /Duplicate samp_name in sampleMetadata worksheet: '([^']+)'/.exec(c.log || '');
   const name = S.built.workbook.split('/').pop();
   $('final').hidden = false;
   $('final').innerHTML = `<div class="final">${FILE_SVG}<div><p class="eyebrow">Your FAIRe workbook</p><h3>${esc(name)}</h3><p>${
     c.summary?.valid ? 'FAIRe-fier passes it: the format and the required fields are right. This is the file to keep, share and convert.'
+      : dup ? 'FAIRe-fier will not check it until each sample has its own name: see below.'
       : nErr ? `FAIRe-fier found ${nErr} error${nErr === 1 ? '' : 's'}. Correct ${nErr === 1 ? 'it' : 'them'} below, then download the workbook.`
       : 'FAIRe-fier did not pass it, but lists no errors. Its own message is below.'}</p></div>
     <button id="dl-wb">Download the workbook</button></div>`;
@@ -894,9 +912,10 @@ function drawCheck(c, note) {
   const card = (n, cls) => `<div class="${cls}"><span class="sheet">${n}</span><div class="counts"><span class="pill ${sheet(n).valid ? 'ok' : 'error'}">${sheet(n).valid ? '✓ Passes' : '✗ Fails'}</span>${pill(sheet(n).errors || 0, 'error')}${pill(sheet(n).warnings || 0, 'warning')}${pill(sheet(n).notes || 0, 'note')}</div></div>`;
   const fixable = issues.some((x) => x.level !== 'note');
   // Not passed, yet no errors listed: FAIRe-fier's own message and log say why
-  const unexplained = !c.summary?.valid && !nErr ? `<div class="msg bad"><strong>FAIRe-fier did not pass the workbook, but listed no errors.</strong> Its message: ${esc(c.summary?.message || 'none')}<details><summary>FAIRe-fier's log</summary><pre class="scroll" style="white-space:pre-wrap;font-size:13px">${esc(c.log || '')}</pre></details></div>` : '';
+  const unexplained = dup ? `<div class="msg bad"><strong>More than one sample is named ${esc(dup[1])}, so FAIRe-fier will not check the workbook.</strong> FAIRe needs each sample to have its own name. Correct the names in your sample sheet and add it again in step 1 under the same name (it replaces the old copy). Then map it again in step 2 (your decisions and project values are kept), build the workbook and check it.${nextButton('files', 'Go to step 1 to add the corrected sheet')}</div>`
+    : !c.summary?.valid && !nErr ? `<div class="msg bad"><strong>FAIRe-fier did not pass the workbook, but listed no errors.</strong> Its message: ${esc(c.summary?.message || 'none')}<details><summary>FAIRe-fier's log</summary><pre class="scroll" style="white-space:pre-wrap;font-size:13px">${esc(c.log || '')}</pre></details></div>` : '';
   $('check-out').innerHTML = (note ? `<div class="msg">${note}</div>` : '') + unexplained +
-    `<div class="sum">${card('projectMetadata', 'pm')}${card('sampleMetadata', 'sm')}</div>` +
+    (dup ? '' : `<div class="sum">${card('projectMetadata', 'pm')}${card('sampleMetadata', 'sm')}</div>`) +
     (issues.length ? `<p class="note">Errors must be corrected before GBIF, OBIS, NCBI or ENA will take the data. Warnings are worth a look. Notes mark columns kept under your own headings, which don't map to FAIRe or MIxS: check you want to include each, as some repositories will not accept extra terms.${fixable ? ' Type a correction beside a problem, then apply your corrections: the page changes the workbook and checks it again.' : ''}</p>
     <div class="scroll" style="max-height:560px;overflow-y:auto"><table class="iss stack"><thead><tr><th>Level</th><th>Where</th><th>FAIRe term</th><th>What FAIRe-fier found</th><th>Your correction</th></tr></thead><tbody>${
       issues.map((x, i) => `<tr class="${S.fixes[fixKey(x)] ? 'fixed' : ''}"><td><span class="pill ${esc(x.level)}">${esc(x.level)}</span></td><td>${esc(x.worksheet)}<div class="why">${where(x)}</div></td><td>${x.terms ? x.terms.map((t) => `<span class="term">${esc(t)}</span>`).join(', ') : termHtml(x.term)}</td><td>${esc(problem(x))}</td><td>${fixCell(x, i)}</td></tr>`).join('')}</tbody></table></div>` +
@@ -918,7 +937,8 @@ function drawCheck(c, note) {
   };
   $('dl-hl').disabled = !c.highlighted;
   $('check-next').innerHTML = nextButton('export', 'Next, if you are submitting: export the workbook');
-  setNext(c.summary?.valid ? 'export' : 'check', c.summary?.valid ? 'Export (optional)' : 'Correct the errors');
+  setNext(c.summary?.valid ? 'export' : dup ? 'files' : 'check',
+    c.summary?.valid ? 'Export (optional)' : dup ? 'Add the corrected sample sheet' : 'Correct the errors');
 }
 
 // ---- 6. export

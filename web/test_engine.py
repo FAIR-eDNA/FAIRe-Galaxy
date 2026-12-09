@@ -125,6 +125,13 @@ step('Export: QIIME 2', E.to_qiime('lib_id', '/path/to/sequences'), has('metadat
 step('Export: Darwin Core', E.to_darwin_core('gbif', 'AU', 'SEA-MES eDNA', '', '', 'Bruce', 'Deagle', 'CSIRO', '', True),
      has('dwca.zip', 'report.md'))
 
+# A sample sheet with one name used twice: the mapping says which, with the rows of the sheet
+src = (E.IN / 'SEA-MES_10L_samples.csv').read_text(encoding='utf-8-sig').splitlines()
+(E.IN / 'repeated_names.csv').write_text('\n'.join([src[0], src[1], 'M056' + src[2][src[2].index(','):]] + src[3:]) + '\n')
+step('Map a sheet with a repeated sample name', E.map_table('repeated_names.csv', 'metabarcoding', 'Water', 1),
+     lambda r: None if any(c['check'] == 'repeated sample names' and c['rows'] == 'M056 (rows 2 and 3)' for c in r['checks'])
+     else f"no repeated name found: {[c['check'] for c in r['checks']]}")
+
 shutil.rmtree(work, ignore_errors=True)
 if failed:
     sys.exit(f'{len(failed)} step(s) failed: ' + ', '.join(failed))

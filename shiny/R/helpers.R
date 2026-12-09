@@ -271,6 +271,12 @@ short_log <- function(log, n = 40) {
 # The tool's own message stays in the log. Our own scripts' "ERROR:" lines are plain already, so when no
 # pattern fits, the first of them is used.
 ERROR_HELP <- list(
+  # FAIRe-fier: two samples with one name
+  c("Duplicate samp_name in sampleMetadata worksheet: '([^']+)'",
+    paste("More than one sample is named \\1, and FAIRe needs each sample to have its own name. If the workbook was built",
+          "here, correct the names in your sample table and add it again under the same name (it replaces the old copy).",
+          "Then run b. Map sample information again and keep your decisions, save the review, build the workbook (e)",
+          "and check it again. If it is your own workbook, correct samp_name in its sampleMetadata sheet and add it again.")),
   # FAIRe2MDT: no libraries of the assay and run asked for, as the workbook gives the assay no run ID
   c("assay_name '([^']+)' and seq_run_id '[^']*'\\. The workbook has: (?:[^\\n]*; )?\\1 / NA ",
     paste("The workbook gives no sequencing run ID (seq_run_id) for \\1, and FAIRe2MDT finds the libraries by assay",

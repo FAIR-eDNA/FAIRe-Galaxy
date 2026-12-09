@@ -38,7 +38,9 @@ name_list <- function(x, n = 4) {
 #   for review with no decision), n_pv, missing (mandatory project terms still to give), project_id,
 #   assay_type, n_dna, written, stale, workbook (the workbook in use, or ""), checked (NULL, or a list with
 #   valid and errors), check_current (that check was of the workbook in use, after it was written),
-#   converted (the conversions written)
+#   converted (the conversions written), table_replaced (the sample table mapped, added again since, or "").
+#   checked can instead say FAIRe-fier would not check the workbook, as two samples share a name
+#   (repeated_name).
 journey_status <- function(f) {
   g <- function(k, d) if (is.null(f[[k]])) d else f[[k]]
   n_files <- g("n_files", 0); n_unid <- g("n_unidentified", 0); mapped <- isTRUE(f$mapped)
@@ -65,7 +67,8 @@ journey_status <- function(f) {
     else if (n_unid > 0) set("files", "todo", paste(plural(n_unid, "file"), "not identified yet"))
     else set("files", "done", paste(plural(n_files, "file"), "identified"), paste(plural(n_files, "file"), "identified"))
     # 2. map
-    if (mapped) set("map", "done", paste("Mapping proposed for", plural(g("n_columns", 0), "column")), "Mapping proposed")
+    if (mapped && nzchar(g("table_replaced", ""))) set("map", "stale", "You added a new copy of the table: map it again")
+    else if (mapped) set("map", "done", paste("Mapping proposed for", plural(g("n_columns", 0), "column")), "Mapping proposed")
     else if (isTRUE(f$map_failed)) set("map", "todo", "The mapping stopped: see why in b")
     else if (n_files == 0) set("map", "blocked", "Waits for your files (step 1)")
     else set("map", "todo", "Your sample table is not mapped yet")
@@ -100,6 +103,7 @@ journey_status <- function(f) {
   else if (!has_wb) set("check", "blocked", "Waits for a workbook (step 5)")
   else if (stale && path == "mapper") set("check", "blocked", "Rebuild the workbook first (step 5)")
   else if (passes) set("check", "done", "The workbook passes", "The workbook passes FAIRe-fier")
+  else if (current && !is.null(checked$repeated_name)) set("check", "todo", "Samples share a name")
   else if (current && !is.null(checked)) set("check", "todo", paste(plural(g2(checked$errors), "error"), "to fix"))
   else set("check", "todo", "Not checked yet")
   # 7. convert: optional, and only worth doing once the workbook passes
@@ -142,7 +146,11 @@ next_step <- function(path, st, f) {
       files = out("files", "Identify your files", paste0(d("files"), "."),
                   "The app then says what each file is and offers it in the step it belongs to.",
                   go_action("Go to a. Prepare your files", "files"), do = "run_identify"),
-      map = if (isTRUE(f$map_failed)) out("map", "The mapping stopped", "The result in b says why and what to do.",
+      map = if (s("map") == "stale")
+              out("map", "Map the corrected table again", paste0("You added a new copy of ", f$table_replaced, "."),
+                  "The mapping and the workbook still have the old copy's values. Map it again and keep your decisions.",
+                  go_action("Go to b. Map sample information", "map"), state = "stale", do = "run_map")
+            else if (isTRUE(f$map_failed)) out("map", "The mapping stopped", "The result in b says why and what to do.",
                                           "The mapping proposes a FAIRe term for each column of your sample table.",
                                           go_action("Go to b. Map sample information", "map"))
             else out("map", "Map your sample information", "Your sample table is not mapped yet.",
@@ -182,11 +190,19 @@ next_step <- function(path, st, f) {
               else out("build", "Build the FAIRe workbook", "Everything it needs is ready: check the tables chosen in step 2, then build it.",
                        "It joins your sample, project and DNA information into one FAIRe workbook.",
                        go_action("Go to e. DNA results and the workbook", "build"), do = "run_apply"),
-      check = if (isTRUE(f$check_current) && !is.null(f$checked) && !isTRUE(f$checked$valid))
-                out("check", "Fix the errors and check again",
-                    paste0("FAIRe-fier found ", plural(g2(f$checked$errors), "error"), "."),
-                    "GBIF, OBIS, NCBI and ENA accept a dataset only once it passes.",
-                    go_action("See the errors on the Check page", "check"))
+      check = if (isTRUE(f$check_current) && !is.null(f$checked$repeated_name))
+                out("check", "Give each sample its own name",
+                    paste0("FAIRe-fier will not check the workbook: more than one sample is named ", f$checked$repeated_name, "."),
+                    paste("Correct the names in your sample table and add it again under the same name. Then map it",
+                          "again keeping your decisions, save the review, build the workbook and check it."),
+                    list(type = "upload", label = "Add the corrected table"),
+                    list(go_action("See where the names repeat, in b. Map sample information", "map")))
+              else if (isTRUE(f$check_current) && !is.null(f$checked) && !isTRUE(f$checked$valid))
+                out("check", "Correct the errors and check again",
+                    paste0("FAIRe-fier found ", plural(g2(f$checked$errors), "error"),
+                           ". The correct column beside each one goes to where it is set."),
+                    "Correct them there, build the workbook again (e) and check it. GBIF, OBIS, NCBI and ENA accept a dataset only once it passes.",
+                    go_action("Go to the errors", "check_issues"))
               else out("check", "Check the workbook",
                        if (path == "mapper") "The workbook has not been checked since it was built."
                        else "Your FAIRe workbook has not been checked yet.",

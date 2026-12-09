@@ -160,7 +160,7 @@ def map_table(table, assay_type='metabarcoding', sample_types='', header_row=1, 
     argv += ['--shortlist', 5, '--shortlist_close', 10, '--table_name', table, '--outdir', 'out']
     ok, log, secs = _run('faire_mapper', argv, d)
     return _done(ok, log, secs, review=_read_review(d / 'out' / 'review_sheet.xlsx'),
-                 missing=_tsv(d / 'out' / 'missing_mandatory.tsv'))
+                 missing=_tsv(d / 'out' / 'missing_mandatory.tsv'), checks=_tsv(d / 'out' / 'review_list.tsv'))
 
 
 def _read_review(path):

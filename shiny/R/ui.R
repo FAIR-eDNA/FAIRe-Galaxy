@@ -523,7 +523,7 @@ mapper_panel <- function() {
                 actionButton("pv_delete", "Delete the selected rows", icon = icon("trash")),
                 downloadButton("pv_download", "Download as a table")),
             accordion(
-              open = FALSE, class = "pv-more",
+              id = "pv_more", open = FALSE, class = "pv-more",
               accordion_panel(
                 "Add a value by hand", icon = icon("plus"),
             radioButtons("pv_section", "Offer the FAIRe terms for",

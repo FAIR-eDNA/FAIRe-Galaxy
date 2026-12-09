@@ -327,7 +327,7 @@ python '$__tool_directory__/faire_mapper.py' map
             <param name="sample_types" value="Water"/>
             <output name="review">
                 <assert_contents>
-                    <has_line_matching expression="^repeated sample names\tSample ID\t2B \(2 rows\)\t.*"/>
+                    <has_line_matching expression="^repeated sample names\tSample ID\t2B \(rows 8 and 9\)\t.*add the corrected table again.*"/>
                     <has_line_matching expression="^controls not marked\tSample ID\tFiltration control 1 \+ 2\t.*sample type column.*"/>
                     <has_line_matching expression="^notes, not sample values\tCollected by\trows 1 to 2 of 11\t.*"/>
                     <has_line_matching expression="^notes, not sample values\tInformation:\trows 1 to 3 of 11\t.*"/>
