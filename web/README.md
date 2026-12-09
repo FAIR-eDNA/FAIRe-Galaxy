@@ -12,14 +12,21 @@ visits. To try it first, press *Use the SEA-MES example*.
 
 The page follows the FAIRe mapper's steps, then checks and exports the workbook:
 
-1. **Your files.** It works out what each file is (*Prepare files*).
-2. **Map sample information.** You review the proposed matches on the page; it writes the same
-   review sheet as Galaxy, which you can download. An earlier review sheet, from the page, Galaxy or
-   the Shiny app, carries its decisions over.
-3. **Methods and project.** *Find primers* and *Find method details*, then the values for the whole
-   project.
+1. **Your files.** It works out what each file is (*Prepare files*). *Preview* shows the first rows
+   of a table, or lines of a text, so you can check its layout.
+2. **Map sample information.** You review the proposed matches on the page, and each decision says
+   what it will do to the column; it writes the same review sheet as Galaxy, which you can download.
+   An earlier review sheet, from the page, Galaxy or the Shiny app, carries its decisions over.
+3. **Methods and project**, in three parts in order: *Find primers* and choose the pairs, then
+   *Find method details* and choose the values (the reliable ones are ticked), then the values for
+   the whole project.
 4. **Add DNA results and build the workbook.**
-5. **Check and download.** FAIRe-fier checks the workbook.
+5. **Check and download.** The workbook is shown first, with its download button. FAIRe-fier checks
+   it, and you can correct its errors and warnings on the page: the page changes the workbook's cells
+   and checks it again. The corrections are made again if you build the workbook again.
+
+Hovering over a FAIRe term (or tabbing to it) shows its definition from the checklist. The next step
+is always a violet button, at the end of the step you finish and in the step list beside the page.
 6. **Export.** NCBI BioSample and SRA tables, ENA sample XML, QIIME 2 metadata and manifests, and a
    Darwin Core Archive for GBIF or OBIS (FAIRe to Darwin Core).
 

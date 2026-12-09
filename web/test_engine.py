@@ -47,6 +47,9 @@ for f in ('SEA-MES_10L_samples.csv', '4_SEA-MES_16S_ASV_level_output_with_seq.cs
     shutil.copy(DEMO / f, E.IN / f)
 
 step('Prepare files', E.identify(), lambda r: None if len(r['rows']) == 6 else f"{len(r['rows'])} files reported, not 6")
+step('Preview a table', E.preview('SEA-MES_10L_samples.csv'),
+     lambda r: None if r['kind'] == 'table' and 'sample_name' in ''.join(r['rows'][0]) else 'no heading row shown')
+step('Preview a text', E.preview('methods.txt'), lambda r: None if r['kind'] == 'text' and r['text'] else 'no text shown')
 m = step('Map sample information', E.map_table('SEA-MES_10L_samples.csv', 'metabarcoding', 'Water', 1),
          lambda r: None if r['review'] else 'no rows in the review sheet')
 missing = sorted(set(DECISIONS) - {x['Input term'] for x in m['review']})
@@ -90,6 +93,20 @@ step('Add DNA results and build the workbook', E.build(json.dumps(settings)))
 step('FAIRe-fier', E.check(), lambda r: None if all(r['summary'].get(s, {}).get('valid')
                                                     for s in ('projectMetadata', 'sampleMetadata'))
      else 'the workbook fails')
+
+
+def corrected(r):
+    if r['not_made'] or [m['cells'] for m in r['made']] != [1, 13]:
+        return f"made {r['made']}, not made {r['not_made']}"
+
+
+# A correction made on the page: a project value, and a value for every sample (a column all of one value)
+step('Correct the workbook', E.apply_fixes(json.dumps([
+    {'sheet': 'projectMetadata', 'record': 'ALL', 'term': 'project_contact', 'old': '', 'new': 'Bruce Deagle (CSIRO)'},
+    {'sheet': 'sampleMetadata', 'record': 'ALL', 'term': 'geo_loc_name', 'old': 'Australia: Pacific Ocean', 'new': 'Australia: Tasman Sea'}])),
+    corrected)
+step('FAIRe-fier, after the correction', E.check(),
+     lambda r: None if r['summary'].get('valid') else 'the corrected workbook fails')
 
 
 def has(*names):

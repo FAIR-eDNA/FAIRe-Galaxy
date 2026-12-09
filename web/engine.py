@@ -93,6 +93,47 @@ def files():
 
 # ---------------------------------------------------------------- 1. Prepare files
 
+def preview(name, rows=12):
+    """The first rows of a table, or the first lines of a text, for the person to check a file: a table as
+    its rows are written (header=None), so they can see which row holds the headings."""
+    p = IN / name
+    kind = _ext(name)
+    clip = (lambda v: '' if v is None else (str(v)[:80] + '…' if len(str(v)) > 80 else str(v)))
+    try:
+        if kind == 'xlsx':
+            from openpyxl import load_workbook
+            wb = load_workbook(p, read_only=True, data_only=True)
+            ws = wb.worksheets[0]
+            out = [[clip(v) for v in r[:40]] for _, r in zip(range(rows), ws.iter_rows(values_only=True))]
+            more = f' (the workbook has {len(wb.sheetnames)} sheets)' if len(wb.sheetnames) > 1 else ''
+            return json.dumps({'ok': True, 'kind': 'table', 'rows': out, 'sheets': wb.sheetnames,
+                               'note': f'The first {len(out)} rows of the sheet {ws.title}{more}'})
+        if kind in ('csv', 'tabular'):
+            import pandas as pd
+            sep = ',' if kind == 'csv' else '\t'
+            df = pd.read_csv(p, sep=sep, header=None, nrows=rows, dtype=str, encoding='utf-8-sig',
+                             keep_default_na=False, on_bad_lines='skip', engine='python')
+            with open(p, 'rb') as f:
+                total = sum(1 for _ in f)
+            out = [[clip(v) for v in r[:40]] for r in df.values.tolist()]
+            return json.dumps({'ok': True, 'kind': 'table', 'rows': out,
+                               'note': f'The first {len(out)} of {total} lines'})
+        if name.lower().endswith('.docx'):
+            import re
+            import zipfile
+            xml = zipfile.ZipFile(p).read('word/document.xml').decode('utf-8', errors='replace')
+            paras = [''.join(re.findall(r'<w:t[^>]*>([^<]*)</w:t>', x)) for x in re.findall(r'<w:p[ >].*?</w:p>', xml, re.S)]
+            text = '\n'.join(x for x in paras if x.strip())
+        else:
+            import faire_mapper_text as ft
+            text = ft.read_text(p)
+        lines = text.splitlines()
+        return json.dumps({'ok': True, 'kind': 'text', 'text': '\n'.join(x[:200] for x in lines[:60]),
+                           'note': f'The first {min(60, len(lines))} of {len(lines)} lines'})
+    except Exception as e:
+        return json.dumps({'ok': False, 'message': f'This file could not be shown ({type(e).__name__}: {e}).'})
+
+
 def identify():
     argv = ['--checklist', CHECKLIST]
     for p in sorted(IN.iterdir()):
@@ -268,6 +309,136 @@ def check():
     return _done(ok, log, secs, summary=json.loads(summary.read_text()) if summary.exists() else {},
                  issues=_tsv(d / 'out' / 'fairefier_issues.tsv'),
                  highlighted=str(d / 'out' / 'fairefier_highlighted.xlsx'))
+
+
+def _typed(v):
+    """A value typed on the page, as a number when it is one (12, -32.0061), otherwise as text."""
+    import re
+    s = str(v).strip()
+    if re.fullmatch(r'-?\d+', s) and not (len(s) > 1 and s.lstrip('-').startswith('0')):
+        return int(s)
+    if re.fullmatch(r'-?\d+\.\d+', s):
+        return float(s)
+    return s
+
+
+def _write_cells(path, sheet, cells, recalculate=()):
+    """Set cells of one sheet in the saved workbook, {(row, column): value}, by editing the sheet's XML.
+    Loading and saving with openpyxl would drop the README's charts, so only the cells change: each keeps
+    its style, and the highlights, notes and drop-downs stay. The formulas of the sheets in recalculate
+    lose their stored values, so that Excel and LibreOffice work them out again when they open the
+    workbook (LibreOffice keeps a stored value until a cell it depends on is edited)."""
+    import re
+    import zipfile
+    from xml.sax.saxutils import escape
+    from openpyxl.utils import get_column_letter
+    with zipfile.ZipFile(path) as z:
+        items = [(i, z.read(i.filename)) for i in z.infolist()]
+    files = {i.filename: d for i, d in items}
+    rid = re.search(rf'<sheet [^>]*name="{re.escape(escape(sheet, {chr(34): "&quot;"}))}"[^>]*r:id="([^"]+)"',
+                    files['xl/workbook.xml'].decode())
+    target = re.search(rf'Id="{rid.group(1)}"[^>]*Target="([^"]+)"|Target="([^"]+)"[^>]*Id="{rid.group(1)}"',
+                       files['xl/_rels/workbook.xml.rels'].decode())
+    name = (target.group(1) or target.group(2)).lstrip('/')
+    name = name if name.startswith('xl/') else 'xl/' + name
+    xml = files[name].decode('utf-8')
+
+    def cell_xml(ref, value, style):
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            return f'<c r="{ref}"{style}><v>{value}</v></c>'
+        if value in ('', None):
+            return f'<c r="{ref}"{style}/>'
+        return f'<c r="{ref}"{style} t="inlineStr"><is><t xml:space="preserve">{escape(str(value))}</t></is></c>'
+
+    for (r, c), value in sorted(cells.items()):
+        ref = f'{get_column_letter(c)}{r}'
+        row = re.search(rf'<row r="{r}"([^>]*?)(/>|>(.*?)</row>)', xml, re.S)
+        if row is None:
+            raise ValueError(f'row {r} of {sheet} is not in the workbook')
+        inner = row.group(3) or ''
+        old = re.search(rf'<c r="{ref}"(?=[ />])([^>]*?)(/>|>.*?</c>)', inner, re.S)
+        style = re.search(r' s="\d+"', old.group(1)).group(0) if old and re.search(r' s="\d+"', old.group(1)) else ''
+        new = cell_xml(ref, value, style)
+        if old:
+            inner = inner[:old.start()] + new + inner[old.end():]
+        else:   # a cell openpyxl left out, as it was empty: put it in column order
+            after = [m for m in re.finditer(r'<c r="([A-Z]+)\d+"', inner)
+                     if len(m.group(1)) > len(get_column_letter(c))
+                     or (len(m.group(1)) == len(get_column_letter(c)) and m.group(1) > get_column_letter(c))]
+            at = after[0].start() if after else len(inner)
+            inner = inner[:at] + new + inner[at:]
+        xml = xml[:row.start()] + f'<row r="{r}"{row.group(1)}>{inner}</row>' + xml[row.end():]
+    files[name] = xml.encode('utf-8')
+    for other in recalculate:
+        o = re.search(rf'<sheet [^>]*name="{re.escape(other)}"[^>]*r:id="([^"]+)"', files['xl/workbook.xml'].decode())
+        t = o and re.search(rf'Id="{o.group(1)}"[^>]*Target="([^"]+)"|Target="([^"]+)"[^>]*Id="{o.group(1)}"',
+                            files['xl/_rels/workbook.xml.rels'].decode())
+        if t:
+            f = (t.group(1) or t.group(2)).lstrip('/')
+            f = f if f.startswith('xl/') else 'xl/' + f
+            x = files[f].decode('utf-8')
+            x = re.sub(r'(<c [^>]*?) t="str"(>\s*<f>)', r'\1\2', x)
+            files[f] = re.sub(r'(<f>[^<]*</f>)<v>[^<]*</v>', r'\1<v />', x).encode('utf-8')
+    tmp = Path(str(path) + '.tmp')
+    with zipfile.ZipFile(tmp, 'w', zipfile.ZIP_DEFLATED) as z:
+        for info, _ in items:
+            z.writestr(info, files[info.filename])
+    tmp.replace(path)
+
+
+def apply_fixes(fixes_json):
+    """Correct the workbook as the person asks on the page, then FAIRe-fier can check it again. Each fix is
+    {sheet, record, term, old, new}: record is a sample name (sampleMetadata) or a column of projectMetadata
+    (project_level or an assay's), or ALL, when every cell of the term that holds old (empty for none) gets
+    new. Returns the fixes made and those that could not be."""
+    from openpyxl import load_workbook
+    path = _workbook()
+    wb = load_workbook(path, read_only=True)
+    made, not_made, edits = [], [], {}
+    for f in json.loads(fixes_json):
+        sheet, record, term = f.get('sheet', ''), str(f.get('record', '')).strip(), str(f.get('term', '')).strip()
+        old, new = str(f.get('old') or '').strip(), _typed(f.get('new', ''))
+        if sheet not in wb.sheetnames:
+            not_made.append({**f, 'why': f'there is no {sheet} sheet'})
+            continue
+        rows = [list(r) for r in wb[sheet].iter_rows(values_only=True)]
+        key = 'samp_name' if sheet == 'sampleMetadata' else 'term_name'
+        hr = next((i for i, r in enumerate(rows[:6]) if key in [str(v).strip() for v in r if v is not None]), None)
+        if hr is None:
+            not_made.append({**f, 'why': f'no {key} heading in {sheet}'})
+            continue
+        head = [str(v).strip() if v is not None else '' for v in rows[hr]]
+        text = (lambda v: '' if v is None else str(v).strip())
+        cells = []
+        if sheet == 'sampleMetadata':
+            if term not in head:
+                not_made.append({**f, 'why': f'{term} is not a column of sampleMetadata'})
+                continue
+            c, k = head.index(term), head.index('samp_name')
+            for i, r in enumerate(rows[hr + 1:], hr + 2):
+                if len(r) <= k or text(r[k]) == '':
+                    continue
+                v = text(r[c]) if c < len(r) else ''
+                if (record == 'ALL' and v == old) or text(r[k]) == record:
+                    cells.append((i, c + 1))
+        else:
+            k = head.index('term_name')
+            col = 'project_level' if record == 'ALL' else record
+            if col not in head:
+                not_made.append({**f, 'why': f'{col} is not a column of projectMetadata'})
+                continue
+            c = head.index(col)
+            cells = [(i, c + 1) for i, r in enumerate(rows[hr + 1:], hr + 2) if len(r) > k and text(r[k]) == term]
+        if not cells:
+            not_made.append({**f, 'why': 'no cell matched'})
+            continue
+        for rc in cells:
+            edits.setdefault(sheet, {})[rc] = new
+        made.append({**f, 'cells': len(cells)})
+    wb.close()
+    for sheet, cells in edits.items():
+        _write_cells(path, sheet, cells, recalculate=('README',))   # its counts follow the cells
+    return json.dumps({'ok': True, 'made': made, 'not_made': not_made})
 
 
 # ---------------------------------------------------------------- 6. Export (the converters written in Python)
