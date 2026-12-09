@@ -147,7 +147,8 @@ table.raw td:first-child{color:var(--mute);text-align:right;position:sticky;left
 .legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px;margin:0 0 14px;padding:0}
 .legend div{border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px}
 .legend dt{font-weight:700;margin-bottom:2px}.legend dd{margin:0;color:var(--mute)}
-.then{font-size:13px;margin-top:6px;color:var(--ink)}.then::before{content:"\2192  ";color:var(--mute)}
+.then{font-size:13px;margin-top:6px;color:var(--ink)}
+.example{font-size:13px;margin-top:6px;padding:6px 8px;border-radius:6px;background:var(--sea2);max-width:34ch}.then::before{content:"\2192  ";color:var(--mute)}
 </style>
 <section class="step" id="map">
   <h2>2. Map sample information</h2>
@@ -495,7 +496,16 @@ $('drop').ondragleave = () => $('drop').classList.remove('over');
 $('drop').ondrop = async (e) => { e.preventDefault(); $('drop').classList.remove('over'); addFiles(await readFiles(e.dataTransfer.files)); };
 
 const DEMO = { dir: 'demo/seames/', files: ['SEA-MES_10L_samples.csv', '4_SEA-MES_16S_ASV_level_output_with_seq.csv', '5_SEA_MES_Fish16S_Tax_Feb_27_2025.csv', 'methods.txt', 'SEA-MES_notes.md', 'filereport_read_run_PRJNA1263580.tsv'],
-  decisions: { Control_Neg: 'Accept', '*depth': 'Accept', samp_vol_we_dna_ext: 'Accept', sample_title: 'Reject', replicate: 'Reject', bioproject_accession: 'Reject', Location: 'Reject' },
+  // Example decisions, with the reason for each: the review made in our trial of this dataset
+  // (dev/faire_mapper_seames/reviewer_decisions.tsv), from the authors' NCBI submission, data record and answers
+  decisions: {
+    Control_Neg: ['Accept', 'Y marks the field controls, so this column gives samp_category: negative control for Y, sample for N.'],
+    '*depth': ['Accept', 'The depth each sample was taken from (NCBI\'s depth attribute), not the depth of the water column.'],
+    samp_vol_we_dna_ext: ['Accept', 'The authors gave this column as samp_vol_we_dna_ext in their NCBI submission.'],
+    sample_title: ['Reject', 'A label for each sample in the field, which no FAIRe term holds.'],
+    replicate: ['Reject', 'It repeats sample_title. It is not a count of replicates, so it is not biological_rep.'],
+    bioproject_accession: ['Reject', 'The BioProject reaches associatedSequences from the sequencing run report, so this column is not needed.'],
+    Location: ['Reject', 'Station names (N33.2, S3.1), not where the samples were sequenced.'] },
   values: [['targetTaxonomicAssay', 'Fish (teleosts and elasmobranchs)'], ['recordedBy', 'missing: not provided'], ['project_contact', 'Bruce Deagle'], ['institution', 'CSIRO'], ['license', 'https://creativecommons.org/licenses/by/4.0/legalcode'], ['samp_vol_we_dna_ext_unit', 'mL']] };
 $('demo').onclick = async () => {
   S.demo = true; $('demo').disabled = true;
@@ -539,17 +549,20 @@ function consequence(x) {
 }
 function drawReview(secs) {
   const n = S.review.filter(needs).length;
-  $('map-out').innerHTML = `<div class="row"><span id="count">${n ? `${n} decision${n > 1 ? 's' : ''} still needed` : 'No decisions still needed'}</span>${S.demo ? '<button class="quiet" id="authors">Fill in the authors\' answers</button>' : ''}${secs ? `<span class="note">Mapped in ${secs} s.</span>` : ''}</div>
+  $('map-out').innerHTML = (S.examples ? `<div class="msg">The example decisions are filled in, each with its reason. They are the review from our trial of this dataset, based on the authors' NCBI submission, data record and answers to our questions. Look them over before you go on.</div>` : '') + `<div class="row"><span id="count">${n ? `${n} decision${n > 1 ? 's' : ''} still needed` : 'No decisions still needed'}</span>${S.demo ? '<button class="quiet" id="authors">Fill in example decisions</button>' : ''}${secs ? `<span class="note">Mapped in ${secs} s.</span>` : ''}</div>
   <div class="scroll"><table class="rv stack"><thead><tr><th>Your column</th><th>Examples</th><th>Proposed FAIRe term</th><th>Mapper's call</th><th>Your decision</th></tr></thead><tbody>${
     S.review.map((x, i) => `<tr class="${needs(x) ? 'need' : ''}"><td class="term">${esc(x['Input term'])}</td><td class="ex">${esc(x['Example values'])}</td>
     <td>${termHtml(x['Proposed FAIRe term'])}<details class="why"><summary>Why</summary>${esc(x["Mapper's reasoning"])}${x['Also check'] ? '<br>' + esc(x['Also check']) : ''}</details></td>
     <td><span class="call ${x["Mapper's call"].startsWith('review') ? 'review' : ''}">${esc(x["Mapper's call"])}</span></td>
     <td><select data-i="${i}" class="dec" aria-label="Decision for ${esc(x['Input term'])}"><option value=""></option>${(x['Proposed FAIRe term'] ? ['Accept', 'Reject', 'Change'] : ['Reject', 'Change']).map((d) => `<option${x.decision === d ? ' selected' : ''}>${d}</option>`).join('')}</select>${x.decision === 'Change' ? `<input type="text" data-i="${i}" class="rep" list="samp-terms" value="${esc(x.replacement)}" placeholder="FAIRe term" aria-label="Replacement for ${esc(x['Input term'])}" style="margin-top:6px;width:100%">` : ''}
-    <div class="then">${consequence(x)}</div></td></tr>`).join('')}</tbody></table></div>` +
+    <div class="then">${consequence(x)}</div>${x.example ? `<div class="example"><b>Example: ${esc(x.example[0])}.</b> ${esc(x.example[1])}</div>` : ''}</td></tr>`).join('')}</tbody></table></div>` +
     nextButton('methods');
   for (const s of document.querySelectorAll('.dec')) s.onchange = () => { S.review[s.dataset.i].decision = s.value; drawReview(); };
   for (const s of document.querySelectorAll('.rep')) s.onchange = () => { S.review[s.dataset.i].replacement = s.value.trim(); drawReview(); };
-  if ($('authors')) $('authors').onclick = () => { for (const x of S.review) if (DEMO.decisions[x['Input term']]) x.decision = DEMO.decisions[x['Input term']]; drawReview(); };
+  if ($('authors')) $('authors').onclick = () => {
+    for (const x of S.review) { const d = DEMO.decisions[x['Input term']]; if (d) { x.decision = d[0]; x.example = d; } }
+    S.examples = true; drawReview();
+  };
   setNext('methods');
 }
 
@@ -613,7 +626,7 @@ function drawPv() {
   const miss = S.terms.filter((t) => t.sheet === 'projectMetadata' && t.level === 'M' && !have.has(t.term) && !skip.has(t.term)
     && !(mb && t.section === 'Targeted assay detection')).map((t) => t.term);
   $('pv-missing').innerHTML = (miss.length ? `Mandatory project terms with no value yet: ${miss.map(termHtml).join(', ')}` : 'Every mandatory project term has a value.') +
-    (S.demo ? ' <button class="quiet" id="demo-pv">Add the authors\' values</button>' : '');
+    (S.demo ? ' <button class="quiet" id="demo-pv">Add the example values</button>' : '');
   if ($('demo-pv')) $('demo-pv').onclick = () => {
     for (const [t, v] of DEMO.values) setPv(t, v, '');
     for (const p of S.pv) if (p.term === 'ampliconSize' && p.value.startsWith('~')) p.value = '180-230';

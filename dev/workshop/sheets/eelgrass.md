@@ -49,7 +49,7 @@ installers, ask your IT support before the workshop.
 3. **b. Map sample information**: run it on `eelgrass_samples_prepared.csv`, with `Dryad_README.md` as the
    data dictionary.
 4. **c. Review the matches**: Reject *Replicate* (FAIRe's biological_rep is the number of replicates
-   for the whole project), then save the review. *Fill in the authors' answers* does this for you.
+   for the whole project), then save the review. *Fill in example decisions* does this for you, and says why for each.
 5. **d. Methods and project information**: the values for the whole project start empty. Open *1. Find the primers* and run *Find
    primers* on `Dryad_README.md` alone first. It names only "the Leray et al. (2013) primer set": how
    many published pairs fit that? Then run it on the README and `eelgrass_notes.md`, which gives the

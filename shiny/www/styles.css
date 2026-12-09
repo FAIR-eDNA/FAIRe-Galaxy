@@ -464,3 +464,9 @@ h6.group-head { margin: 0.6rem 0 0.1rem; font-weight: 600; color: var(--faire-na
 .block .selectize-input { overflow: hidden; }
 .block .selectize-input > .item { white-space: normal; overflow-wrap: anywhere; }
 .block .form-select { text-overflow: ellipsis; }
+
+/* c.: the example decisions of a demonstration, each with its reason */
+.example-decisions { background: #eef5f5; border-left: 3px solid var(--faire-teal); border-radius: 0 4px 4px 0;
+  padding: 0.6rem 0.9rem; margin: 0.6rem 0; font-size: 0.88rem; }
+.example-decisions p { margin-bottom: 0.3rem; }
+.example-decisions ul { margin-bottom: 0; padding-left: 1.2rem; }
