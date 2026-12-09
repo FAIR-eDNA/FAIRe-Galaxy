@@ -148,6 +148,8 @@ table.raw td:first-child{color:var(--mute);text-align:right;position:sticky;left
 .legend div{border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px}
 .legend dt{font-weight:700;margin-bottom:2px}.legend dd{margin:0;color:var(--mute)}
 .then{font-size:13px;margin-top:6px;color:var(--ink)}
+.bad-term{color:var(--errink);font-weight:600}.rep.bad{border-color:var(--coral);border-width:2px}
+.warn-term{font-size:13px;margin-top:6px;padding:6px 8px;border-radius:6px;background:var(--warnbg);color:var(--warnink);max-width:34ch}
 .example{font-size:13px;margin-top:6px;padding:6px 8px;border-radius:6px;background:var(--sea2);max-width:34ch}.then::before{content:"\2192  ";color:var(--mute)}
 </style>
 <section class="step" id="map">
@@ -392,6 +394,9 @@ function pyStatus(s) {
 async function onReady() {
   S.terms = await call('terms');
   S.termDef = Object.fromEntries(S.terms.map((t) => [t.term, t.description]));
+  S.sampleTerm = new Set(S.terms.filter((t) => t.sheet.includes('sampleMetadata')).map((t) => t.term));
+  S.projectOnly = new Set(S.terms.filter((t) => !t.sheet.includes('sampleMetadata')).map((t) => t.term));
+  try { S.otherTerms = new Set(await call('other_terms')); } catch { S.otherTerms = new Set(); }
   $('proj-terms').innerHTML = S.terms.filter((t) => t.sheet.includes('projectMetadata')).map((t) => `<option value="${esc(t.term)}">`).join('');
   $('samp-terms').innerHTML = S.terms.filter((t) => t.sheet.includes('sampleMetadata')).map((t) => `<option value="${esc(t.term)}">`).join('');
   for (const id of ['run-map', 'run-primers', 'run-details', 'run-build']) $(id).disabled = false;
@@ -537,7 +542,19 @@ $('run-map').onclick = async () => {
   S.review = r.review.map((x) => ({ ...x, decision: x["Reviewer's decision"] || '', replacement: x['Replacement FAIRe term'] || '' }));
   drawReview(r.seconds); done('map');
 };
-const needs = (x) => x["Mapper's call"].startsWith('review') && !x.decision;
+// A replacement the build would not use: not a FAIRe term for samples, nor a MIxS or Darwin Core term
+const unknownTerm = (t) => !!t && !S.sampleTerm?.has(t) && !S.otherTerms?.has(t) && !S.projectOnly?.has(t);
+const badChange = (x) => x.decision === 'Change' && (!x.replacement || unknownTerm(x.replacement));
+const needs = (x) => (x["Mapper's call"].startsWith('review') && !x.decision) || badChange(x);
+// A term for the whole project, matched to a column whose examples differ from row to row: its values
+// would be joined into one cell (replicate as biological_rep, say)
+function projectWarning(x) {
+  const term = x.decision === 'Change' ? x.replacement : x.decision === 'Reject' ? '' : x['Proposed FAIRe term'];
+  const several = String(x['Example values'] || '').split(';').map((v) => v.trim()).filter(Boolean);
+  const proj = String(term || '').split(/\s*\+\s*/).filter((t) => S.projectOnly?.has(t));
+  if (!proj.length || new Set(several).size < 2) return '';
+  return `<div class="warn-term">${termHtml(proj[0])} is one value for the whole project, but this column has a different value in different rows: they would all be joined into one cell. Reject it to keep the column as your own, and give ${esc(proj[0])} in step 3 if you know it.</div>`;
+}
 // What the decision (or no decision) does to the column, as the build will apply it
 function consequence(x) {
   const term = x['Proposed FAIRe term'];
@@ -545,7 +562,9 @@ function consequence(x) {
   const kept = `kept as your own column, <span class="term">${esc(own)}</span>`;
   if (x.decision === 'Accept') return `Written as ${termHtml(term)}.`;
   if (x.decision === 'Reject') return `Kept as your own column, <span class="term">${esc(own)}</span>. FAIRe-fier will note it as an extra column.`;
-  if (x.decision === 'Change') return x.replacement ? `Written as ${termHtml(x.replacement)}.` : 'Type the FAIRe term to write it as.';
+  if (x.decision === 'Change') return !x.replacement ? 'Type the FAIRe term to write it as, or choose it from the list.'
+    : unknownTerm(x.replacement) ? `<span class="bad-term">${esc(x.replacement)} is not a FAIRe, MIxS or Darwin Core term, so the column would be kept as your own, ${kept.replace('kept as your own column, ', '')}. Choose a term from the list.</span>`
+    : `Written as ${termHtml(x.replacement)}.`;
   if (!term) return `No FAIRe term proposed: ${kept}, unless you change it.`;
   if (x["Mapper's call"].startsWith('review')) return `Not decided yet: ${kept}, until you decide.`;
   return `Written as ${termHtml(term)}, as the mapper proposes.`;
@@ -557,8 +576,8 @@ function drawReview(secs) {
     S.review.map((x, i) => `<tr id="rv${i}" class="${needs(x) ? 'need' : ''}"><td class="term">${esc(x['Input term'])}</td><td class="ex">${esc(x['Example values'])}</td>
     <td>${termHtml(x['Proposed FAIRe term'])}<details class="why"><summary>Why</summary>${esc(x["Mapper's reasoning"])}${x['Also check'] ? '<br>' + esc(x['Also check']) : ''}</details></td>
     <td><span class="call ${x["Mapper's call"].startsWith('review') ? 'review' : ''}">${esc(x["Mapper's call"])}</span></td>
-    <td><select data-i="${i}" class="dec" aria-label="Decision for ${esc(x['Input term'])}"><option value=""></option>${(x['Proposed FAIRe term'] ? ['Accept', 'Reject', 'Change'] : ['Reject', 'Change']).map((d) => `<option${x.decision === d ? ' selected' : ''}>${d}</option>`).join('')}</select>${x.decision === 'Change' ? `<input type="text" data-i="${i}" class="rep" list="samp-terms" value="${esc(x.replacement)}" placeholder="FAIRe term" aria-label="Replacement for ${esc(x['Input term'])}" style="margin-top:6px;width:100%">` : ''}
-    <div class="then">${consequence(x)}</div>${x.example ? `<div class="example"><b>Example: ${esc(x.example[0])}.</b> ${esc(x.example[1])}</div>` : ''}</td></tr>`).join('')}</tbody></table></div>` +
+    <td><select data-i="${i}" class="dec" aria-label="Decision for ${esc(x['Input term'])}"><option value=""></option>${(x['Proposed FAIRe term'] ? ['Accept', 'Reject', 'Change'] : ['Reject', 'Change']).map((d) => `<option${x.decision === d ? ' selected' : ''}>${d}</option>`).join('')}</select>${x.decision === 'Change' ? `<input type="text" data-i="${i}" class="rep${unknownTerm(x.replacement) ? ' bad' : ''}" list="samp-terms" value="${esc(x.replacement)}" placeholder="FAIRe term" aria-label="Replacement for ${esc(x['Input term'])}" style="margin-top:6px;width:100%">` : ''}
+    <div class="then">${consequence(x)}</div>${projectWarning(x)}${x.example ? `<div class="example"><b>Example: ${esc(x.example[0])}.</b> ${esc(x.example[1])}</div>` : ''}</td></tr>`).join('')}</tbody></table></div>` +
     nextButton('methods');
   // changed() first: drawReview replaces the row, so the change no longer reaches the page's own listener
   for (const s of document.querySelectorAll('.dec')) s.onchange = () => { S.review[s.dataset.i].decision = s.value; changed(); drawReview(); };
