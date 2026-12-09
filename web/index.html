@@ -197,7 +197,10 @@ table.md{table-layout:fixed}.md td{overflow-wrap:anywhere}
 .pair .seq{font-family:"IBM Plex Mono",monospace;font-size:13px;overflow-wrap:anywhere;color:var(--mute)}
 .pair input[type=checkbox],.md input[type=checkbox]{width:20px;height:20px}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:28px}
-.pv td input{width:100%}
+.assays{display:flex;flex-wrap:wrap;gap:6px;min-height:44px;align-items:center}
+.pv{table-layout:fixed}.pv th:nth-child(1){width:30%}.pv th:nth-child(3){width:96px}
+.pv td textarea{width:100%;font:inherit;font-size:15px;line-height:1.4;min-height:44px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;resize:vertical;overflow:hidden}
+.pv td:first-child{overflow-wrap:anywhere}.pv td button{white-space:nowrap;padding:0 10px}
 input.missing{border:2px solid var(--coral);box-shadow:0 0 0 3px var(--coralbg)}
 /* 3c in groups: a pale heading for each, with a divider above it; each assay's primers banded */
 .pv tr.pv-grp th{background:var(--sea2);color:var(--ink);font-size:14px;font-weight:700;padding:8px 10px;border-top:2px solid var(--line)}
@@ -227,7 +230,7 @@ input.missing{border:2px solid var(--coral);box-shadow:0 0 0 3px var(--coralbg)}
   <li class="part later" id="p-values"><span class="no">3c</span>
   <h3>Values for the whole project <small class="note" id="pv-n"></small></h3>
   <p class="note">The pairs and values you added are here, with any others you type. Check them, and give the mandatory terms still missing.</p>
-  <div class="scroll" style="max-height:440px;overflow-y:auto;border:1px solid var(--line);border-radius:8px"><table class="pv stack"><thead><tr><th>FAIRe term</th><th>Value</th><th>Assay</th><th></th></tr></thead><tbody id="pv-body"></tbody></table></div>
+  <div class="scroll" style="max-height:440px;overflow-y:auto;border:1px solid var(--line);border-radius:8px"><table class="pv stack"><thead><tr><th>FAIRe term</th><th>Value</th><th></th></tr></thead><tbody id="pv-body"></tbody></table></div>
   <div class="row">
     <label class="f">FAIRe term<input type="text" id="pv-term" list="proj-terms" placeholder="e.g. project_contact"></label>
     <label class="f">Value<input type="text" id="pv-value"></label>
@@ -246,9 +249,9 @@ input.missing{border:2px solid var(--coral);box-shadow:0 0 0 3px var(--coralbg)}
   <p class="lead">Name the study, then give each OTU or ASV table with what it holds. The workbook follows the FAIRe template, with your sample sheet as sampleMetadata.</p>
   <div class="row">
     <label class="f">Project ID<input type="text" id="b-pid" placeholder="e.g. SEA-MES_eDNA"></label>
-    <label class="f">Assay names<input type="text" id="b-assay" placeholder="e.g. Fish16S, or Fish16S, COI" list="assay-names"></label>
+    <div class="f">Assays in this study<div id="b-assays" class="assays"></div></div>
   </div>
-  <p class="note" style="margin-top:-6px">The assay names come from the primer pairs you added in step 3; give one name, or several separated by commas. Each table below says which assay it holds.</p><datalist id="assay-names"></datalist>
+  <p class="note" style="margin-top:-6px">The assays are those of the primer pairs you added in step 3. Each table below says which assay it holds; a new name typed there is added to the list.</p><datalist id="assay-names"></datalist>
   <h3>OTU or ASV tables</h3><div id="otus"></div>
   <div class="row"><button class="quiet" id="add-otu">Add a table</button></div>
   <h3>Sequencing run report <small class="note">(optional)</small></h3>
@@ -529,7 +532,7 @@ $('demo').onclick = async () => {
   const get = async (f) => { let r = await fetch(DEMO.dir + f); if (!r.ok) r = await fetch(DEMO.dir + f + '.txt'); return r.arrayBuffer(); };
   const list = await Promise.all(DEMO.files.map(async (f) => ({ name: f, data: await get(f) })));
   for (const c of $('m-st').querySelectorAll('input')) c.checked = c.value === 'Water';
-  $('b-pid').value = 'SEA-MES_eDNA'; $('b-assay').value = 'Fish16S';
+  $('b-pid').value = 'SEA-MES_eDNA';
   $('x-bs-org').value = $('x-sra-org').value = 'seawater metagenome'; $('x-bs-fill').value = 'not collected'; $('x-bs-dup').value = 'replicate';
   $('x-ena-centre').value = 'CSIRO'; $('x-d-cc').value = 'AU'; $('x-d-title').value = 'Fish eDNA from SEA-MES seawater samples';
   $('x-d-given').value = 'Bruce'; $('x-d-sur').value = 'Deagle'; $('x-d-org').value = 'CSIRO'; $('lib-assay').value = 'Fish16S'; $('lib-filter').value = '16SFish';
@@ -626,7 +629,7 @@ $('run-primers').onclick = async () => {
 };
 $('run-details').onclick = async () => {
   busy('details-work', 'Searching the methods for other details');
-  const r = await call('method_details', texts(), $('b-assay').value.trim(), $('m-type').value); busy('details-work');
+  const r = await call('method_details', texts(), assayNames().join(','), $('m-type').value); busy('details-work');
   if (!r.ok) return fail('details-out', r);
   S.details = r.rows;
   const nr = S.details.filter((x) => x.confidence === 'reliable').length;
@@ -673,22 +676,28 @@ function pvRows() {
     if (p.g !== g) {
       g = p.g; assay = null; band = 0;
       const n = rows.filter((r) => r.g === g).length;
-      html += `<tr class="pv-grp"><th colspan="4">${esc(PV_GROUPS[g][0])} <span class="note">${n} value${n === 1 ? '' : 's'}</span></th></tr>`;
+      html += `<tr class="pv-grp"><th colspan="3">${esc(PV_GROUPS[g][0])} <span class="note">${n} value${n === 1 ? '' : 's'}</span></th></tr>`;
     }
     if (g === 2 && p.assay !== assay) {   // each assay's primers and targets, set apart from the next
       if (assay !== null) band = 1 - band;
       assay = p.assay;
-      html += `<tr class="pv-assay band${band}"><td colspan="4">${p.assay ? `Assay <strong>${esc(p.assay)}</strong>` : 'Every assay'}</td></tr>`;
+      html += `<tr class="pv-assay band${band}"><td colspan="3">${p.assay ? `Assay <strong>${esc(p.assay)}</strong>` : 'Every assay'}</td></tr>`;
     }
-    html += `<tr class="${g === 2 ? `in-assay band${band}` : ''}"><td>${termHtml(p.term)}</td><td><input type="text" data-i="${p.i}" class="pvv" value="${esc(p.value)}" aria-label="Value of ${esc(p.term)}"></td><td>${esc(p.assay)}</td><td><button class="quiet" data-i="${p.i}" aria-label="Remove ${esc(p.term)}">Remove</button></td></tr>`;
+    html += `<tr class="${g === 2 ? `in-assay band${band}` : ''}"><td>${termHtml(p.term)}${p.assay ? `<div class="why">for ${esc(p.assay)}</div>` : ''}</td><td><textarea rows="1" data-i="${p.i}" class="pvv" aria-label="Value of ${esc(p.term)}${p.assay ? ` for ${esc(p.assay)}` : ''}">${esc(p.value)}</textarea></td><td><button class="quiet small" data-i="${p.i}" aria-label="Remove ${esc(p.term)}${p.assay ? ` for ${esc(p.assay)}` : ''}">Remove</button></td></tr>`;
   }
   return html;
 }
 function drawPv() {
   if (S.terms.length) syncIds();
   $('pv-n').textContent = S.pv.length ? `${S.pv.length} values` : '';
-  $('pv-body').innerHTML = pvRows() || '<tr><td colspan="4" class="note">No values yet.</td></tr>';
-  for (const el of document.querySelectorAll('.pvv')) el.onchange = () => { S.pv[el.dataset.i].value = el.value; };
+  $('pv-body').innerHTML = pvRows() || '<tr><td colspan="3" class="note">No values yet.</td></tr>';
+  // each value's box as tall as its text, so a long value can be read whole
+  const fit = (el) => { el.style.height = 'auto'; el.style.height = `${el.scrollHeight + 2}px`; };
+  for (const el of document.querySelectorAll('.pvv')) {
+    el.onchange = () => { S.pv[el.dataset.i].value = el.value; };
+    el.oninput = () => fit(el);
+    requestAnimationFrame(() => fit(el));
+  }
   for (const el of $('pv-body').querySelectorAll('button')) el.onclick = () => { S.pv.splice(el.dataset.i, 1); drawPv(); };
   const have = new Set(S.pv.map((p) => p.term)), skip = new Set(['project_id', 'assay_name', 'assay_type', 'checkls_ver']);
   const mb = $('m-type').value === 'metabarcoding';
@@ -718,13 +727,13 @@ $('pv-add').onclick = () => {
 // ---- 4. build
 // The assays: those named in the project values (the primer pairs added in step 3) and those typed here
 const pvAssays = () => [...new Set(S.pv.map((p) => (p.assay || '').trim()).filter(Boolean))];
-const assayNames = () => [...new Set([...$('b-assay').value.split(',').map((a) => a.trim()).filter(Boolean), ...pvAssays()])];
+const assayNames = () => [...new Set([...pvAssays(), ...S.otus.map((o) => (o.assay || '').trim()), $('lib-assay').value.trim()].filter(Boolean))];
 function syncIds() {
   // step 4's boxes take what step 3 has: the assays named there, and a project_id given as a value
-  if (!$('b-assay').value.trim() && pvAssays().length) $('b-assay').value = pvAssays().join(', ');
   const pid = S.pv.find((p) => p.term === 'project_id' && String(p.value).trim());
   if (pid && !$('b-pid').value.trim()) $('b-pid').value = String(pid.value).trim();
   $('assay-names').innerHTML = assayNames().map((a) => `<option value="${esc(a)}">`).join('');
+  $('b-assays').innerHTML = assayNames().map((a) => `<span class="pill">${esc(a)}</span>`).join(' ') || '<span class="note">None yet: add the primer pairs in step 3, or name each table\'s assay below.</span>';
   if (S.otus.length) drawOtus();
 }
 // A problem that stops the build, shown and with its box brought into view, ringed and focused
@@ -744,7 +753,10 @@ function drawOtus() {
     <label class="f">Taxonomy table (if separate)<select data-i="${i}" data-k="taxa">${fo(o.taxa, true)}</select></label>
     <div class="btns"><button class="quiet small" data-peek="otu${i}" data-out="otup${i}">Preview</button><button class="quiet small" data-x="${i}">Remove</button></div>
     <div class="peekat" id="otup${i}"></div></div>`).join('') || '<p class="note">No OTU tables yet.</p>';
-  for (const el of $('otus').querySelectorAll('[data-k]')) el.onchange = () => { S.otus[el.dataset.i][el.dataset.k] = el.value.trim(); };
+  for (const el of $('otus').querySelectorAll('[data-k]')) el.onchange = () => {
+    S.otus[el.dataset.i][el.dataset.k] = el.value.trim();
+    if (el.dataset.k === 'assay') syncIds();   // a new name joins the list of assays
+  };
   S.otus.forEach((o, i) => { if (!o.assay && names.length === 1) o.assay = names[0]; });
   for (const el of $('otus').querySelectorAll('[data-x]')) el.onclick = () => { S.otus.splice(el.dataset.x, 1); drawOtus(); };
 }
@@ -763,7 +775,7 @@ function changed() {
 }
 document.addEventListener('change', (e) => { if (e.target.closest?.('#map, #methods, #build')) changed(); });
 document.addEventListener('click', (e) => { if (e.target.closest?.(CHANGES)) changed(); });
-$('b-assay').onchange = syncIds;
+$('lib-assay').onchange = syncIds;
 $('run-build').onclick = async () => {
   syncIds();
   const pid = $('b-pid').value.trim(), names = assayNames(), assay = names.join(', ');
@@ -773,8 +785,8 @@ $('run-build').onclick = async () => {
   const tables = S.otus.filter((o) => o.file);
   const noAssay = tables.findIndex((o) => !o.assay && names.length !== 1);
   if (noAssay >= 0) return stop(`Say which assay ${esc(tables[noAssay].file)} holds${names.length ? ` (${names.map(esc).join(' or ')})` : ''}.`, 'otua' + S.otus.indexOf(tables[noAssay]));
-  const odd = tables.find((o) => o.assay && names.length && !names.includes(o.assay));
-  if (odd) return stop(`${esc(odd.file)} is for assay ${esc(odd.assay)}, which is not among the assay names (${names.map(esc).join(', ')}). Add it to the assay names, or choose one of them.`, 'otua' + S.otus.indexOf(odd));
+  const pairs = pvAssays(), odd = tables.find((o) => o.assay && pairs.length && !pairs.includes(o.assay));
+  if (odd) return stop(`${esc(odd.file)} is for assay ${esc(odd.assay)}, which is not one of the assays of the primer pairs in step 3 (${pairs.map(esc).join(', ')}). Choose one of them, or add that assay's primer pair in step 3.`, 'otua' + S.otus.indexOf(odd));
   busy('build-work', 'Saving your decisions');
   await call('save_review', JSON.stringify(S.review.map((x) => ({ input: x['Input term'], decision: x.decision, replacement: x.replacement }))));
   busy('build-work', 'Building the workbook');
@@ -874,13 +886,16 @@ function drawCheck(c, note) {
   $('final').hidden = false;
   $('final').innerHTML = `<div class="final">${FILE_SVG}<div><p class="eyebrow">Your FAIRe workbook</p><h3>${esc(name)}</h3><p>${
     c.summary?.valid ? 'FAIRe-fier passes it: the format and the required fields are right. This is the file to keep, share and convert.'
-      : `FAIRe-fier found ${nErr} error${nErr === 1 ? '' : 's'}. Correct ${nErr === 1 ? 'it' : 'them'} below, then download the workbook.`}</p></div>
+      : nErr ? `FAIRe-fier found ${nErr} error${nErr === 1 ? '' : 's'}. Correct ${nErr === 1 ? 'it' : 'them'} below, then download the workbook.`
+      : 'FAIRe-fier did not pass it, but lists no errors. Its own message is below.'}</p></div>
     <button id="dl-wb">Download the workbook</button></div>`;
   $('dl-wb').onclick = saveWorkbook;
   const pill = (n, level) => `<span class="pill ${n ? level : ''}">${n} ${level}${n === 1 ? '' : 's'}</span>`;
   const card = (n, cls) => `<div class="${cls}"><span class="sheet">${n}</span><div class="counts"><span class="pill ${sheet(n).valid ? 'ok' : 'error'}">${sheet(n).valid ? '✓ Passes' : '✗ Fails'}</span>${pill(sheet(n).errors || 0, 'error')}${pill(sheet(n).warnings || 0, 'warning')}${pill(sheet(n).notes || 0, 'note')}</div></div>`;
   const fixable = issues.some((x) => x.level !== 'note');
-  $('check-out').innerHTML = (note ? `<div class="msg">${note}</div>` : '') +
+  // Not passed, yet no errors listed: FAIRe-fier's own message and log say why
+  const unexplained = !c.summary?.valid && !nErr ? `<div class="msg bad"><strong>FAIRe-fier did not pass the workbook, but listed no errors.</strong> Its message: ${esc(c.summary?.message || 'none')}<details><summary>FAIRe-fier's log</summary><pre class="scroll" style="white-space:pre-wrap;font-size:13px">${esc(c.log || '')}</pre></details></div>` : '';
+  $('check-out').innerHTML = (note ? `<div class="msg">${note}</div>` : '') + unexplained +
     `<div class="sum">${card('projectMetadata', 'pm')}${card('sampleMetadata', 'sm')}</div>` +
     (issues.length ? `<p class="note">Errors must be corrected before GBIF, OBIS, NCBI or ENA will take the data. Warnings are worth a look. Notes mark columns kept under your own headings, which don't map to FAIRe or MIxS: check you want to include each, as some repositories will not accept extra terms.${fixable ? ' Type a correction beside a problem, then apply your corrections: the page changes the workbook and checks it again.' : ''}</p>
     <div class="scroll" style="max-height:560px;overflow-y:auto"><table class="iss stack"><thead><tr><th>Level</th><th>Where</th><th>FAIRe term</th><th>What FAIRe-fier found</th><th>Your correction</th></tr></thead><tbody>${
