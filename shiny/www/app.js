@@ -277,3 +277,24 @@ window.faireToggleGroup = function (id) {
     setInterval(refresh, 1500);   // a tab shown by other means, or a button enabled
   });
 })();
+
+// From a problem on the Check page to a row of the review in c.: its fold opened if it is closed, then the
+// row brought into view, ringed and its decision focused
+(function () {
+  function ring(id) {
+    setTimeout(function () {
+      var sel = document.getElementById(Array.isArray(id) ? id[0] : id);
+      if (!sel) return;
+      var fold = sel.closest('.rv-group.collapsed');
+      if (fold) window.faireToggleGroup(fold.id.replace(/_rows$/, ''));
+      var row = sel.closest('.rv-row') || sel;
+      row.scrollIntoView({block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+      row.classList.add('next-ring');
+      setTimeout(function () { row.classList.remove('next-ring'); }, 4000);
+      sel.focus({preventScroll: true});
+    }, 600);
+  }
+  document.addEventListener('DOMContentLoaded', function () {
+    if (window.Shiny && Shiny.addCustomMessageHandler) Shiny.addCustomMessageHandler('ring_review', ring);
+  });
+})();

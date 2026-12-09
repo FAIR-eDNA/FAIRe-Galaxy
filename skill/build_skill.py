@@ -26,7 +26,7 @@ SRC = HERE / 'faire-dataset'
 
 MAPPER_FILES = ['faire_mapper.py', 'faire_mapper_amp.py', 'faire_mapper_apply.py', 'faire_mapper_identify.py',
                 'faire_mapper_kinds.py', 'faire_mapper_library.py', 'faire_mapper_otu.py', 'faire_mapper_review.py',
-                'faire_mapper_text.py', 'faire_method_details.py', 'faire_primers.py',
+                'faire_mapper_text.py', 'faire_method_details.py', 'faire_primers.py', 'faire_workbook_cells.py',
                 'commonly_confused_terms.tsv', 'mixs_dwc_terms.tsv', 'LICENSE']
 MAPPER_DIRS = ['checklist', 'method_details', 'primers']
 FAIREFIER_FILES = ['fairefier_cli.py', 'create_validator.py', 'config_data.py', 'LICENSE', 'LICENSE.upstream']

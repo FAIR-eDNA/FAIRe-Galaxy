@@ -1758,6 +1758,11 @@ def cmd_check(args):
     s['checked'] = dict(ran=True, when=dt.datetime.now().isoformat(timespec='seconds'), summary=j)
     save_state(w, s)
     log_event(w, 'check', json.dumps(j)[:500])
+    # The README of the workbook built here said to run FAIRe-fier: it now says what FAIRe-fier found
+    if s.get('workbook') and Path(s['workbook']).resolve() == wbk.resolve():
+        run_tool(MAPPER / 'faire_workbook_cells.py',
+                 ['readme-checked', wbk, summ, '--by', 'the AI assistant (FAIRe dataset skill)',
+                  '--fix', 'with the assistant (build the workbook again), and check it again'], d, quiet=True)
     print('FAIRe-fier ran on ' + wbk.name + '.')
     print(json.dumps(j, indent=1, ensure_ascii=False)[:2500])
     issues = d / 'fairefier_issues.tsv'

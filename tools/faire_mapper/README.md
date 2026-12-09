@@ -27,7 +27,7 @@ model is used, as agreed; the tools are built so one can be added later (see bel
 
 ## Status
 
-- Version 0.18.2. `planemo lint`: passes with no warnings. `pyflakes`: clean.
+- Version 0.18.3. `planemo lint`: passes with no warnings. `pyflakes`: clean.
 - Goes to Galaxy Australia as an early version with the wrapped FAIRe tools (decided 6 November
   2026). Each tool's help starts with a note saying so, which asks users to check the results and
   send problems to the Galaxy Australia help desk (to confirm with Galaxy Australia, question 8).
@@ -43,6 +43,12 @@ model is used, as agreed; the tools are built so one can be added later (see bel
 <details>
 <summary><b>Version history</b> (newest first, with the reviews and trials behind each change)</summary>
 
+- New in 0.18.3 (9 December 2026): `faire_workbook_cells.py`, which the web page, the FAIRe tools app
+  and the AI assistant skill call once they have run FAIRe-fier on a workbook the mapper wrote. It
+  writes FAIRe-fier's result into the README (the Check the workbook and Export or convert stages, the
+  next step, and the line that said to run FAIRe-fier), editing the cells in the sheet's XML so the
+  charts, highlights and drop-downs stay. The Galaxy tools do not use it: there, FAIRe-fier is a tool
+  of its own and the README rightly says to run it.
 - New in 0.18.2 (9 December 2026), from a trial of the FAIRe tools on all four platforms. The
   workbook's columns are now wide enough to read: in projectMetadata, the section and term name
   columns (B and C) were Excel's narrow default, so column D covered them, and sampleMetadata and the

@@ -13,7 +13,7 @@ sheet, to the one the same steps give from the command line (`dev/faire_mapper_s
 the same files and the same values for the whole project.
 
 This version is a demonstration that runs on one computer. It is written so that it can later be
-hosted on a server (see *Hosting later*, below). The current version is 0.11.0 (9 December 2026).
+hosted on a server (see *Hosting later*, below). The current version is 0.11.1 (9 December 2026).
 
 <details>
 <summary><b>Version history</b> (oldest first)</summary>
@@ -170,6 +170,12 @@ page. QIIME 2 is no longer said to need a target_subfragment for each assay on t
 it converts each on its own and names its files by assay, as `tests/conversions.R` now checks on
 FAIRe2QIIME's own test workbook. The Galaxy converters' help says what each needs from the workbook,
 and the assistant's `convert check` reports the same for its conversions.
+
+Version 0.11.1 (9 December 2026), as in the web page: once FAIRe-fier has checked the workbook the
+mapper wrote, its README says what FAIRe-fier found instead of asking you to run it; each problem on the
+Check page that comes from a column of your table links to that column's row in *c*, and a project term
+written from a column (a value for each sample) is explained; and the project values in *d* are grouped
+by the checklist's sections, with each assay's primers and targets in a band of their own.
 
 Version 0.11.0 (9 December 2026), from a colleague's test of the app: the next step is easier to
 find and the workbook easier to see. The next step has a colour of its own, violet, used for nothing

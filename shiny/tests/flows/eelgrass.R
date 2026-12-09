@@ -25,8 +25,9 @@ testServer(app, {
   a <- list(); a[[pr_id("use", 2)]] <- FALSE; a[[pr_id("use", 1)]] <- TRUE; a[[pr_id("name", 1)]] <- "LerayCOI"; a$pr_add <- 2
   do.call(session$setInputs, a); cat("pv assays:", paste(unique(rv$pv$assay), collapse = ", "), "\n")
   # the reference table's target taxon for this pair is wrong for this study: change it, as the steps say
-  k <- which(rv$pv$term == "targetTaxonomicAssay")
-  session$setInputs(pv_table_cell_edit = list(row = k, col = 1, value = "Metazoa"))
+  # the table shows the values in groups: its row for this term, and its Value column (the second after Group)
+  k <- match(which(rv$pv$term == "targetTaxonomicAssay"), pv_view()$ord)
+  session$setInputs(pv_table_cell_edit = list(row = k, col = 2, value = "Metazoa"))
   # other method details: tick the reliable ones, correct sequencing_location
   session$setInputs(md_assay_type = "metabarcoding", run_details = 1)
   d <- rv$details
