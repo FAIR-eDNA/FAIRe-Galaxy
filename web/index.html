@@ -198,6 +198,7 @@ table.md{table-layout:fixed}.md td{overflow-wrap:anywhere}
 .pair input[type=checkbox],.md input[type=checkbox]{width:20px;height:20px}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:28px}
 .pv td input{width:100%}
+input.missing{border:2px solid var(--coral);box-shadow:0 0 0 3px var(--coralbg)}
 /* 3c in groups: a pale heading for each, with a divider above it; each assay's primers banded */
 .pv tr.pv-grp th{background:var(--sea2);color:var(--ink);font-size:14px;font-weight:700;padding:8px 10px;border-top:2px solid var(--line)}
 .pv tr.pv-grp:first-child th{border-top:0}
@@ -245,12 +246,13 @@ table.md{table-layout:fixed}.md td{overflow-wrap:anywhere}
   <p class="lead">Name the study, then give each OTU or ASV table with what it holds. The workbook follows the FAIRe template, with your sample sheet as sampleMetadata.</p>
   <div class="row">
     <label class="f">Project ID<input type="text" id="b-pid" placeholder="e.g. SEA-MES_eDNA"></label>
-    <label class="f">Assay name<input type="text" id="b-assay" placeholder="e.g. Fish16S"></label>
+    <label class="f">Assay names<input type="text" id="b-assay" placeholder="e.g. Fish16S, or Fish16S, COI" list="assay-names"></label>
   </div>
+  <p class="note" style="margin-top:-6px">The assay names come from the primer pairs you added in step 3; give one name, or several separated by commas. Each table below says which assay it holds.</p><datalist id="assay-names"></datalist>
   <h3>OTU or ASV tables</h3><div id="otus"></div>
   <div class="row"><button class="quiet" id="add-otu">Add a table</button></div>
   <h3>Sequencing run report <small class="note">(optional)</small></h3>
-  <div class="otu"><label class="f">File<select id="lib-file"></select></label><label class="f">Assay<input type="text" id="lib-assay"></label><label class="f">Rows for this assay contain<input type="text" id="lib-filter"></label></div>
+  <div class="otu"><label class="f">File<select id="lib-file"></select></label><label class="f">Assay<input type="text" id="lib-assay" list="assay-names"></label><label class="f">Rows for this assay contain<input type="text" id="lib-filter"></label></div>
   <div class="row"><button id="run-build" disabled>Build the workbook</button><span id="build-work"></span></div>
   <div id="build-out"></div>
 </section>
@@ -531,8 +533,8 @@ $('demo').onclick = async () => {
   $('x-bs-org').value = $('x-sra-org').value = 'seawater metagenome'; $('x-bs-fill').value = 'not collected'; $('x-bs-dup').value = 'replicate';
   $('x-ena-centre').value = 'CSIRO'; $('x-d-cc').value = 'AU'; $('x-d-title').value = 'Fish eDNA from SEA-MES seawater samples';
   $('x-d-given').value = 'Bruce'; $('x-d-sur').value = 'Deagle'; $('x-d-org').value = 'CSIRO'; $('lib-assay').value = 'Fish16S'; $('lib-filter').value = '16SFish';
-  S.otus = [{ file: '4_SEA-MES_16S_ASV_level_output_with_seq.csv', stage: 'raw', run: 'AGRF_2024-12', taxa: '', sequences: '' },
-            { file: '5_SEA_MES_Fish16S_Tax_Feb_27_2025.csv', stage: 'final', run: 'AGRF_2024-12', taxa: '', sequences: '' }];
+  S.otus = [{ file: '4_SEA-MES_16S_ASV_level_output_with_seq.csv', stage: 'raw', run: 'AGRF_2024-12', taxa: '', sequences: '', assay: 'Fish16S' },
+            { file: '5_SEA_MES_Fish16S_Tax_Feb_27_2025.csv', stage: 'final', run: 'AGRF_2024-12', taxa: '', sequences: '', assay: 'Fish16S' }];
   await addFiles(list);
   $('lib-file').value = 'filereport_read_run_PRJNA1263580.tsv';
 };
@@ -683,6 +685,7 @@ function pvRows() {
   return html;
 }
 function drawPv() {
+  if (S.terms.length) syncIds();
   $('pv-n').textContent = S.pv.length ? `${S.pv.length} values` : '';
   $('pv-body').innerHTML = pvRows() || '<tr><td colspan="4" class="note">No values yet.</td></tr>';
   for (const el of document.querySelectorAll('.pvv')) el.onchange = () => { S.pv[el.dataset.i].value = el.value; };
@@ -713,15 +716,36 @@ $('pv-add').onclick = () => {
 };
 
 // ---- 4. build
+// The assays: those named in the project values (the primer pairs added in step 3) and those typed here
+const pvAssays = () => [...new Set(S.pv.map((p) => (p.assay || '').trim()).filter(Boolean))];
+const assayNames = () => [...new Set([...$('b-assay').value.split(',').map((a) => a.trim()).filter(Boolean), ...pvAssays()])];
+function syncIds() {
+  // step 4's boxes take what step 3 has: the assays named there, and a project_id given as a value
+  if (!$('b-assay').value.trim() && pvAssays().length) $('b-assay').value = pvAssays().join(', ');
+  const pid = S.pv.find((p) => p.term === 'project_id' && String(p.value).trim());
+  if (pid && !$('b-pid').value.trim()) $('b-pid').value = String(pid.value).trim();
+  $('assay-names').innerHTML = assayNames().map((a) => `<option value="${esc(a)}">`).join('');
+  if (S.otus.length) drawOtus();
+}
+// A problem that stops the build, shown and with its box brought into view, ringed and focused
+function stop(msg, id) {
+  $('build-out').innerHTML = `<div class="msg bad">${msg}</div>`;
+  const el = id && $(id);
+  if (el) { el.classList.add('missing'); el.scrollIntoView({ block: 'center' }); el.focus({ preventScroll: true });
+    el.addEventListener('input', () => el.classList.remove('missing'), { once: true }); }
+}
 function drawOtus() {
+  const names = assayNames();
   const fo = (sel, blank) => (blank ? '<option value="">None</option>' : '') + S.files.map((f) => `<option${f === sel ? ' selected' : ''}>${esc(f)}</option>`).join('');
   $('otus').innerHTML = S.otus.map((o, i) => `<div class="otu"><label class="f">Table<select id="otu${i}" data-i="${i}" data-k="file">${fo(o.file)}</select></label>
     <label class="f">Stage<select data-i="${i}" data-k="stage"><option value="final"${o.stage === 'final' ? ' selected' : ''}>Final (curated)</option><option value="raw"${o.stage === 'raw' ? ' selected' : ''}>Raw</option></select></label>
+    <label class="f">Assay<input type="text" id="otua${i}" data-i="${i}" data-k="assay" list="assay-names" value="${esc(o.assay || (names.length === 1 ? names[0] : ''))}" placeholder="${names.length > 1 ? 'which assay?' : 'e.g. Fish16S'}"></label>
     <label class="f">Sequencing run ID<input type="text" data-i="${i}" data-k="run" value="${esc(o.run)}"></label>
     <label class="f">Taxonomy table (if separate)<select data-i="${i}" data-k="taxa">${fo(o.taxa, true)}</select></label>
     <div class="btns"><button class="quiet small" data-peek="otu${i}" data-out="otup${i}">Preview</button><button class="quiet small" data-x="${i}">Remove</button></div>
     <div class="peekat" id="otup${i}"></div></div>`).join('') || '<p class="note">No OTU tables yet.</p>';
-  for (const el of $('otus').querySelectorAll('[data-k]')) el.onchange = () => { S.otus[el.dataset.i][el.dataset.k] = el.value; };
+  for (const el of $('otus').querySelectorAll('[data-k]')) el.onchange = () => { S.otus[el.dataset.i][el.dataset.k] = el.value.trim(); };
+  S.otus.forEach((o, i) => { if (!o.assay && names.length === 1) o.assay = names[0]; });
   for (const el of $('otus').querySelectorAll('[data-x]')) el.onclick = () => { S.otus.splice(el.dataset.x, 1); drawOtus(); };
 }
 $('add-otu').onclick = () => { S.otus.push({ file: S.files[0] || '', stage: 'final', run: '', taxa: '', sequences: '' }); drawOtus(); };
@@ -739,17 +763,26 @@ function changed() {
 }
 document.addEventListener('change', (e) => { if (e.target.closest?.('#map, #methods, #build')) changed(); });
 document.addEventListener('click', (e) => { if (e.target.closest?.(CHANGES)) changed(); });
+$('b-assay').onchange = syncIds;
 $('run-build').onclick = async () => {
-  const pid = $('b-pid').value.trim(), assay = $('b-assay').value.trim();
-  if (!S.review.length) return ($('build-out').innerHTML = '<div class="msg bad">Map your sample information in step 2 first.</div>');
-  if (!pid) return ($('build-out').innerHTML = '<div class="msg bad">Give a project ID.</div>');
+  syncIds();
+  const pid = $('b-pid').value.trim(), names = assayNames(), assay = names.join(', ');
+  if (!S.review.length) return stop('Map your sample information in step 2 first.');
+  if (!pid) return stop('Give a project ID in the box above: it names the workbook and every record. Use letters, digits, hyphens and underscores, such as Daynight_eDNA.', 'b-pid');
+  if (!/^[A-Za-z0-9_-]+$/.test(pid)) return stop('Use only letters, digits, hyphens and underscores in the project ID (no spaces).', 'b-pid');
+  const tables = S.otus.filter((o) => o.file);
+  const noAssay = tables.findIndex((o) => !o.assay && names.length !== 1);
+  if (noAssay >= 0) return stop(`Say which assay ${esc(tables[noAssay].file)} holds${names.length ? ` (${names.map(esc).join(' or ')})` : ''}.`, 'otua' + S.otus.indexOf(tables[noAssay]));
+  const odd = tables.find((o) => o.assay && names.length && !names.includes(o.assay));
+  if (odd) return stop(`${esc(odd.file)} is for assay ${esc(odd.assay)}, which is not among the assay names (${names.map(esc).join(', ')}). Add it to the assay names, or choose one of them.`, 'otua' + S.otus.indexOf(odd));
   busy('build-work', 'Saving your decisions');
   await call('save_review', JSON.stringify(S.review.map((x) => ({ input: x['Input term'], decision: x.decision, replacement: x.replacement }))));
   busy('build-work', 'Building the workbook');
   const settings = { table: $('m-table').value, header_row: $('m-header').value, assay_type: $('m-type').value,
     sample_types: [...$('m-st').querySelectorAll('input:checked')].map((c) => c.value).join(','), project_id: pid, assay_name: assay,
-    date_order: 'stop', project_values: S.pv, otu: S.otus.filter((o) => o.file).map((o) => ({ ...o, assay })),
-    library: $('lib-file').value ? [{ file: $('lib-file').value, assay: $('lib-assay').value.trim() || assay, filter: $('lib-filter').value.trim() }] : [] };
+    date_order: 'stop', project_values: S.pv.filter((p) => p.term !== 'project_id'),
+    otu: tables.map((o) => ({ ...o, assay: o.assay || (names.length === 1 ? names[0] : '') })),
+    library: $('lib-file').value ? [{ file: $('lib-file').value, assay: $('lib-assay').value.trim() || (names.length === 1 ? names[0] : ''), filter: $('lib-filter').value.trim() }] : [] };
   const r = await call('build', JSON.stringify(settings)); busy('build-work');
   if (!r.ok) return fail('build-out', r);
   S.built = r; S.stale = false; done('build');
