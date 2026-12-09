@@ -731,6 +731,81 @@ def control_rows(sample_out, n):
     return [str(cats[i]).strip().lower() in CONTROL_CATEGORIES or given(neg[i]) or given(pos[i]) for i in range(n)]
 
 
+def fill_control_terms(sample_out, control_others, written, n, log):
+    """Fill samp_category, neg_cont_type and pos_cont_type from a column of a lab's words for controls
+    given another of these terms, in the cells that no column filled. A samp_category of "control" alone
+    (negative control) becomes positive control or PCR standard when the type column says so. A sample
+    with no words in a column that names controls (empty for samples) is a sample."""
+    filled, clashes = {}, []
+    for col, _, others in control_others:
+        for term, vals in others.items():
+            if term not in sample_out:
+                continue
+            out = sample_out[term]
+            for i, v in enumerate(vals):
+                if v is None:
+                    continue
+                now = out[i]
+                if _blank(now) or (term == 'samp_category' and str(now) == 'negative control'
+                                   and v in ('positive control', 'PCR standard')
+                                   and _blank((sample_out.get('neg_cont_type') or [None] * n)[i])):
+                    out[i] = v
+                    filled.setdefault(term, set()).add(i)
+                elif term == 'samp_category' and str(now).strip().lower() != str(v).lower():
+                    clashes.append(f"row {i + 2}: samp_category '{now}', but '{col}' says {v}")
+    # In a column that names only the controls (Control: Extraction blank, empty for samples), the rest are samples.
+    names = ', '.join(repr(c) for c, _, _ in control_others)
+    gives_category = any(own == 'samp_category' or any(v is not None for v in o.get('samp_category', []))
+                         for _, own, o in control_others)
+    if 'samp_category' in sample_out and gives_category:
+        cats = sample_out['samp_category']
+        empty = [i for i in range(n) if _blank(cats[i])]
+        if empty and len(empty) < n:
+            for i in empty:
+                cats[i] = 'sample'
+            written.add('samp_category')
+            log.add('Columns written', f"samp_category = sample for the {len(empty)} rows with no words for a "
+                                       f"control in {names}")
+    for term, rows in filled.items():
+        written.add(term)
+        log.add('Columns written', f"{term} for {len(rows)} row{'s' if len(rows) != 1 else ''}, from the lab's words "
+                                   f"for controls in {names}")
+    if clashes:
+        log.add('Warnings', f'{len(clashes)} rows have a samp_category that differs from the words for controls in '
+                            f'another column; check them, e.g. ' + '; '.join(clashes[:3]))
+
+
+def convert_controls(raw, t, term):
+    """A column given samp_category, neg_cont_type or pos_cont_type whose values may be a lab's words for
+    samples and controls (Extraction blank, NTC). Returns the values, notes, problems, and the other two
+    terms' values for each row, as one column of words can fill all three."""
+    words = fm.control_translations(raw, t.vocab)
+    values, problems = [], []
+    others = {x: [None] * len(raw) for x in fm.CONTROL_TYPE_TERMS if x != term}
+    for i, v in enumerate(raw):
+        s = '' if _blank(v) else str(v).strip()
+        if s not in words:
+            nv, problem = convert_value(v, t, None)
+            values.append(nv)
+            if problem is not None:
+                problems.append(problem)
+            continue
+        _, cat, neg = words[s]
+        bare = re.fullmatch(r'(positive( control)?|pos|pc)', s.lower())
+        row = {'samp_category': cat, 'neg_cont_type': neg,
+               'pos_cont_type': s if cat == 'positive control' and not bare else None}
+        values.append(row[term])
+        for x in others:
+            others[x][i] = row[x]
+    notes = []
+    if words:
+        notes.append("the lab's words written as FAIRe's terms: "
+                     + '; '.join(fm.control_translation_text(v, *w, term) for v, w in words.items()))
+        if any('filtration' in v.lower() for v in words):
+            notes.append(fm.FILTRATION_NOTE)
+    return values, notes, problems, (others if words else {})
+
+
 # A UTC offset as ISO 8601 writes it (+11:00, -04:00 or Z).
 UTC_OFFSET_RE = re.compile(r'^(Z|[+-](0\d|1[0-4]):[0-5]\d)$')
 TIME_24_RE = re.compile(r'^([01]?\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?$')
@@ -907,6 +982,7 @@ def build_workbook(args, df, rows, terms, by_name, log, others=()):
 
     n = len(df)
     formats, controls = {}, {}
+    control_others = []   # (column, its term, {other term: value per row}): what a column of control words says
     sample_out = {t: [None] * n for t in sample_terms}
     run_out = {}
     written = set()
@@ -1003,6 +1079,10 @@ def build_workbook(args, df, rows, terms, by_name, log, others=()):
                             problems.append(str(v))
                 controls[kind] = controls.get(kind, 0) + values.count(kind)
                 notes.append(f'yes written as {kind} ({values.count(kind)} rows), no as sample')
+            elif term in fm.CONTROL_TYPE_TERMS:
+                values, notes, problems, said = convert_controls(raw, t, term)
+                if said:
+                    control_others.append((col, term, said))
             elif t.kind == 'date':
                 values, notes, problems = convert_dates(col, raw, args.date_order, p)
             elif t.kind == 'duration':
@@ -1061,6 +1141,9 @@ def build_workbook(args, df, rows, terms, by_name, log, others=()):
                     t.kind, 'could not be converted and are kept as they are')
                 log.add('Warnings', f"'{col}' to {term}: {len(problems)} values {why}, e.g. "
                         + ', '.join(f"'{x}'" for x in uniq[:3]))
+
+    if control_others:
+        fill_control_terms(sample_out, control_others, written, n, log)
 
     if verbatim_dates and 'verbatimEventDate' in sample_out and 'verbatimEventDate' not in written:
         col, texts = verbatim_dates

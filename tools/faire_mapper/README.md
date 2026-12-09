@@ -27,7 +27,7 @@ model is used, as agreed; the tools are built so one can be added later (see bel
 
 ## Status
 
-- Version 0.18.0. `planemo lint`: passes with no warnings. `pyflakes`: clean.
+- Version 0.18.1. `planemo lint`: passes with no warnings. `pyflakes`: clean.
 - Goes to Galaxy Australia as an early version with the wrapped FAIRe tools (decided 6 November
   2026). Each tool's help starts with a note saying so, which asks users to check the results and
   send problems to the Galaxy Australia help desk (to confirm with Galaxy Australia, question 8).
@@ -43,6 +43,18 @@ model is used, as agreed; the tools are built so one can be added later (see bel
 <details>
 <summary><b>Version history</b> (newest first, with the reviews and trials behind each change)</summary>
 
+- New in 0.18.1 (9 December 2026), after a colleague built a workbook from the full day-night dataset
+  and FAIRe-fier flagged the controls. Labs name their controls in their own words (*Filtration
+  control*, *Extraction blank*, *NTC*), and the mapper kept these words, which are not FAIRe's
+  allowed values, so the rows were not read as controls. *Add DNA results and build the workbook*
+  now writes common words for controls as FAIRe's terms in samp_category, neg_cont_type and
+  pos_cont_type (*Extraction blank* becomes negative control with neg_cont_type extraction negative),
+  following Table 2 of Klymus et al. 2024, which FAIRe cites. One column of these words fills
+  samp_category and the control type, and its empty rows become samples. Each change is listed in
+  the review sheet and the log, for the reviewer to check. Once read as controls, extraction and PCR
+  negatives get "not applicable: control sample" in their empty mandatory cells, and field negatives
+  keep their sites and dates. The day-night trial with the controls in a lab's words, in one column
+  or two, now passes FAIRe-fier with no errors, as it does with FAIRe's terms.
 - New in 0.18.0 (8 December 2026), so the mapper's reviews take one download and one upload.
   *Find primers* writes a review sheet: each candidate pair is a row, the exact matches come with
   Yes in *Use this pair*, and the reviewer gives each pair used an assay name, as the FAIRe tools app
@@ -535,6 +547,15 @@ they describe: if `NO3` maps to `nitrate`, then `NO3 units` maps to `nitrate_uni
   or no) whose values vary between rows says which samples are controls, so it goes to samp_category
   instead: yes is *negative control* (or *positive control*), no is *sample*. Apply mapping then sets
   neg_cont_0_1 to 1 and asks for neg_cont_type.
+- *A lab's words for controls.* A column given samp_category, neg_cont_type or pos_cont_type whose
+  values are a lab's words for samples and controls is written in FAIRe's terms: *Filtration
+  control*, *Field blank* and *Equipment blank* become field negative; *Extraction blank*, *EB* and
+  *Kit blank* extraction negative; *PCR blank*, *NTC* and *No template control* PCR negative; *Blank
+  filter* and *Lab blank* process negative; *PCR positive* and *Mock community* positive control (the
+  words kept as pos_cont_type); *Standard* PCR standard. *Blank* or *Control* alone is a negative
+  control of unknown type, for the reviewer to give. One column fills all three terms, and in a
+  column that names only the controls, the empty rows are samples. A filtration control filtered in
+  the lab is a process negative, so the review sheet asks about these.
 
 The crosswalk records these in two SSSOM extension columns, declared in its metadata block:
 `combine_order` (1, 2, 3 for the parts of one value) and `value_part` (`number` or `unit`,
@@ -665,6 +686,8 @@ FAIRe needs a set form:
 - "1 L" into samp_size and samp_size_unit; "0.2 micron" into 0.2 for size_frac, converting mm to µm;
 - MIxS lat_lon into signed decimalLatitude and decimalLongitude, keeping the digits given;
 - a yes/no control column into samp_category (*negative control* or *sample*);
+- a lab's words for controls into samp_category and neg_cont_type or pos_cont_type (*Extraction
+  blank* becomes negative control and extraction negative);
 - dates saved with a time of midnight (as Excel and pandas write dates) to dates only;
 - the parts of geo_loc_name into "Country: region, locality". When the first part is not an INSDC
   country or sea name (no column gives the country), the values are kept as they are, with a
@@ -1431,7 +1454,7 @@ detected_notDetected and the cycle check; an assay not among the assay names), o
 for reads summed per species, one propose mapping test for date intervals and one identify test for
 qPCR results; all 19 propose mapping, 41 apply mapping and 6 identify tests pass in Galaxy
 `release_26.1` here. 0.12.0 (24 November) adds an apply mapping test for one assay in two runs; all
-42 apply mapping tests pass in Galaxy `release_26.1` here. 0.18.0 (8 December) adds the review sheet to Find primers (checked in two of its tests), the Combine review sheets tool with 3 tests, and 2 tests of Add DNA results and build the workbook (a review workbook as the review sheet, and a primer review sheet beside a table that gives one of its terms); all 6 Find primers, 3 Combine review sheets and 44 Add DNA results tests pass in Galaxy `release_26.1` here, and so do the four workflow tests.
+42 apply mapping tests pass in Galaxy `release_26.1` here. 0.18.0 (8 December) adds the review sheet to Find primers (checked in two of its tests), the Combine review sheets tool with 3 tests, and 2 tests of Add DNA results and build the workbook (a review workbook as the review sheet, and a primer review sheet beside a table that gives one of its terms); all 6 Find primers, 3 Combine review sheets and 44 Add DNA results tests pass in Galaxy `release_26.1` here, and so do the four workflow tests. 0.18.1 (9 December) adds a test of Add DNA results and build the workbook with a lab's words for controls in one column; Galaxy could not be installed here that day (its package server was out of reach), so this test and the rest run in the repository's checks on GitHub.
 
 | Tool | Test | Checks | Result |
 |---|---|---|---|

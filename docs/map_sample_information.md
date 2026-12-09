@@ -55,7 +55,10 @@ are a number and its unit in one cell ("1 L"), latitude and longitude in one cel
 "40.57 S 148.73 E"), and a single depth for each sample, which fills both minimumDepthInMeters and
 maximumDepthInMeters. A yes/no column that says which samples are controls, under a header such as
 *Control_Neg*, is matched to samp_category, with yes written as *negative control* and no as
-*sample*. Empty columns are not matched.
+*sample*. A column of a lab's words for controls (*Field blank*, *Extraction blank*, *NTC*) is
+matched to samp_category or neg_cont_type, and its review comment lists how each word will be
+written in FAIRe's terms (*Extraction blank* becomes negative control, with neg_cont_type extraction
+negative), for you to check. Empty columns are not matched.
 
 **MIxS and Darwin Core terms for columns with no FAIRe term.** The FAIRe guidelines ask for a MIxS or
 Darwin Core term, where one exists, before a made-up name. For a column with no FAIRe match, the tool

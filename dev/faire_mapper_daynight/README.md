@@ -112,3 +112,11 @@ writes metadata and manifests for both assays.
   Extbl19_4, while the rest keep the whole lib_id (1A_16S_Fish_AGRF_NovaSeq6000_SP) so that 1A's
   16S and COI libraries differ. Both are valid, but keeping the lab's own name
   (Extbl19_4_16S_Fish) would be tidier.
+- **Controls in a lab's own words** (9 December 2026). A colleague built a workbook from the full
+  dataset with the controls named as the lab names them, and FAIRe-fier flagged the controls: the
+  mapper kept *Filtration control*, *Extraction blank* and *PCR blank*, which are not FAIRe's
+  allowed values, so the rows were not read as controls. `lab_controls.sh` reproduces this from a
+  `run.sh` output, with the words in one *Control* column (`one`) or in a control type column beside
+  a sample type of *control* (`two`). FAIRe mapper 0.18.0 gave 5 and 16 FAIRe-fier errors; 0.18.1
+  writes the words as FAIRe's terms (field negative, extraction negative and PCR negative, with
+  samp_category negative control), and both pass with no errors, as the sheet with FAIRe's terms does.

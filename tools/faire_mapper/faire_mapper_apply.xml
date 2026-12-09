@@ -1017,6 +1017,35 @@ python '$__tool_directory__/faire_mapper_apply.py'
                 </assert_contents>
             </output>
         </test>
+        <!-- A lab's words for controls in one column (Field blank, Extraction blank, NTC; empty for samples): written
+             as FAIRe's samp_category and neg_cont_type. The field blank keeps its site and date; the extraction blank
+             and the NTC, with no site, get "not applicable: control sample" -->
+        <test expect_num_outputs="2">
+            <param name="table" value="apply_reef_lab_controls.csv"/>
+            <param name="crosswalk" value="apply_reef_lab_controls.sssom.tsv" ftype="tabular"/>
+            <section name="study">
+                <param name="sample_types" value="Water"/>
+                <param name="project_id" value="lizard_test"/>
+                <param name="assay_name" value="Fish16S"/>
+            </section>
+            <output name="workbook" ftype="xlsx">
+                <assert_contents>
+                    <has_archive_member path="xl/worksheets/sheet3.xml">
+                        <has_text text="field negative"/>
+                        <has_text text="extraction negative"/>
+                        <has_text text="PCR negative"/>
+                    </has_archive_member>
+                </assert_contents>
+            </output>
+            <output name="log">
+                <assert_contents>
+                    <has_text text="'Extraction blank' (1 row) becomes negative control, with neg_cont_type extraction negative"/>
+                    <has_text text="'NTC' (1 row) becomes negative control, with neg_cont_type PCR negative"/>
+                    <has_text text="samp_category = sample for the 3 rows with no words for a control in 'Control'"/>
+                    <has_text text="'not applicable: control sample' written in the 4 empty mandatory cells of 2 controls (eventDate, geo_loc_name)"/>
+                </assert_contents>
+            </output>
+        </test>
         <!-- Two assays: values for each assay in its projectMetadata column, and drop-down lists -->
         <test expect_num_outputs="2">
             <param name="table" value="apply_reef.csv"/>
@@ -1647,8 +1676,9 @@ sample information**, and adds your DNA results: OTU or ASV tables, or qPCR or d
 workbook has the layout FAIRe-ator makes, ready for **FAIRe-fier** to check.
 
 Each matched column goes to its FAIRe term, with its values in the form FAIRe asks for: dates in ISO
-8601, numbers split from their units, place names joined into geo_loc_name, and yes and no as 1 and
-0. Columns with no match are kept as user-defined fields.
+8601, numbers split from their units, place names joined into geo_loc_name, yes and no as 1 and 0,
+and a lab's words for controls as FAIRe's terms (*Extraction blank* becomes negative control, with
+neg_cont_type extraction negative). Columns with no match are kept as user-defined fields.
 
 **Filling in the form**
 
