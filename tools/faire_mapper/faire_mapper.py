@@ -34,7 +34,7 @@ from pathlib import Path
 
 import pandas as pd
 
-__version__ = '0.18.0'
+__version__ = '0.18.1'
 
 # Excel saves a drop-down that lists cells of another sheet (the review sheet's replacement terms) in a
 # newer form that openpyxl does not read. Only the cell values are read here, so the warning says
@@ -952,6 +952,9 @@ def value_fit(p: ColumnProfile, t: Term):
     if k == 'vocab' and t.name.endswith('_unit') and p.quantity_frac >= 0.8:
         # "1 L" holds the unit, but mainly the amount: the amount's term fills this one too.
         return 0.4, 'values hold a number and its unit; the unit part fits'
+    if k == 'vocab' and t.name in CONTROL_TYPE_TERMS[:2] and _vocab_match(p.distinct, t.vocab) < 0.8 \
+            and control_words_frac(p.distinct) >= 0.8:
+        return 0.9, "values are a lab's words for samples and controls, which the tool writes as FAIRe's terms"
     if k == 'vocab':
         m = _vocab_match(p.distinct, t.vocab)
         if m >= 0.8:
@@ -1090,6 +1093,96 @@ DEPTH_TERMS = ('minimumDepthInMeters', 'maximumDepthInMeters')
 DEPTH_END_RE = re.compile(r'\b(min|minimum|max|maximum|lower|upper|shallow\w*|deepest|start|end|from|to)\b', re.I)
 # A yes/no column matched to one of these project-level terms marks the controls, sample by sample.
 CONTROL_FLAGS = {'neg_cont_0_1': 'negative control', 'pos_cont_0_1': 'positive control'}
+# Words labs use for controls, as FAIRe's terms: (pattern on the lowered text with punctuation as spaces,
+# samp_category, neg_cont_type). The first match wins, so the specific patterns come first. The control
+# types follow Table 2 of Klymus et al. 2024 (doi:10.3897/mbmg.8.128689), which FAIRe cites.
+CONTROL_WORDS = [
+    (r'\b(pcr )?standards?\b|\bstd\b|\bstandard curve\b', 'PCR standard', None),
+    (r'\bpositive\b|\bpos\b|\bpc\b|\bmock( community)?\b|\bsynthetic dna\b|\bgblocks?\b', 'positive control', None),
+    (r'\bpcr\b.*\b(blank|bl|negative|neg|nc|control|ctrl|water)\b|\b(blank|negative|neg)\b.*\bpcr\b|\bpcrbl|\bntc\b'
+     r'|\bno template\b|\bnon template\b|\bnotemplate\b|\bpcr negative\b', 'negative control', 'PCR negative'),
+    (r'\bextraction\b|\bext\b.*\b(blank|bl|negative|neg|control|ctrl)\b|\bextbl|\beb\b|\bkit blank\b'
+     r'|\bextr? (blank|bl|neg|negative|control|ctrl)\b', 'negative control', 'extraction negative'),
+    (r'\bprocess(ing)? (blank|negative|control)\b|\blab(oratory)? (blank|negative)\b|\bfilter (paper )?blank\b'
+     r'|\bblank filters?\b|\bunused filters?\b', 'negative control', 'process negative'),
+    (r'\bfield\b.*\b(blank|bl|negative|neg|control|ctrl)\b|\bfiltration\b|\bequipment (blank|control|negative)\b'
+     r'|\b(bottle|cooler|trip|travel|transport|sampling|collection|rinse|boat|deck|air) (blank|control|negative)\b'
+     r'|\bfb\b', 'negative control', 'field negative'),
+    (r'\bsite (negative|control|blank)\b', 'negative control', 'site negative'),
+    (r'^(negative control|negative|neg|neg control|nc|blank|blanks|control|controls|ctrl|negative blank'
+     r'|control sample|blank sample)$', 'negative control', None),
+    (r'^(sample|samples|field sample|environmental sample|env sample|edna sample|biological sample|site sample'
+     r'|biological replicate|field replicate|replicate|unknown|unknowns)$', 'sample', None),
+]
+CONTROL_TYPE_TERMS = ('samp_category', 'neg_cont_type', 'pos_cont_type')
+
+
+def control_words(v):
+    """A lab's word for a sample or control as FAIRe's terms: (samp_category, neg_cont_type), with
+    neg_cont_type None when the words do not say which negative control it is. None when the words are
+    not recognised, or are FAIRe's own terms (written as they are)."""
+    s = re.sub(r'[^a-z0-9]+', ' ', str(v).lower()).strip()
+    if not s or s.startswith('other') or is_missing(v) or len(s.split()) > 5:   # a name, not a sentence
+        return None
+    for pattern, category, neg in CONTROL_WORDS:
+        if re.search(pattern, s):
+            return category, neg
+    return None
+
+
+def control_translations(values, vocab=()):
+    """{value as written: (rows, samp_category, neg_cont_type)} for a column's values that are a lab's words
+    for samples and controls, leaving out FAIRe's own terms. Empty unless nearly all the column's different
+    values are such words or FAIRe's terms, so a column of notes that mention a blank is left alone."""
+    allowed = {str(o).lower() for o in vocab}
+    distinct = {str(v).strip() for v in values if not (v is None or (isinstance(v, float) and math.isnan(v)))
+                and str(v).strip() and not is_missing(v)}
+    if not distinct or sum(d.lower() in allowed or control_words(d) is not None for d in distinct) < 0.8 * len(distinct):
+        return {}
+    out = {}
+    for v in values:
+        if v is None or (isinstance(v, float) and math.isnan(v)):
+            continue
+        s = str(v).strip()
+        if not s or s.lower() in allowed:
+            continue
+        w = control_words(s)
+        if w:
+            k = out.get(s, (0,))[0]
+            out[s] = (k + 1, *w)
+    return out
+
+
+def control_translation_text(value, rows, category, neg, term):
+    """How one lab word is written: "'Extraction blank' (1 row) becomes extraction negative, with
+    samp_category negative control"."""
+    head = f"'{value}' ({rows} row{'s' if rows != 1 else ''}) becomes "
+    if category == 'positive control':
+        typ = '' if re.fullmatch(r'(positive( control)?|pos|pc)', value.strip().lower()) else value.strip()
+        if term == 'samp_category':
+            return head + 'positive control' + (f", with pos_cont_type '{typ}'" if typ else
+                                                '; give each its pos_cont_type')
+        return head + (f"'{typ}' in pos_cont_type" if typ else 'positive control') + \
+            ' and samp_category positive control'
+    if neg:
+        return head + (f'negative control, with neg_cont_type {neg}' if term == 'samp_category'
+                       else f'{neg}, with samp_category negative control')
+    if category == 'negative control':
+        return head + ('negative control' if term == 'samp_category' else 'samp_category negative control') + \
+            '; the words do not say which type, so neg_cont_type comes from another column or is filled in later'
+    return head + (category if term == 'samp_category' else f'samp_category {category}')
+
+
+FILTRATION_NOTE = ('a filtration control filtered in the field is a field negative, but one filtered in the lab is a '
+                   'process negative: if yours were filtered in the lab, write process negative in your table')
+
+
+def control_words_frac(distinct):
+    """The fraction of a column's distinct values that are words for a sample or control."""
+    vals = [v for v in distinct[:40] if str(v).strip() and not is_missing(v)]
+    return sum(control_words(v) is not None for v in vals) / len(vals) if vals else 0.0
+
+
 # Terms whose value may be built from several columns, in order. geo_loc_name is
 # "Country: region, locality", often held in a country, a region and a locality column.
 COMBINABLE = ('geo_loc_name',)
@@ -1346,6 +1439,17 @@ def reader_comment(pr, p, c, t, ctx):
             elif review:
                 check.append(f'the columns that build {pr.term} are applied together. Confirm or delete them '
                              f'together')
+        words = ctx.get('control_words', {}).get(pr.column)
+        if pr.term in CONTROL_TYPE_TERMS and words:
+            happens.append("the tool writes the lab's words as FAIRe's terms: "
+                           + '; '.join(control_translation_text(v, *w, pr.term) for v, w in words.items()))
+            empty = p.n_rows - p.n_values
+            if empty:
+                happens.append(f"the {empty} empty row{'s' if empty != 1 else ''} become{'s' if empty == 1 else ''} "
+                               f"samp_category sample, unless another column says otherwise")
+            check.append('check each of these, and correct the words in your table where one is wrong')
+            if any('filtration' in v.lower() for v in words):
+                check.append(FILTRATION_NOTE)
         for h in [x.strip() for x in pr.hint.split(';') if x.strip()]:
             if h.startswith(PERSON_HINTS):
                 check.append(h)
@@ -1773,6 +1877,8 @@ def propose(df, terms, k=5, overrides=None, answered_by=None, descriptions=None,
            'level_notes': level_notes,
            'rivals': {col: [x.term for x in cands if x.term not in assigned_term and x.score >= REVIEW]
                       for col, cands in scored.items()},
+           'control_words': {pr.column: control_translations(df[pr.column], by_name[pr.term].vocab)
+                             for pr in proposals if pr.term in CONTROL_TYPE_TERMS and pr.column in df},
            'control_example': {n: next((v for v in by_name[n].vocab if v and 'negative' in v and v != 'site negative'),
                                        by_name[n].vocab[0] if by_name[n].vocab else '')
                                for n in ('neg_cont_type', 'pos_cont_type') if n in by_name}}

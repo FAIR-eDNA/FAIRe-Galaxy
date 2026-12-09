@@ -37,6 +37,18 @@ converts them:
 - **Yes/no** values become 1 and 0, allowed values take the checklist's spelling, and country names
   take the INSDC spelling. A yes/no column that marks the controls (`value_part` *negative control
   if yes*) is written to samp_category as *negative control* or *sample*.
+- **A lab's words for controls** in a column given samp_category, neg_cont_type or pos_cont_type
+  are written as FAIRe's terms, following Table 2 of Klymus et al. 2024, which FAIRe cites:
+  *Filtration control*, *Field blank* and *Equipment blank* become field negative; *Extraction
+  blank*, *EB* and *Kit blank* extraction negative; *PCR blank*, *NTC* and *No template control* PCR
+  negative; *Blank filter* and *Lab blank* process negative; *Mock community* and *PCR positive*
+  positive control, with the words kept as pos_cont_type; *Standard* PCR standard. One column fills
+  samp_category and the control type, and in a column that names only the controls, the empty rows
+  become *sample*. *Blank* or *Control* alone becomes negative control, and you give its type. The
+  log lists each change. A filtration control filtered in the lab is a process negative, so write
+  that in your table if it applies. Once read as controls, extraction and PCR negatives get "not
+  applicable: control sample" in their empty mandatory cells (eventDate, geo_loc_name), and field
+  negatives keep their sites and dates.
 - **Dates saved with a time of midnight** (2023-06-30 00:00:00, as Excel and many scripts save
   them) are written as dates only.
 - **"missing: not collected" in a control** (a negative or positive control, or a PCR standard) is
