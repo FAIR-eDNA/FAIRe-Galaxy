@@ -198,6 +198,12 @@ table.md{table-layout:fixed}.md td{overflow-wrap:anywhere}
 .pair input[type=checkbox],.md input[type=checkbox]{width:20px;height:20px}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:28px}
 .pv td input{width:100%}
+/* 3c in groups: a pale heading for each, with a divider above it; each assay's primers banded */
+.pv tr.pv-grp th{background:var(--sea2);color:var(--ink);font-size:14px;font-weight:700;padding:8px 10px;border-top:2px solid var(--line)}
+.pv tr.pv-grp:first-child th{border-top:0}
+.pv tr.pv-assay td{font-size:13px;color:var(--mute);padding:6px 10px;border-bottom:0}
+.pv tr.band0 td:first-child{border-left:4px solid var(--pm)}.pv tr.band1 td:first-child{border-left:4px solid var(--sm)}
+.pv tr.band1 td{background:var(--smbg)}
 </style>
 <section class="step" id="methods">
   <h2>3. Methods and project</h2>
@@ -638,9 +644,47 @@ function setPv(term, value, assay) {
   S.pv = S.pv.filter((p) => !(p.term === term && p.assay === assay));
   S.pv.push({ term, value, assay });
 }
+// The values for the whole project in groups, by the checklist's sections, so a long list is easy to move
+// through; the primers and targets of each assay are a group of their own within their group
+const PV_GROUPS = [
+  ['Project and data management', ['Project', 'Data management']],
+  ['Sampling', ['Sample information', 'Sample relations', 'Sample collection', 'Sample storage', 'Environment']],
+  ['Primers and targets', []],
+  ['Lab methods: sample preparation, extraction, PCR and detection', ['Sample preparation', 'Nucleic acid extraction', 'PCR', 'Targeted assay detection']],
+  ['Library preparation and sequencing', ['Library preparation sequencing']],
+  ['Bioinformatics', ['Bioinformatics', 'OTU/ASV']],
+  ['Other terms', []]];
+const isPrimerTerm = (t) => /^(pcr_primer_|target)/.test(t) || t === 'ampliconSize';
+function pvGroup(term) {
+  if (isPrimerTerm(term)) return 2;
+  const sec = S.terms.find((t) => t.term === term)?.section;
+  const g = PV_GROUPS.findIndex(([, secs]) => secs.includes(sec));
+  return g < 0 ? PV_GROUPS.length - 1 : g;
+}
+function pvRows() {
+  const order = (term) => { const k = S.terms.findIndex((t) => t.term === term); return k < 0 ? 1e6 : k; };
+  const rows = S.pv.map((p, i) => ({ ...p, i, g: pvGroup(p.term) }));
+  rows.sort((a, b) => a.g - b.g || (a.g === 2 ? a.assay.localeCompare(b.assay) : 0) || order(a.term) - order(b.term)
+    || a.assay.localeCompare(b.assay));
+  let html = '', g = -1, assay = null, band = 0;
+  for (const p of rows) {
+    if (p.g !== g) {
+      g = p.g; assay = null; band = 0;
+      const n = rows.filter((r) => r.g === g).length;
+      html += `<tr class="pv-grp"><th colspan="4">${esc(PV_GROUPS[g][0])} <span class="note">${n} value${n === 1 ? '' : 's'}</span></th></tr>`;
+    }
+    if (g === 2 && p.assay !== assay) {   // each assay's primers and targets, set apart from the next
+      if (assay !== null) band = 1 - band;
+      assay = p.assay;
+      html += `<tr class="pv-assay band${band}"><td colspan="4">${p.assay ? `Assay <strong>${esc(p.assay)}</strong>` : 'Every assay'}</td></tr>`;
+    }
+    html += `<tr class="${g === 2 ? `in-assay band${band}` : ''}"><td>${termHtml(p.term)}</td><td><input type="text" data-i="${p.i}" class="pvv" value="${esc(p.value)}" aria-label="Value of ${esc(p.term)}"></td><td>${esc(p.assay)}</td><td><button class="quiet" data-i="${p.i}" aria-label="Remove ${esc(p.term)}">Remove</button></td></tr>`;
+  }
+  return html;
+}
 function drawPv() {
   $('pv-n').textContent = S.pv.length ? `${S.pv.length} values` : '';
-  $('pv-body').innerHTML = S.pv.map((p, i) => `<tr><td>${termHtml(p.term)}</td><td><input type="text" data-i="${i}" class="pvv" value="${esc(p.value)}" aria-label="Value of ${esc(p.term)}"></td><td>${esc(p.assay)}</td><td><button class="quiet" data-i="${i}" aria-label="Remove ${esc(p.term)}">Remove</button></td></tr>`).join('') || '<tr><td colspan="4" class="note">No values yet.</td></tr>';
+  $('pv-body').innerHTML = pvRows() || '<tr><td colspan="4" class="note">No values yet.</td></tr>';
   for (const el of document.querySelectorAll('.pvv')) el.onchange = () => { S.pv[el.dataset.i].value = el.value; };
   for (const el of $('pv-body').querySelectorAll('button')) el.onclick = () => { S.pv.splice(el.dataset.i, 1); drawPv(); };
   const have = new Set(S.pv.map((p) => p.term)), skip = new Set(['project_id', 'assay_name', 'assay_type', 'checkls_ver']);
