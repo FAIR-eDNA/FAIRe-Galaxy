@@ -1,0 +1,71 @@
+# FAIRe workbook builder: the web page
+
+A web page that runs the FAIRe mapper, FAIRe-fier and the converters written in Python inside your
+web browser. There is nothing to install, and your files stay on your computer: the page runs Python
+in the browser with [Pyodide](https://pyodide.org), and nothing you load is sent anywhere.
+
+**Open it at <https://fair-edna.github.io/FAIRe-Galaxy/>.** The first visit downloads Python and its
+packages (about 25 MB), so it takes up to a minute to start; your browser keeps a copy for later
+visits. To try it first, press *Use the SEA-MES example*.
+
+## What it does
+
+The page follows the FAIRe mapper's steps, then checks and exports the workbook:
+
+1. **Your files.** It works out what each file is (*Prepare files*).
+2. **Map sample information.** You review the proposed matches on the page; it writes the same
+   review sheet as Galaxy, which you can download. An earlier review sheet, from the page, Galaxy or
+   the Shiny app, carries its decisions over.
+3. **Methods and project.** *Find primers* and *Find method details*, then the values for the whole
+   project.
+4. **Add DNA results and build the workbook.**
+5. **Check and download.** FAIRe-fier checks the workbook.
+6. **Export.** NCBI BioSample and SRA tables, ENA sample XML, QIIME 2 metadata and manifests, and a
+   Darwin Core Archive for GBIF or OBIS (FAIRe to Darwin Core).
+
+It does not include FAIRe-ator or FAIRe2MDT (written in R), edna2obis (it looks names up in WoRMS and
+GBIF with packages that do not run in a browser), ENA experiments and runs (they need ENA's receipt
+for the samples), or *Review matches with a language model*. Use Galaxy or the Shiny app for these.
+
+## How it stays in step with the tools
+
+The page runs the tools' own scripts from `tools/`, with the same arguments as their Galaxy wrappers
+and the Shiny app (`engine.py` has one function for each step). At each release, the workflow
+`.github/workflows/web.yaml` rebuilds the page from that release's tools and publishes it, so it
+always runs the latest release. The page shows the FAIRe mapper and FAIRe-fier versions at the foot
+of step 5.
+
+On a pull request that changes these tools or the page, `.github/workflows/web_test.yaml` runs
+`test_engine.py`: the SEA-MES example through every step, in ordinary Python with the same package
+versions as the page. A tool change that would break the page fails there.
+
+The page uses Pyodide's packages, which can be newer than those the Galaxy tools use (pandas 3.0 in
+the page, 2.2 in Galaxy). The tests for both pass on the SEA-MES example, and a workbook built in
+the page matched one built in ordinary Python cell for cell.
+
+## Files
+
+| File | What it is |
+|---|---|
+| `index.html` | The page |
+| `worker.js` | Runs Python and the tools in the background, so the page stays responsive |
+| `engine.py` | One function for each step, which runs the tool's script with its Galaxy arguments |
+| `build_site.py` | Builds the site: the page, a zip of the tools, openpyxl and pypdf, and the SEA-MES example |
+| `test_engine.py` | Runs the SEA-MES example through every step |
+| `requirements.txt` | The package versions for `test_engine.py`, the same as the page's |
+
+## Running it on your own computer
+
+```bash
+python web/build_site.py _site
+cd _site && python -m http.server 8000
+```
+
+Then open <http://localhost:8000> in your web browser. Pyodide loads from its website, so this needs
+an internet connection the first time.
+
+## Publishing it
+
+GitHub Pages must be turned on once: in the repository's *Settings > Pages*, set *Source* to
+*GitHub Actions*. After that, each published release updates the page. To update it between releases,
+run the *Web page* workflow from the *Actions* tab.

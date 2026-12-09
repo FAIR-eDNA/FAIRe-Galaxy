@@ -1,0 +1,31 @@
+# Check that the web page's engine still runs every step with the tools, whenever a pull request
+# changes the tools the page uses, the page itself or its example data.
+name: Web page test
+
+on:
+  pull_request:
+    paths:
+      - 'tools/faire_mapper/**'
+      - 'tools/fairefier/**'
+      - 'tools/faire2ncbi/**'
+      - 'tools/faire2ena/**'
+      - 'tools/faire2qiime/**'
+      - 'tools/faire2dwc/**'
+      - 'web/**'
+      - 'shiny/demo/seames/**'
+      - '.github/workflows/web*.yaml'
+
+jobs:
+  engine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Run the SEA-MES example through every step
+        run: |
+          pip install --quiet -r web/requirements.txt
+          python web/test_engine.py
+      - name: Build the site
+        run: python web/build_site.py _site --release test
