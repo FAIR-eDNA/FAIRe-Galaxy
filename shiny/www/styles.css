@@ -1,7 +1,9 @@
 /* FAIRe tools app */
 /* Colours from the logo */
 :root { --faire-teal: #186c78; --faire-green: #249084; --faire-navy: #0c2a6c; --faire-red: #e4243c;
-        --faire-orange: #e4703c; --faire-yellow: #f0cc3c; --faire-sand: #f5f1ea; --faire-ink: #263238; }
+        --faire-orange: #e4703c; --faire-yellow: #f0cc3c; --faire-sand: #f5f1ea; --faire-ink: #263238;
+        /* the next step, and nothing else, is violet */
+        --faire-next: #5b3fd1; --faire-next-dark: #4a31b3; --faire-next-pale: #f1edff; }
 
 body { background: #f7f8f8; color: var(--faire-ink); }
 .navbar-brand { font-weight: 600; letter-spacing: 0.01em; color: var(--faire-navy); }
@@ -381,21 +383,21 @@ h6.group-head { margin: 0.6rem 0 0.1rem; font-weight: 600; color: var(--faire-na
 .journey .j-num::after { content: "."; }
 .journey .j-label { font-weight: 600; }
 .journey .j-foot { display: flex; gap: 0.3rem; align-items: center; flex-wrap: wrap; margin-top: auto; }
-.journey .j-next { font-size: 0.7rem; font-weight: 700; color: white; background: var(--faire-teal); border-radius: 0.6rem;
+.journey .j-next { font-size: 0.7rem; font-weight: 700; color: white; background: var(--faire-next); border-radius: 0.6rem;
   padding: 0.05rem 0.4rem; }
 .journey .st-done .j-link { border-top-color: #2e8b57; }
 .journey .st-todo .j-link { border-top-color: var(--faire-orange); }
 .journey .st-stale .j-link { border-top-color: #c0392b; }
 .journey .st-optional .j-link { border-top-color: #90a4ae; }
-.journey .j-current .j-link { border: 2px solid var(--faire-teal); border-top-width: 3px; background: #eef7f7;
-  box-shadow: 0 1px 4px rgba(24, 108, 120, 0.25); }
+.journey .j-current .j-link { border: 2px solid var(--faire-next); border-top-width: 3px; background: var(--faire-next-pale);
+  box-shadow: 0 1px 4px rgba(91, 63, 209, 0.25); }
 
 /* The next step: at the top of the sidebar, and at the top of the page on narrow screens */
-.next-step-card { border: 1px solid #b9d3d6; border-left: 5px solid var(--faire-teal); border-radius: 6px;
-  background: #f1f8f8; padding: 0.6rem 0.75rem 0.7rem; margin-bottom: 1rem; font-size: 0.86rem; }
+.next-step-card { border: 1px solid #cfc5f5; border-left: 5px solid var(--faire-next); border-radius: 6px;
+  background: var(--faire-next-pale); padding: 0.6rem 0.75rem 0.7rem; margin-bottom: 1rem; font-size: 0.86rem; }
 .next-step-card.st-stale { border-left-color: #c0392b; background: #fdf3f0; }
 .next-step-card.st-done, .next-step-card.st-optional { border-left-color: #2e8b57; background: #f3f9f5; }
-.ns-head { font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--faire-teal);
+.ns-head { font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--faire-next);
   display: flex; justify-content: space-between; gap: 0.4rem; }
 .ns-num { font-weight: 600; text-transform: none; letter-spacing: 0; color: #5b6770; }
 .ns-done { margin: 0.35rem 0 0.1rem; font-size: 0.8rem; color: #1d6b38; display: flex; gap: 0.35rem; align-items: center; flex-wrap: wrap; }
@@ -403,6 +405,40 @@ h6.group-head { margin: 0.6rem 0 0.1rem; font-weight: 600; color: var(--faire-na
 .ns-attention { font-weight: 600; }
 .ns-why { color: #4a5a60; margin: 0.2rem 0 0.55rem; font-size: 0.82rem; }
 .ns-go { width: 100%; }
+.next-step-card .ns-go, .nf-go { background: var(--faire-next); border-color: var(--faire-next); color: #fff; }
+.next-step-card .ns-go:hover, .nf-go:hover, .nf-go:focus { background: var(--faire-next-dark); border-color: var(--faire-next-dark); color: #fff; }
+
+/* The next step, floating at the foot of the window, so it is found without scrolling */
+.next-float { position: fixed; right: 1.2rem; bottom: 1rem; z-index: 1040; display: flex; align-items: center; gap: 0.8rem;
+  max-width: min(560px, calc(100vw - 2rem)); background: #fff; border: 2px solid var(--faire-next); border-radius: 10px;
+  padding: 0.5rem 0.6rem 0.5rem 0.9rem; box-shadow: 0 6px 22px rgba(38, 50, 56, 0.22); }
+.nf-text { display: flex; flex-direction: column; min-width: 0; font-size: 0.82rem; line-height: 1.25; }
+.nf-head { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--faire-next); }
+.nf-title { font-weight: 600; color: var(--faire-navy); }
+.nf-go { flex: none; font-weight: 600; white-space: nowrap; }
+.nf-go::after { content: " \2192"; }
+.bslib-sidebar-layout > .main { padding-bottom: 6rem; }
+/* the step's own button, when the next step brings it into view */
+.next-ring { outline: 4px solid var(--faire-next) !important; outline-offset: 3px; animation: next-pulse 1.2s ease-in-out 3; }
+@keyframes next-pulse { 50% { outline-offset: 7px; } }
+@media (prefers-reduced-motion: reduce) { .next-ring { animation: none; } }
+@media (max-width: 575.98px) { .next-float { left: 0.6rem; right: 0.6rem; bottom: 0.6rem; } .nf-text { display: none; }
+  .nf-go { width: 100%; } }
+@media print { .next-float { display: none; } }
+
+/* The FAIRe workbook, the end product: large, with its download button */
+.final-wb { display: flex; align-items: center; gap: 1.1rem; flex-wrap: wrap; border: 3px solid var(--faire-teal);
+  border-radius: 12px; background: #eef7f7; padding: 1rem 1.2rem; margin: 0.2rem 0 1rem; }
+.final-wb.passes { border-color: #2e8b57; background: #eef8f1; }
+.fw-icon { font-size: 3rem; color: var(--faire-teal); line-height: 1; }
+.final-wb.passes .fw-icon { color: #2e8b57; }
+.fw-text { flex: 1 1 14rem; min-width: 0; }
+.fw-eyebrow { font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--faire-teal); }
+.fw-name { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 1.25rem; font-weight: 700;
+  color: var(--faire-navy); overflow-wrap: anywhere; }
+.fw-note { font-size: 0.88rem; color: #3c4a50; }
+.fw-dl { flex: none; }
+.wb-card .wb-dl { display: block; margin-top: 0.45rem; word-break: normal; }
 .ns-alt { display: flex; flex-direction: column; align-items: flex-start; margin-top: 0.25rem; }
 .ns-more { padding-left: 0; padding-right: 0; font-size: 0.8rem; }
 .ns-narrow { display: none; }

@@ -217,3 +217,63 @@ window.faireToggleGroup = function (id) {
   rows.classList.toggle('collapsed', !open);
   if (window.Shiny && Shiny.setInputValue) Shiny.setInputValue(id, open);
 };
+
+// The next step, floating at the foot of the window (journey.R, next_float_ui) and on the next-step card. On
+// the page of the step, the floating button takes the label of the step's own button and presses it, so the
+// person need not scroll to find it; elsewhere it goes to that page. Either way the step's button is then
+// brought into view and ringed in the next-step colour.
+(function () {
+  function visible(el) { return el && el.offsetParent !== null; }
+  // A step's button can sit in a closed section of its page (d.'s Find primers): it counts as on the page
+  // when that section is, and the section is opened before the button is pressed
+  function folded(el) {
+    var c = el && el.closest('.accordion-collapse');
+    return c && !c.classList.contains('show') && visible(c.closest('.accordion-item')) ? c : null;
+  }
+  function onPage(el) { return el && !el.disabled && (visible(el) || !!folded(el)); }
+  function open(el, then) {
+    var c = folded(el);
+    if (!c) return then();
+    var t = c.closest('.accordion-item').querySelector('.accordion-button');
+    if (t) t.click();
+    setTimeout(then, 450);
+  }
+  function refresh() {
+    var b = document.querySelector('.next-float .nf-go');
+    if (!b) return;
+    var own = b.dataset.do && document.getElementById(b.dataset.do);
+    var here = onPage(own);
+    var label = here ? own.textContent.trim() : b.dataset.goLabel;
+    if (b.textContent !== label) b.textContent = label;
+    b.dataset.mode = here ? 'do' : 'go';
+  }
+  function ring(id, delay) {
+    setTimeout(function () {
+      var el = id && document.getElementById(id);
+      if (!onPage(el)) return;
+      if (folded(el)) return open(el, function () { ring(id, 0); });
+      el.scrollIntoView({block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+      el.classList.add('next-ring');
+      setTimeout(function () { el.classList.remove('next-ring'); }, 4000);
+    }, delay);
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('.nf-go');
+    if (b) {
+      var own = b.dataset.do && document.getElementById(b.dataset.do);
+      if (b.dataset.mode === 'do' && onPage(own)) {
+        open(own, function () { own.scrollIntoView({block: 'center'}); own.click(); });
+      } else {
+        Shiny.setInputValue('journey_go', b.dataset.target, {priority: 'event'});
+        ring(b.dataset.do, 800);
+      }
+      return;
+    }
+    var card = e.target.closest && e.target.closest('.next-step-card [data-do]');
+    if (card) ring(card.dataset.do, 800);   // its own onclick goes to the page
+  });
+  document.addEventListener('DOMContentLoaded', function () {
+    if (window.jQuery) jQuery(document).on('shiny:idle shiny:value shown.bs.tab', function () { setTimeout(refresh, 50); });
+    setInterval(refresh, 1500);   // a tab shown by other means, or a button enabled
+  });
+})();
