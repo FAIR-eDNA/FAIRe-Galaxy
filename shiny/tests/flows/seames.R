@@ -16,8 +16,9 @@ testServer(app, {
   k <- which(p$assay_name == "Fish16S")[1]; j <- which(likely_of(p) == "exact match" & p$assay_name != "Fish16S")[1]
   a <- list(); a[[pr_id("use", k)]] <- TRUE; a[[pr_id("name", k)]] <- "Fish16S"; a[[pr_id("use", j)]] <- FALSE; a$pr_add <- 1
   do.call(session$setInputs, a); cat("pv assays:", paste(unique(rv$pv$assay), collapse = ", "), "\n")
-  k <- which(rv$pv$term == "ampliconSize")
-  session$setInputs(pv_table_cell_edit = list(row = k, col = 1, value = "180-230"))
+  # the table shows the values in groups: its row for this term, and its Value column (the second after Group)
+  k <- match(which(rv$pv$term == "ampliconSize"), pv_view()$ord)
+  session$setInputs(pv_table_cell_edit = list(row = k, col = 2, value = "180-230"))
   session$setInputs(md_assay_type = "metabarcoding", run_details = 1)
   d <- rv$details
   rel <- which(d$confidence == "reliable")

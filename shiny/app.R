@@ -25,7 +25,7 @@ local({
   shiny::onStop(function() compiler::enableJIT(jit))
 })
 
-APP_VERSION <- "0.11.0"
+APP_VERSION <- "0.11.1"
 
 # Colours from the logo: petrol, teal, navy, red, orange and yellow (darkened where white text sits
 # on them, to keep it readable).
@@ -1383,21 +1383,63 @@ server <- function(input, output, session) {
     ch <- setNames(lapply(groups, function(g) { x <- t$term[t$section == g]; setNames(as.list(x), x) }), groups)
     updateSelectizeInput(session, "pv_term", choices = ch, selected = character(), server = FALSE)
   })
+  # The values in groups, by the checklist's sections, so a long list is easy to move through: each group's
+  # name on its first row, with a line above it, and the primers and targets of each assay in a band of
+  # their own. ord gives the row of rv$pv shown in each row of the table, for editing and deleting.
+  PV_GROUPS <- list("Project and data management" = c("Project", "Data management"),
+                    "Sampling" = c("Sample information", "Sample relations", "Sample collection", "Sample storage", "Environment"),
+                    "Primers and targets" = character(),
+                    "Lab methods" = c("Sample preparation", "Nucleic acid extraction", "PCR", "Targeted assay detection"),
+                    "Library preparation and sequencing" = "Library preparation sequencing",
+                    "Bioinformatics" = c("Bioinformatics", "OTU/ASV"), "Other terms" = character())
+  pv_view <- reactive({
+    pv <- rv$pv
+    if (!nrow(pv)) return(list(df = data.frame(group = character(), pv, first = integer(), band = integer()), ord = integer()))
+    ct <- checklist_terms()
+    sec <- ct$section[match(pv$term, ct$term)]
+    primer <- grepl("^(pcr_primer_|target)", pv$term) | pv$term == "ampliconSize"
+    g <- vapply(seq_len(nrow(pv)), function(i) {
+      if (primer[i]) return(3L)
+      k <- which(vapply(PV_GROUPS, function(x) sec[i] %in% x, logical(1)))
+      if (length(k)) k[1] else length(PV_GROUPS)
+    }, integer(1))
+    a <- ifelse(is.na(pv$assay), "", pv$assay)
+    ord <- order(g, ifelse(g == 3, a, ""), match(pv$term, ct$term), a)
+    g <- g[ord]; a <- a[ord]
+    first <- as.integer(!duplicated(g))
+    # the bands of the primers and targets: a new band at each assay
+    band <- integer(length(g)); b <- 0L
+    for (i in seq_along(g)) {
+      if (g[i] == 3 && i > 1 && g[i - 1] == 3 && a[i] != a[i - 1]) b <- 1L - b
+      if (g[i] != 3) b <- 0L
+      band[i] <- if (g[i] == 3) 1L + b else 0L
+    }
+    list(df = data.frame(group = ifelse(first == 1, names(PV_GROUPS)[g], ""), pv[ord, , drop = FALSE],
+                         first = first, band = band, stringsAsFactors = FALSE, row.names = NULL), ord = ord)
+  })
   output$pv_table <- renderDT({
-    datatable(rv$pv, rownames = FALSE, editable = list(target = "cell"), class = "compact stripe",
-              options = list(pageLength = 8, dom = "tip", autoWidth = FALSE,
-                             columnDefs = list(list(width = "36%", targets = 0), list(width = "44%", targets = 1),
-                                               list(width = "20%", targets = 2))),
-              colnames = c("FAIRe term", "Value", "Assay"))
+    v <- pv_view()
+    datatable(v$df, rownames = FALSE, class = "compact pv-grouped",
+              editable = list(target = "cell", disable = list(columns = c(0, 4, 5))),
+              options = list(paging = FALSE, dom = "t", scrollY = "420px", scrollCollapse = TRUE, autoWidth = FALSE,
+                             ordering = FALSE,
+                             columnDefs = list(list(width = "18%", targets = 0), list(width = "30%", targets = 1),
+                                               list(width = "36%", targets = 2), list(width = "16%", targets = 3),
+                                               list(visible = FALSE, targets = c(4, 5)))),
+              colnames = c("Group", "FAIRe term", "Value", "Assay", "first", "band")) |>
+      formatStyle("first", target = "row", borderTop = styleEqual(1, "2px solid #9fc4c8")) |>
+      formatStyle("band", target = "row", backgroundColor = styleEqual(c(1, 2), c("#eef7f7", "#e7eefb"))) |>
+      formatStyle("group", fontWeight = "700", color = "#186c78")
   })
   observeEvent(input$pv_table_cell_edit, {
     e <- input$pv_table_cell_edit
     pv <- rv$pv
-    pv[e$row, e$col + 1] <- as.character(e$value)
+    k <- pv_view()$ord[e$row]   # the table's row, in rv$pv
+    pv[k, e$col] <- as.character(e$value)   # columns 1 to 3 of the table are term, value and assay
     rv$pv <- pv
   })
   observeEvent(input$pv_delete, {
-    i <- input$pv_table_rows_selected
+    i <- pv_view()$ord[input$pv_table_rows_selected]
     if (length(i)) {
       gone <- paste(rv$pv$term[i], rv$pv$assay[i])
       rv$md_prov <- rv$md_prov[!paste(rv$md_prov$term, rv$md_prov$assay) %in% gone, , drop = FALSE]
@@ -2080,6 +2122,14 @@ server <- function(input, output, session) {
     rv$res$fairefier <- res
     # Which workbook was checked, when, and with what result: the journey's check stage reads it
     s <- if (file.exists(res$outputs$summary %||% "")) tryCatch(jsonlite::fromJSON(res$outputs$summary), error = function(e) NULL)
+    # The workbook the mapper wrote here says, in its README, to run FAIRe-fier: now it has been run, the
+    # README says what it found (faire_workbook_cells.py, as the web page and the AI assistant do)
+    if (!is.null(s) && identical(rv$workbook_from, "written by the FAIRe mapper") && !is.null(rv$workbook) &&
+        identical(normalizePath(wb, winslash = "/", mustWork = FALSE), normalizePath(rv$workbook, winslash = "/", mustWork = FALSE)))
+      run_python(tool_path("faire_mapper", "faire_workbook_cells.py"),
+                 c("readme-checked", wb, res$outputs$summary, "--by", "the FAIRe tools app",
+                   "--fix", "in the app (the Check page links each one to where it is set), then build the workbook again and check it"),
+                 dirname(wb), timeout = 120)
     rv$checked <- if (is.null(s)) NULL else list(
       path = wb, time = Sys.time(), valid = isTRUE(s$valid),
       errors = sum(vapply(intersect(c("projectMetadata", "sampleMetadata", "experimentRunMetadata"), names(s)),
@@ -2134,14 +2184,56 @@ server <- function(input, output, session) {
         DTOutput("fairefier_issues")),
       result_ui(res))
   })
+  # The column of the sample table a FAIRe term was written from, by the review as it stands: an accepted
+  # match (or one the mapper accepted, with no decision), or a change to that term. "" if none.
+  source_column <- function(term) {
+    if (is.null(rv$map)) return("")
+    r <- tryCatch(review()$rows, error = function(e) NULL)
+    if (is.null(r)) return("")
+    d <- review_state()
+    proposed <- lapply(r$proposed, function(x) trimws(strsplit(sub("\\s*\\(.*\\)\\s*$", "", x), "\\s*\\+\\s*")[[1]]))
+    hit <- vapply(seq_len(nrow(r)), function(i) {
+      dec <- d$decision[i] %||% ""
+      if (identical(dec, "Change")) return(identical(d$replacement[i], term))
+      if (identical(dec, "Accept") || (!nzchar(dec) && r$kind[i] == "accept")) return(term %in% proposed[[i]])
+      FALSE
+    }, logical(1))
+    if (any(hit)) r$input[which(hit)[1]] else ""
+  }
   output$fairefier_issues <- renderDT({
     d <- read_tsv(rv$res$fairefier$outputs$issues); req(d)
     d <- d[, intersect(c("worksheet", "level", "record", "term", "input", "message", "suggested"), names(d))]
-    datatable(d, rownames = FALSE, class = "compact stripe",
+    # Where to correct it: the review row of the column a term came from, in c.; and, for a project term
+    # written from a column (a value for each sample, joined), that the match is the mistake
+    from <- vapply(seq_len(nrow(d)), function(i) if (identical(d$level[i], "note")) "" else source_column(d$term[i]), character(1))
+    d$correct <- vapply(seq_len(nrow(d)), function(i) {
+      if (!nzchar(from[i])) return("")
+      e <- htmltools::htmlEscape
+      link <- sprintf("<a href='#' onclick=\"Shiny.setInputValue('goto_review_column', %s, {priority: 'event'}); return false;\">%s</a>",
+                      e(jsonlite::toJSON(from[i], auto_unbox = TRUE)), paste0("Change ", e(from[i]), " in c."))
+      if (identical(d$worksheet[i], "projectMetadata"))
+        paste0("From your column <b>", e(from[i]), "</b>, which has a value for each sample, but ", e(d$term[i]),
+               " is one value for the whole project: reject the match (its values stay as your own column), ",
+               "build again, and give the project value in d. ", link)
+      else paste0("From your column <b>", e(from[i]), "</b>. If the match is wrong: ", link)
+    }, character(1))
+    if (!any(nzchar(d$correct))) d$correct <- NULL
+    datatable(d, rownames = FALSE, class = "compact stripe", escape = setdiff(names(d), "correct"),
               options = list(scrollX = TRUE, pageLength = 10, autoWidth = TRUE,
                              columnDefs = list(list(width = "320px", targets = which(names(d) == "message") - 1)))) |>
       formatStyle("level", target = "row",
                   backgroundColor = styleEqual(c("error", "warning", "note"), c("#fde2e1", "#fff4d6", "#e3eefa")))
+  })
+
+  # From a problem on the Check page to the review row of the column it came from, in c.: brought into
+  # view (its fold opened), ringed and its decision focused (app.js)
+  observeEvent(input$goto_review_column, {
+    r <- review()$rows
+    i <- match(input$goto_review_column, r$input)
+    if (is.na(i)) return()
+    nav_select("main", "FAIRe mapper: from your own tables")
+    nav_select("mapper_steps", "c. Review the mapping")
+    session$sendCustomMessage("ring_review", dec_id(i))
   })
 
   # ------------------------------------------------------------ convert
