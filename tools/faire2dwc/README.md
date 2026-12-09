@@ -18,6 +18,10 @@ metabarcoding data published as presence, such as a species-by-sample table with
 
 ## Status
 
+- 0.2.1 (9 December 2026): faster. The terms that fill each Darwin Core field are now found once, not
+  again for every record, which took most of the time: the day-night study's 9,705 records take 3.6 s
+  in place of 44 s (and the web page, whose Python is slower, about a tenth of its six minutes). The
+  occurrence, DNA-derived data, EML and report files are byte for byte the same.
 - 0.2.0+galaxy2 (28 November 2026): the help says what the tool needs from the workbook (*What this
   needs from the workbook*), as the FAIRe tools app's Convert page checks before a tool is run.
 - Version 0.2.0 (24 November 2026) reads otuFinal_<assay>_<run> sheets, for an assay sequenced in
