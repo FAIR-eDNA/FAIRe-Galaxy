@@ -9,30 +9,18 @@
       path: test-data/primer_methods_sequences.txt
       filetype: txt
   outputs:
-    crosswalk:
-      asserts:
-        has_text:
-          text: decimalLatitude
-    mapping_report:
-      asserts:
-        has_line_matching:
-          expression: "^date_collected\teventDate\tsampleMetadata\taccept\t.*"
-    additional_checks_to_make:
-      asserts:
-        has_line:
-          line: "check\tcolumns\trows\twhat_to_do"
-    column_profile:
-      asserts:
-        has_text:
-          text: Lat
-    primer_candidates:
-      asserts:
-        has_text:
-          text: "18S V4 (Australian Microbiome)"
-    review_sheet:
+    review_workbook:
       asserts:
         has_archive_member:
           path: xl/workbook.xml
           asserts:
-            has_text:
-              text: Crosswalk (details)
+            has_text_matching:
+              expression: "name=.Start here.*name=.Review.*name=.Primers.*name=.Method details.*name=.Crosswalk \\(details\\)"
+    mapping_report:
+      asserts:
+        has_line_matching:
+          expression: "^date_collected\teventDate\tsampleMetadata\taccept\t.*"
+    mandatory_not_covered:
+      asserts:
+        has_text:
+          text: project_contact

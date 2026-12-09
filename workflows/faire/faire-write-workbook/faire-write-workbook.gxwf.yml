@@ -1,17 +1,18 @@
 class: GalaxyWorkflow
-label: "FAIRe mapper: write and check a FAIRe workbook"
+label: "FAIRe mapper 2: write and check a FAIRe workbook"
 doc: |
-  The second step from a lab's own tables to FAIRe. Writes a FAIRe workbook, in the layout
-  FAIRe-ator makes, from the sample table and its review sheet or reviewed crosswalk (from "FAIRe
-  mapper: map sample information and find primers"), values for the whole project and an OTU or ASV table, then checks it with
-  FAIRe-fier (a pass means the format and required fields are right, not that the values are: those
-  rest on the review). For library tables, a raw and a final OTU table, or several assays, run
-  "Add DNA results and build the workbook" on its own.
+  The second of two workflows from a lab's own tables to FAIRe. Writes a FAIRe workbook, in the layout
+  FAIRe-ator makes, from the sample table and its filled-in review workbook (from "FAIRe mapper 1:
+  map sample information and make the review workbook"), which also gives the primers and method values,
+  and an OTU or ASV table, then checks it with FAIRe-fier (a pass means the format and required fields
+  are right, not that the values are: those rest on the review). The report of each run says what to
+  do next. For library tables, a raw and a final OTU table, or several assays, run Add DNA results and
+  build the workbook on its own.
 license: MIT
 creator:
   - class: Organization
     name: FAIRe Galaxy project contributors
-release: "0.5"
+release: "0.6"
 inputs:
   sample_table:
     type: data
@@ -20,14 +21,16 @@ inputs:
       - tabular
       - xlsx
       - txt
-    doc: The same sample table given to "Map sample information".
-  crosswalk:
+    doc: The same sample table given to "FAIRe mapper 1".
+  review_workbook:
     type: data
     format:
       - tabular
       - csv
       - xlsx
-    doc: The review sheet with your decisions (Excel), or the reviewed crosswalk (SSSOM).
+    doc: >-
+      Your filled-in review workbook from "FAIRe mapper 1" (Excel). A review sheet from Map sample
+      information, or a reviewed crosswalk (SSSOM), also works.
   project_values:
     type: data
     format:
@@ -36,7 +39,9 @@ inputs:
       - xlsx
       - txt
     optional: true
-    doc: Values for the whole project (term, value, and optionally status and assay).
+    doc: >-
+      Optional: other values for the whole project (term, value, and optionally status and assay). The
+      review workbook already gives the primers and method values you chose.
   otu_table:
     type: data
     format:
@@ -50,7 +55,7 @@ inputs:
     doc: A short ID for the project (letters, digits, _ and -).
   assay_name:
     type: text
-    doc: The assay name, as used in the lab (for example COILeray).
+    doc: The assay name, as used in the lab and in the review workbook's Primers sheet (for example COILeray).
 outputs:
   faire_workbook:
     outputSource: apply/workbook
@@ -60,13 +65,15 @@ outputs:
     outputSource: check/issues
   fairefier_summary:
     outputSource: check/summary
+  fairefier_workbooks:
+    outputSource: check/workbooks
 steps:
   apply:
     tool_id: faire_mapper_apply
     doc: "The FAIRe workbook, with the OTU table as otuFinal and taxaFinal; set the sample types on the run form."
     in:
       table: sample_table
-      crosswalk: crosswalk
+      crosswalk: review_workbook
       project|project_values: project_values
       study|project_id: project_id
       study|assay_name: assay_name
@@ -76,8 +83,55 @@ steps:
         - otu_stage: final
     runtime_inputs:
       - study|sample_types
+    out:
+      workbook:
+        rename: "FAIRe workbook"
+      log:
+        rename: "FAIRe workbook: log of what was written"
   check:
     tool_id: fairefier
     doc: "FAIRe-fier: errors and warnings against the FAIRe checklist."
     in:
       input_file: apply/workbook
+    out:
+      issues:
+        rename: "FAIRe-fier: problems to fix"
+report:
+  markdown: |
+    # FAIRe mapper 2: what to do next
+
+    This run wrote your FAIRe workbook and checked it with FAIRe-fier.
+
+    ```galaxy
+    history_dataset_link(output="faire_workbook", label="Download the FAIRe workbook")
+    ```
+
+    ## 1. Look at the problems FAIRe-fier found
+
+    Errors must be fixed before GBIF, OBIS, NCBI or ENA will accept the data. Warnings are worth
+    checking. If the table below is empty, the workbook passed: go to step 3.
+
+    ```galaxy
+    history_dataset_as_table(output="fairefier_issues")
+    ```
+
+    ## 2. Fix them and check again
+
+    - FAIRe-fier's workbooks (in your history, under *FAIRe-fier on ...: workbooks*) include
+      *fairefier_warn_error*, a copy of each sheet with a problem, with the cells to fix highlighted:
+      red for errors and yellow for warnings. Correct the cells there or in the FAIRe workbook.
+    - A value missing because a column was mapped wrongly is better fixed in the review workbook:
+      change it and run this workflow again.
+    - Upload the corrected workbook and run the **FAIRe-fier** tool on it. Repeat until it passes.
+
+    The log says what was written, and which values came from your review:
+
+    ```galaxy
+    history_dataset_link(output="apply_log", label="Download the log")
+    ```
+
+    ## 3. Make the files for submission
+
+    When the workbook passes, run **FAIRe: check a workbook and make submission tables** for NCBI, ENA and
+    QIIME 2, or the conversion tool for where your data are going: FAIRe2MDT for GBIF, edna2obis for OBIS
+    and GBIF, or FAIRe to Darwin Core for presence and absence records.

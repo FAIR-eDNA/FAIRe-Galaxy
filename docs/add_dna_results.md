@@ -72,7 +72,10 @@ log says so.
   *phosphate (MIxS term)*). A column with no decision
   is applied as the mapper called it: its accepted matches are applied and its matches for review
   are not. The log counts each kind of decision. The review sheet's *Crosswalk (details)* sheet
-  carries what the tool needs to apply them, so keep it.
+  carries what the tool needs to apply them, so keep it. You can give the review workbook from
+  *Combine review sheets* here instead: it holds the same review sheet, and the tool also reads the
+  primer pairs and method values you chose in it, so you need not give them as values for the whole
+  project.
 
   Or the SSSOM crosswalk from *Map sample information*. The tool applies the rows marked
   `skos:exactMatch`, which are the accepted and confirmed matches. It leaves out the rows marked
@@ -92,7 +95,9 @@ log says so.
   the status *supported* or *confirmed*, or with no status, are applied. With several assays, a row
   that gives an assay name (as given in *Assay name(s)*) goes to that assay's column of
   projectMetadata. This means values that differ between assays, such as the primers and the target
-  gene, each sit with their own assay. Rows without an assay go to project_level.
+  gene, each sit with their own assay. Rows without an assay go to project_level. The review sheets
+  from *Find primers* and *Find method details* can be given here too, once you have filled them in:
+  each primer pair with Yes in *Use this pair* gives its assay its primer values.
 - **OTU or ASV tables** (optional; one per assay, or two per assay, raw and final). These hold the
   reads of each sequence or taxon in each sample.
 

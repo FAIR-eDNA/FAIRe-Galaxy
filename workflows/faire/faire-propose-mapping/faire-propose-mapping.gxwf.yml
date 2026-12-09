@@ -1,17 +1,16 @@
 class: GalaxyWorkflow
-label: "FAIRe mapper: map sample information and find primers"
+label: "FAIRe mapper 1: map sample information and make the review workbook"
 doc: |
-  The first step from a lab's own sample table to a FAIRe workbook. Profiles the columns of the
-  sample table, proposes a FAIRe term for each (a review sheet and a crosswalk for review), lists the
-  mandatory FAIRe terms not yet covered and the additional checks to make (a sample name used twice,
-  controls not marked, columns of notes, times with no time zone), and finds the primer pairs a methods
-  text names, cites or gives as sequences. Fill in the review sheet, then run "FAIRe mapper: write and
-  check a FAIRe workbook".
+  The first of two workflows from a lab's own sample table to a FAIRe workbook. Proposes a FAIRe term
+  for each column of the sample table, finds the primer pairs and the other method details in a
+  methods text, and puts all three for you to review in one Excel workbook. Download the review
+  workbook, fill it in (it opens on a "Start here" sheet that says what to do), upload it, then run
+  "FAIRe mapper 2: write and check a FAIRe workbook". The report of each run says the same.
 license: MIT
 creator:
   - class: Organization
     name: FAIRe Galaxy project contributors
-release: "0.4"
+release: "0.5"
 inputs:
   sample_table:
     type: data
@@ -25,22 +24,21 @@ inputs:
     type: data
     format:
       - txt
-    doc: The methods of the study as plain text.
+      - pdf
+    doc: The methods of the study, as plain text or a PDF (a PDF of scanned pages has no text to read).
+  assay_names:
+    type: text
+    optional: true
+    doc: >-
+      Optional: the assay names your OTU tables use, separated by commas (for example Fish16S,COILeray).
+      A method value from a sentence that names one of them goes to that assay.
 outputs:
-  column_profile:
-    outputSource: profile/profile
-  mapping_report:
-    outputSource: propose/report
-  crosswalk:
-    outputSource: propose/crosswalk
+  review_workbook:
+    outputSource: combine/workbook
   mandatory_not_covered:
     outputSource: propose/missing
-  additional_checks_to_make:
-    outputSource: propose/review
-  review_sheet:
-    outputSource: propose/review_sheet
-  primer_candidates:
-    outputSource: primers/candidates
+  mapping_report:
+    outputSource: propose/report
 steps:
   profile:
     tool_id: faire_mapper_profile
@@ -57,6 +55,11 @@ steps:
       shortlist: 5
     runtime_inputs:
       - sample_types
+    out:
+      missing:
+        rename: "Mandatory FAIRe terms not yet covered"
+      report:
+        rename: "Mapping report"
   primers:
     tool_id: faire_primers_find
     doc: "Primer pairs the methods name, cite or give as sequences, from the bundled primer table."
@@ -67,3 +70,70 @@ steps:
         mode: text
       table:
         source: bundled
+  details:
+    tool_id: faire_method_details
+    doc: "Values for the filtration, extraction, PCR, sequencing and bioinformatics found in the methods."
+    in:
+      methods: methods_text
+      assay_names: assay_names
+    state:
+      assay_type: metabarcoding
+      accept_reliable: true
+  combine:
+    tool_id: faire_review_combine
+    doc: "One review workbook: the columns, the primer pairs and the method values."
+    in:
+      mapping: propose/review_sheet
+      primers: primers/review_sheet
+      details: details/review_sheet
+    out:
+      workbook:
+        rename: "Review workbook: download, fill in and upload"
+report:
+  markdown: |
+    # FAIRe mapper 1: what to do next
+
+    This run proposed a FAIRe term for each column of your sample table, and found the primer pairs
+    and other method details in your methods. Nothing is final until you have reviewed it.
+
+    ## 1. Download your review workbook
+
+    ```galaxy
+    history_dataset_link(output="review_workbook", label="Download the review workbook")
+    ```
+
+    It is also in your history as *Review workbook: download, fill in and upload*.
+
+    ## 2. Fill it in
+
+    Open it in Excel or LibreOffice. It opens on a **Start here** sheet. Work through the three sheets it
+    lists, in order:
+
+    - **Review**: the FAIRe term proposed for each column of your sample table. Choose Accept, Reject or
+      Change for the rows marked for review.
+    - **Primers**: the primer pairs found. Write Yes in *Use this pair* for each pair you used, with the
+      assay name your OTU tables use.
+    - **Method details**: the values found in your methods. Check each, and give what is missing in
+      *Your value*.
+
+    Each sheet has its own *How to review* sheet. Keep the sheet names as they are, and save the
+    workbook as Excel (.xlsx).
+
+    ## 3. Upload it and run the next workflow
+
+    Upload the filled-in workbook to Galaxy, then run **FAIRe mapper 2: write and check a FAIRe
+    workbook**, with:
+
+    - the same sample table,
+    - your filled-in review workbook,
+    - your OTU or ASV table.
+
+    ## Still to give
+
+    These mandatory FAIRe terms are not covered by your sample table yet. Give the ones you can in the
+    review workbook (Method details, *Your value*), or as values for the whole project in the next
+    workflow.
+
+    ```galaxy
+    history_dataset_as_table(output="mandatory_not_covered")
+    ```

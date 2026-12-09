@@ -26,7 +26,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import faire_mapper_text as ft  # noqa: E402
 
-__version__ = '0.17.0'
+__version__ = '0.18.0'
 # FAIRe term names wherever FAIRe has a term; the rest describe the table itself.
 COLUMNS = ['primer_pair_id', 'assay_name', 'assay_type', 'targetTaxonomicAssay', 'targetTaxonomicScope',
            'target_gene', 'target_subfragment',
@@ -722,6 +722,173 @@ def how_likely(found):
     return sorted(found, key=lambda e: LIKELY_ORDER.index(e['how_likely'].split(':')[0]))
 
 
+# ------------------------------------------------------------------ review sheet
+
+# A review sheet lets a person choose the pairs they used, one for each assay, as the FAIRe tools app
+# does with its tick boxes: Add DNA results and build the workbook reads the chosen pairs' values.
+REVIEW_SHEET = 'Primers'
+REVIEW_HOW = 'How to review primers'
+USE, ASSAY, LIKELY, FOUND, NOTES, SOURCE = ('Use this pair', 'Assay name', 'How likely', 'Found from', 'Notes',
+                                            'Source')
+# The FAIRe terms a chosen pair gives its assay, as the app adds them
+PAIR_TERMS = ['target_gene', 'pcr_primer_name_forward', 'pcr_primer_forward', 'pcr_primer_name_reverse',
+              'pcr_primer_reverse', 'pcr_primer_reference_forward', 'pcr_primer_reference_reverse',
+              'targetTaxonomicAssay', 'targetTaxonomicScope', 'target_subfragment', 'ampliconSize',
+              'annealingTemp', 'pcr_cycles']
+REVIEW_HEADERS = [USE, ASSAY, LIKELY] + PAIR_TERMS + [FOUND, NOTES, SOURCE]
+ASSAY_NAME = re.compile(r'^[A-Za-z0-9_-]+$')
+
+
+def default_assay(row):
+    """The assay name a pair starts with: the reference table's name for it, as a FAIRe assay_name
+    (letters, digits, hyphens and underscores), or its gene when it has none (as the app does)."""
+    a = given(row.get('assay_name'))
+    if not a:
+        a = given(row.get('target_gene')).split(' ')[0] if given(row.get('target_gene')) else ''
+    return re.sub(r'^_+|_+$', '', re.sub(r'[^A-Za-z0-9_-]+', '_', a))
+
+
+def write_review_sheet(rows, path, label=''):
+    """The review sheet: one row per candidate pair, the most likely first. A pair whose sequences in the
+    methods match a pair in the reference table exactly comes with Yes in Use this pair, as the app ticks
+    it; the reviewer gives each pair they used an assay name."""
+    from openpyxl import Workbook
+    from openpyxl.styles import Alignment, Font, PatternFill
+    from openpyxl.worksheet.datavalidation import DataValidation
+    wb = Workbook()
+    ws = wb.active
+    ws.title = REVIEW_SHEET
+    ws.append(REVIEW_HEADERS)
+    pick = PatternFill('solid', fgColor='FFF7E6')     # the cells the reviewer fills in, as in Find method details
+    for r in rows:
+        if r.get('matched_by') == 'not found':
+            ws.append(['', '', 'not found: no pair in the reference table for this name'] + [''] * len(PAIR_TERMS)
+                      + [given(r.get('query')), '', ''])
+            continue
+        # pairs found in a methods text say how likely each is; pairs looked up by name say how they matched
+        likely = given(r.get('how_likely')) or (f"found from the {given(r.get('matched_by'))}: {given(r.get('query'))}"
+                                                if given(r.get('matched_by')) else '')
+        ws.append(['Yes' if likely.startswith('exact match') else '', default_assay(r), likely]
+                  + [given(r.get(t)) for t in PAIR_TERMS]
+                  + [given(r.get('query')), given(r.get('notes')), given(r.get('source'))])
+        for c in ws[ws.max_row][0:2]:
+            c.fill = pick
+    widths = [12, 16, 40, 26, 18, 30, 18, 30, 26, 26, 22, 22, 16, 12, 12, 10, 50, 50, 24]
+    for i, w in enumerate(widths):
+        ws.column_dimensions[chr(65 + i)].width = w
+    for row in ws.iter_rows():
+        for c in row:
+            c.alignment = Alignment(wrap_text=True, vertical='top')
+    for c in ws[1]:
+        c.font = Font(bold=True)
+    ws.freeze_panes = 'C2'
+    ws.auto_filter.ref = f'A1:{chr(64 + len(REVIEW_HEADERS))}{max(2, ws.max_row)}'
+    dv = DataValidation(type='list', formula1='"Yes,No"', allow_blank=True)
+    dv.error = 'Choose Yes or No'
+    ws.add_data_validation(dv)
+    dv.add(f'A2:A{max(2, ws.max_row)}')
+    how = wb.create_sheet(REVIEW_HOW)
+    for ln in how_to_review(label):
+        how.append([ln])
+    how.column_dimensions['A'].width = 120
+    for row in how.iter_rows():
+        row[0].alignment = Alignment(wrap_text=True, vertical='top')
+    wb.save(path)
+
+
+def how_to_review(label=''):
+    return [
+        f'Primer pairs found{" in " + label if label else ""} by FAIRe mapper {__version__} (Find primers).',
+        '',
+        'Choose the primer pairs you used, one for each assay:',
+        '  1. Each row is a published primer pair that matches your methods (or the names you gave), the most '
+        'likely first. When both sequences in your methods match a pair in the reference table, it is an exact '
+        'match and comes with Yes in Use this pair: usually these are the pairs you used. Change Yes to No for '
+        'any pair not used for these data (methods sometimes give the sequences of primers from a pilot '
+        'comparison, or of blocking primers).',
+        '  2. Write Yes for any other pair you used, after checking it against the paper it cites. Pairs found '
+        'only from a primer name, for a gene whose sequences your methods already give, are less likely: one '
+        'name can belong to several published pairs.',
+        '  3. Each pair starts with the reference table\'s name for its assay. Keep it or change it to the name '
+        'your OTU tables use (Fish16S, say), with letters, digits, hyphens and underscores only. For a qPCR or '
+        'ddPCR assay, use no underscores. To give one pair to two assays, separate the names with commas.',
+        '  4. You can correct a value in the row (an ampliconSize of ~200, say, which FAIRe does not accept). '
+        'The values in the row are used as they are.',
+        '',
+        'Add DNA results and build the workbook writes the values of each pair with Yes to projectMetadata, for its '
+        'assay. Rows with No, or with nothing in Use this pair, are not used.',
+        '',
+        'Pairs found from the methods text alone, and not in the reference table, show the sequences as written. '
+        'Check these against the paper: the tool does not know their names or references unless the text gives '
+        'them.']
+
+
+def is_review_sheet(path):
+    """True for a primer review sheet from this tool, on its own or inside a combined review workbook."""
+    try:
+        with open(path, 'rb') as fh:
+            if fh.read(4) != b'PK\x03\x04':
+                return False
+            fh.seek(0)
+            from openpyxl import load_workbook
+            wb = load_workbook(fh, read_only=True)
+            if REVIEW_SHEET not in wb.sheetnames:
+                return False
+            head = next(wb[REVIEW_SHEET].iter_rows(max_row=1, values_only=True), ())
+            return USE in [str(h or '').strip() for h in head]
+    except Exception:
+        return False
+
+
+def read_review_sheet(path):
+    """The values of the pairs chosen in a review sheet, as dicts with term, value, assay and status, and a
+    list of problems (a chosen pair with no assay name or no sequences, an assay given two pairs, an
+    assay name FAIRe does not accept). A pair with a problem is not used."""
+    from openpyxl import load_workbook
+    with open(path, 'rb') as fh:   # by content: Galaxy names its files dataset_N.dat
+        wb = load_workbook(fh, read_only=True, data_only=True)
+        rows = list(wb[REVIEW_SHEET].iter_rows(values_only=True)) if REVIEW_SHEET in wb.sheetnames else []
+    if not rows:
+        return [], []
+    head = [str(h or '').strip() for h in rows[0]]
+    if USE not in head or ASSAY not in head:
+        raise SystemExit(f'ERROR: the {REVIEW_SHEET} sheet needs the columns {USE} and {ASSAY}')
+    col = {h: head.index(h) for h in head if h}
+    out, problems, taken = [], [], {}
+    for n, r in enumerate(rows[1:], start=2):
+        def get(h):
+            i = col.get(h)
+            return '' if i is None or i >= len(r) or r[i] is None else str(r[i]).strip()
+        if get(USE).lower() not in ('yes', 'y', 'true', 'x', '1'):
+            continue
+        label = f"row {n} ({get('pcr_primer_name_forward') or '?'}/{get('pcr_primer_name_reverse') or '?'})"
+        assays = [a.strip() for a in get(ASSAY).split(',') if a.strip()]
+        if not assays:
+            problems.append(f'{REVIEW_SHEET} sheet, {label}: Use this pair is Yes but there is no assay name, so '
+                            f'the pair is not used')
+            continue
+        if not get('pcr_primer_forward') or not get('pcr_primer_reverse'):
+            problems.append(f'{REVIEW_SHEET} sheet, {label}: the pair needs both sequences, so it is not used')
+            continue
+        bad = [a for a in assays if not ASSAY_NAME.match(a)]
+        if bad:
+            problems.append(f"{REVIEW_SHEET} sheet, {label}: {', '.join(bad)} is not a FAIRe assay name (use letters, "
+                            f"digits, hyphens and underscores only), so the pair is not used")
+            continue
+        twice = [a for a in assays if a in taken]
+        if twice:
+            problems.append(f"{REVIEW_SHEET} sheet, {label}: assay {twice[0]} already has the pair in "
+                            f"{taken[twice[0]]}, so this pair is not used")
+            continue
+        for a in assays:
+            taken[a] = label
+            for t in PAIR_TERMS:
+                if get(t):
+                    out.append(dict(term=t, value=get(t), assay=a, status='confirmed', proposed=get(t),
+                                    decision='chosen'))
+    return out, problems
+
+
 # ------------------------------------------------------------------ command line
 
 OUT_COLUMNS = ['query', 'matched_by', 'candidates_for_query'] + COLUMNS
@@ -761,6 +928,8 @@ def main(argv=None):
                        help='a name for each --primers table, used as its rows\' source')
         s.add_argument('--no_bundled', action='store_true', help='do not start from the bundled table')
         s.add_argument('-o', '--output', help='write the candidates to this TSV')
+        s.add_argument('--review_sheet', help='also write a review sheet (Excel) for choosing the pairs used')
+        s.add_argument('--label', default='', help='a name for the input, as the user knows it, for the review sheet')
     args = ap.parse_args(argv)
 
     if args.cmd == 'build':
@@ -813,6 +982,8 @@ def main(argv=None):
         print(f'INFO: {len(found)} candidate primer pairs')
     if args.output:
         write_candidates(args.output, out)
+    if args.review_sheet:
+        write_review_sheet(out, args.review_sheet, args.label)
     return 0
 
 

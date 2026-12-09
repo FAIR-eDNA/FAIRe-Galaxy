@@ -1,10 +1,10 @@
-- doc: A reef sample table, its reviewed crosswalk, values from the methods and an ASV table
+- doc: A reef sample table, its reviewed crosswalk (SSSOM), values from the methods and an ASV table
   job:
     sample_table:
       class: File
       path: test-data/apply_reef.csv
       filetype: csv
-    crosswalk:
+    review_workbook:
       class: File
       path: test-data/apply_reef.sssom.tsv
       filetype: tabular
@@ -34,6 +34,44 @@
       asserts:
         has_text:
           text: sampleMetadata
+    fairefier_issues:
+      asserts:
+        has_text:
+          text: projectMetadata
+- doc: A reef sample table, its filled-in review workbook from FAIRe mapper 1 (columns, a primer pair and method values) and an ASV table
+  job:
+    sample_table:
+      class: File
+      path: test-data/apply_reef.csv
+      filetype: csv
+    review_workbook:
+      class: File
+      path: test-data/reef_review_workbook.xlsx
+      filetype: xlsx
+    otu_table:
+      class: File
+      path: test-data/otu_asv_table.tsv
+      filetype: tabular
+    project_id: lizard_test
+    assay_name: COIElasmo
+  outputs:
+    faire_workbook:
+      asserts:
+        has_archive_member:
+          path: xl/workbook.xml
+          asserts:
+            has_text:
+              text: "name=\"otuFinal\""
+    apply_log:
+      asserts:
+        - that: has_text
+          text: "review sheet: 11 accepted, 2 rejected, 0 changed"
+        - that: has_text
+          text: "a reviewed primer sheet from find primers, with a pair chosen for COIElasmo"
+        - that: has_text
+          text: "a reviewed sheet from find method details, with 28 values accepted or given"
+        - that: has_text
+          text: "otu_asv_table.tsv: samples as columns; 4 sequences or taxa, 4 samples"
     fairefier_issues:
       asserts:
         has_text:

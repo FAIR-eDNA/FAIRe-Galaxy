@@ -1,0 +1,110 @@
+<tool id="faire_review_combine" name="Combine review sheets" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@" license="MIT">
+    <description>FAIRe mapper step 4: put the column, primer and method review sheets in one workbook</description>
+    <macros>
+        <import>macros.xml</import>
+        <import>faire_guide.xml</import>
+    </macros>
+    <expand macro="creator"/>
+    <expand macro="requirements"/>
+    <version_command>python '$__tool_directory__/faire_review_combine.py' --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+#import re
+python '$__tool_directory__/faire_review_combine.py'
+    --mapping '$mapping'
+    --mapping_name '$re.sub(r"[^A-Za-z0-9._ ()-]", "_", str($mapping.element_identifier))'
+#if $primers:
+    --primers '$primers'
+    --primers_name '$re.sub(r"[^A-Za-z0-9._ ()-]", "_", str($primers.element_identifier))'
+#end if
+#if $details:
+    --details '$details'
+    --details_name '$re.sub(r"[^A-Za-z0-9._ ()-]", "_", str($details.element_identifier))'
+#end if
+    --output '$workbook'
+    ]]></command>
+    <inputs>
+        <param name="mapping" type="data" format="xlsx" label="Review sheet from Map sample information"
+            help="The review sheet (Excel) that Map sample information writes for your sample sheet."/>
+        <param name="primers" type="data" format="xlsx" optional="true" label="Review sheet from Find primers (optional)"
+            help="The review sheet (Excel) that Find primers writes, for choosing the primer pairs you used."/>
+        <param name="details" type="data" format="xlsx" optional="true" label="Review sheet from Find method details (optional)"
+            help="The review sheet (Excel) that Find method details writes, with the values it found in your methods."/>
+    </inputs>
+    <outputs>
+        <data name="workbook" format="xlsx" label="${tool.name} on ${on_string}: review workbook"/>
+    </outputs>
+    <tests>
+        <!-- All three review sheets: one workbook, Start here first, with each part's sheet and guide -->
+        <test expect_num_outputs="1">
+            <param name="mapping" value="apply_review_sheet.xlsx" ftype="xlsx"/>
+            <param name="primers" value="primers_review_sheet.xlsx" ftype="xlsx"/>
+            <param name="details" value="method_details_reviewed.xlsx" ftype="xlsx"/>
+            <output name="workbook" ftype="xlsx">
+                <assert_contents>
+                    <has_archive_member path="xl/workbook.xml">
+                        <has_text_matching expression="name=.Start here.*name=.Review.*name=.Primers.*name=.Method details.*name=.How to review.*name=.How to review primers.*name=.How to review methods.*name=.Choices.*name=.Crosswalk \(details\)"/>
+                    </has_archive_member>
+                </assert_contents>
+            </output>
+        </test>
+        <!-- The mapping review sheet alone: still one workbook to review, with Start here -->
+        <test expect_num_outputs="1">
+            <param name="mapping" value="apply_review_sheet.xlsx" ftype="xlsx"/>
+            <output name="workbook" ftype="xlsx">
+                <assert_contents>
+                    <has_archive_member path="xl/workbook.xml">
+                        <has_text text="name=&quot;Start here&quot;"/>
+                        <not_has_text text="name=&quot;Primers&quot;"/>
+                    </has_archive_member>
+                </assert_contents>
+            </output>
+        </test>
+        <!-- A primer review sheet given as the mapping review sheet: stops with a message that says why -->
+        <test expect_failure="true">
+            <param name="mapping" value="primers_review_sheet.xlsx" ftype="xlsx"/>
+            <assert_stderr>
+                <has_text text="is not a review sheet from Map sample information"/>
+            </assert_stderr>
+        </test>
+    </tests>
+    <help><![CDATA[
+@EARLY_VERSION@
+
+**What it does**
+
+Three FAIRe mapper tools each write a review sheet for you to fill in: **Map sample information**
+(the FAIRe term for each column of your sample sheet), **Find primers** (the primer pairs you used)
+and **Find method details** (the values found in your methods). This tool puts them in one Excel
+workbook, so you download one file, fill it in and upload it once.
+
+The workbook opens on a *Start here* sheet that lists the sheets to fill in, in order, and says what
+to do with the workbook afterwards. Each part keeps its own *How to review* sheet, and the column
+review keeps its drop-down lists and highlighting.
+
+**What to do next**
+
+1. Download the review workbook and open it in Excel or LibreOffice.
+2. Fill in the sheets listed on *Start here*: *Review* (the columns), *Primers* and *Method details*.
+   Keep the sheet names as they are.
+3. Save it as Excel (.xlsx) and upload it to Galaxy.
+4. Run **Add DNA results and build the workbook**, giving the workbook as the *Review sheet or
+   crosswalk*. It reads the columns, the chosen primers and the method values from this one file.
+
+**Inputs**
+
+- **Review sheet from Map sample information** (required).
+- **Review sheet from Find primers** (optional).
+- **Review sheet from Find method details** (optional).
+
+**Output**
+
+- **Review workbook** (Excel): *Start here*, then *Review*, *Primers* and *Method details* to fill
+  in, their *How to review* sheets, and the other sheets of the column review (*Choices*, *Additional
+  checks to make*, *Crosswalk (details)*), which you leave as they are.
+
+@HELP_FAIRE_GUIDE@
+
+@HELP_ABOUT@
+    ]]></help>
+    <expand macro="citations"/>
+</tool>

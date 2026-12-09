@@ -10,8 +10,9 @@ Developed by Oliver Berry (CSIRO), with Claude (Anthropic).
 |---|---|---|---|
 | Profile sample sheet columns | `faire_mapper_profile` | CSV, TSV or Excel table | one row per column describing its values |
 | Map sample information | `faire_mapper_map` | the table, optional answers file | mapping report, SSSOM crosswalk, mandatory terms not covered, columns to review, additional checks to make, summary, review sheet |
-| Find primers | `faire_primers_find` | methods text, or primer names and citations; optional own primer table | candidate primer pairs with sequences, references and sources |
+| Find primers | `faire_primers_find` | methods text, or primer names and citations; optional own primer table | candidate primer pairs with sequences, references and sources; a review sheet for choosing the pairs used |
 | Build a primer table | `faire_primers_build` | primer spreadsheets or TSVs | a primer table (added to the bundled one, or new), problems found |
+| Combine review sheets | `faire_review_combine` | the review sheets from Map sample information, Find primers and Find method details | one review workbook, opening on a *Start here* sheet |
 | Add DNA results and build the workbook | `faire_mapper_apply` | the table, the reviewed crosswalk, optional values for the whole project, optional OTU and taxonomy tables, optional library tables | FAIRe workbook in the FAIRe-ator layout, with OTU and taxonomy sheets; log |
 
 Every tool's help includes the same guide, **What inputs the FAIRe mapper can work with**
@@ -26,7 +27,7 @@ model is used, as agreed; the tools are built so one can be added later (see bel
 
 ## Status
 
-- Version 0.17.0. `planemo lint`: passes with no warnings. `pyflakes`: clean.
+- Version 0.18.0. `planemo lint`: passes with no warnings. `pyflakes`: clean.
 - Goes to Galaxy Australia as an early version with the wrapped FAIRe tools (decided 6 November
   2026). Each tool's help starts with a note saying so, which asks users to check the results and
   send problems to the Galaxy Australia help desk (to confirm with Galaxy Australia, question 8).
@@ -42,6 +43,16 @@ model is used, as agreed; the tools are built so one can be added later (see bel
 <details>
 <summary><b>Version history</b> (newest first, with the reviews and trials behind each change)</summary>
 
+- New in 0.18.0 (8 December 2026), so the mapper's reviews take one download and one upload.
+  *Find primers* writes a review sheet: each candidate pair is a row, the exact matches come with
+  Yes in *Use this pair*, and the reviewer gives each pair used an assay name, as the FAIRe tools app
+  does with its tick boxes. *Add DNA results and build the workbook* reads the chosen pairs as values
+  for the whole project, so the primers no longer need copying by hand. A new tool, *Combine review
+  sheets*, puts the review sheets of *Map sample information*, *Find primers* and *Find method
+  details* in one workbook that opens on a *Start here* sheet; given as the review sheet, it gives
+  *Add DNA results and build the workbook* the columns, primers and method values in one file (the
+  same workbook as giving the three sheets separately). The repository's workflows use both
+  (*FAIRe mapper 1*, release 0.5; *FAIRe mapper 2*, release 0.6).
 - New in 0.17.0+galaxy2 (8 December 2026), after a review of the changes since release 1.2.0 by
   Microsoft Copilot. Messages, review sheets, help and the inputs guide name the tools by their
   Galaxy names (*Map sample information*, *Add DNA results and build the workbook*), where some still
@@ -1420,7 +1431,7 @@ detected_notDetected and the cycle check; an assay not among the assay names), o
 for reads summed per species, one propose mapping test for date intervals and one identify test for
 qPCR results; all 19 propose mapping, 41 apply mapping and 6 identify tests pass in Galaxy
 `release_26.1` here. 0.12.0 (24 November) adds an apply mapping test for one assay in two runs; all
-42 apply mapping tests pass in Galaxy `release_26.1` here.
+42 apply mapping tests pass in Galaxy `release_26.1` here. 0.18.0 (8 December) adds the review sheet to Find primers (checked in two of its tests), the Combine review sheets tool with 3 tests, and 2 tests of Add DNA results and build the workbook (a review workbook as the review sheet, and a primer review sheet beside a table that gives one of its terms); all 6 Find primers, 3 Combine review sheets and 44 Add DNA results tests pass in Galaxy `release_26.1` here, and so do the four workflow tests.
 
 | Tool | Test | Checks | Result |
 |---|---|---|---|

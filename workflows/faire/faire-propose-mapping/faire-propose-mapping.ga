@@ -1,18 +1,21 @@
 {
-    "name": "FAIRe mapper: map sample information and find primers",
+    "name": "FAIRe mapper 1: map sample information and make the review workbook",
     "a_galaxy_workflow": "true",
     "format-version": "0.1",
-    "annotation": "The first step from a lab's own sample table to a FAIRe workbook. Profiles the columns of the\nsample table, proposes a FAIRe term for each (a review sheet and a crosswalk for review), lists the\nmandatory FAIRe terms not yet covered and the additional checks to make (a sample name used twice,\ncontrols not marked, columns of notes, times with no time zone), and finds the primer pairs a methods\ntext names, cites or gives as sequences. Fill in the review sheet, then run \"FAIRe mapper: write and\ncheck a FAIRe workbook\".",
+    "annotation": "The first of two workflows from a lab's own sample table to a FAIRe workbook. Proposes a FAIRe term\nfor each column of the sample table, finds the primer pairs and the other method details in a\nmethods text, and puts all three for you to review in one Excel workbook. Download the review\nworkbook, fill it in (it opens on a \"Start here\" sheet that says what to do), upload it, then run\n\"FAIRe mapper 2: write and check a FAIRe workbook\". The report of each run says the same.\n",
     "tags": [],
     "license": "MIT",
-    "release": "0.4",
-    "uuid": "5764cb7d-4f44-41c9-a2e7-142bdc937e44",
+    "release": "0.5",
+    "uuid": "a5f7db18-c39b-4fc6-98b0-109a790b5530",
     "creator": [
         {
             "name": "FAIRe Galaxy project contributors",
             "class": "Organization"
         }
     ],
+    "report": {
+        "markdown": "# FAIRe mapper 1: what to do next\n\nThis run proposed a FAIRe term for each column of your sample table, and found the primer pairs\nand other method details in your methods. Nothing is final until you have reviewed it.\n\n## 1. Download your review workbook\n\n```galaxy\nhistory_dataset_link(output=\"review_workbook\", label=\"Download the review workbook\")\n```\n\nIt is also in your history as *Review workbook: download, fill in and upload*.\n\n## 2. Fill it in\n\nOpen it in Excel or LibreOffice. It opens on a **Start here** sheet. Work through the three sheets it\nlists, in order:\n\n- **Review**: the FAIRe term proposed for each column of your sample table. Choose Accept, Reject or\n  Change for the rows marked for review.\n- **Primers**: the primer pairs found. Write Yes in *Use this pair* for each pair you used, with the\n  assay name your OTU tables use.\n- **Method details**: the values found in your methods. Check each, and give what is missing in\n  *Your value*.\n\nEach sheet has its own *How to review* sheet. Keep the sheet names as they are, and save the\nworkbook as Excel (.xlsx).\n\n## 3. Upload it and run the next workflow\n\nUpload the filled-in workbook to Galaxy, then run **FAIRe mapper 2: write and check a FAIRe\nworkbook**, with:\n\n- the same sample table,\n- your filled-in review workbook,\n- your OTU or ASV table.\n\n## Still to give\n\nThese mandatory FAIRe terms are not covered by your sample table yet. Give the ones you can in the\nreview workbook (Method details, *Your value*), or as values for the whole project in the next\nworkflow.\n\n```galaxy\nhistory_dataset_as_table(output=\"mandatory_not_covered\")\n```\n"
+    },
     "comments": [],
     "steps": {
         "0": {
@@ -42,8 +45,8 @@
             "name": "methods_text",
             "type": "data_input",
             "label": "methods_text",
-            "annotation": "The methods of the study as plain text.",
-            "tool_state": "{\"name\": \"methods_text\", \"format\": [\"txt\"]}",
+            "annotation": "The methods of the study, as plain text or a PDF (a PDF of scanned pages has no text to read).",
+            "tool_state": "{\"name\": \"methods_text\", \"format\": [\"txt\", \"pdf\"]}",
             "position": {
                 "top": 10,
                 "left": 10
@@ -61,42 +64,34 @@
         },
         "2": {
             "id": 2,
+            "name": "assay_names",
+            "type": "parameter_input",
+            "label": "assay_names",
+            "annotation": "Optional: the assay names your OTU tables use, separated by commas (for example Fish16S,COILeray). A method value from a sentence that names one of them goes to that assay.",
+            "tool_state": "{\"name\": \"assay_names\", \"parameter_type\": \"text\", \"optional\": true}",
+            "position": {
+                "top": 20,
+                "left": 20
+            },
+            "input_connections": {},
+            "inputs": [
+                {
+                    "name": "assay_names",
+                    "description": ""
+                }
+            ],
+            "outputs": [],
+            "workflow_outputs": [],
+            "post_job_actions": {}
+        },
+        "3": {
+            "id": 3,
             "name": "faire_mapper_profile",
             "type": "tool",
             "label": "profile",
             "annotation": "What each column holds: types, ranges, formats.",
             "tool_state": "{\"__page__\": 0}",
             "tool_id": "faire_mapper_profile",
-            "position": {
-                "top": 20,
-                "left": 20
-            },
-            "input_connections": {
-                "table": [
-                    {
-                        "id": 0,
-                        "output_name": "output"
-                    }
-                ]
-            },
-            "inputs": [],
-            "outputs": [],
-            "workflow_outputs": [
-                {
-                    "label": "column_profile",
-                    "output_name": "profile"
-                }
-            ],
-            "post_job_actions": {}
-        },
-        "3": {
-            "id": 3,
-            "name": "faire_mapper_map",
-            "type": "tool",
-            "label": "propose",
-            "annotation": "A FAIRe term for each column, with a score and the evidence; set the sample types on the run form.",
-            "tool_state": "{\"__page__\": 0, \"assay_type\": \"metabarcoding\", \"shortlist\": 5, \"sample_types\": {\"__class__\": \"RuntimeValue\"}}",
-            "tool_id": "faire_mapper_map",
             "position": {
                 "top": 30,
                 "left": 30
@@ -111,32 +106,60 @@
             },
             "inputs": [],
             "outputs": [],
+            "workflow_outputs": [],
+            "post_job_actions": {}
+        },
+        "4": {
+            "id": 4,
+            "name": "faire_mapper_map",
+            "type": "tool",
+            "label": "propose",
+            "annotation": "A FAIRe term for each column, with a score and the evidence; set the sample types on the run form.",
+            "tool_state": "{\"__page__\": 0, \"assay_type\": \"metabarcoding\", \"shortlist\": 5, \"sample_types\": {\"__class__\": \"RuntimeValue\"}}",
+            "tool_id": "faire_mapper_map",
+            "position": {
+                "top": 40,
+                "left": 40
+            },
+            "input_connections": {
+                "table": [
+                    {
+                        "id": 0,
+                        "output_name": "output"
+                    }
+                ]
+            },
+            "inputs": [],
+            "outputs": [],
             "workflow_outputs": [
-                {
-                    "label": "mapping_report",
-                    "output_name": "report"
-                },
-                {
-                    "label": "crosswalk",
-                    "output_name": "crosswalk"
-                },
                 {
                     "label": "mandatory_not_covered",
                     "output_name": "missing"
                 },
                 {
-                    "label": "additional_checks_to_make",
-                    "output_name": "review"
-                },
-                {
-                    "label": "review_sheet",
-                    "output_name": "review_sheet"
+                    "label": "mapping_report",
+                    "output_name": "report"
                 }
             ],
-            "post_job_actions": {}
+            "post_job_actions": {
+                "RenameDatasetActionmissing": {
+                    "action_type": "RenameDatasetAction",
+                    "output_name": "missing",
+                    "action_arguments": {
+                        "newname": "Mandatory FAIRe terms not yet covered"
+                    }
+                },
+                "RenameDatasetActionreport": {
+                    "action_type": "RenameDatasetAction",
+                    "output_name": "report",
+                    "action_arguments": {
+                        "newname": "Mapping report"
+                    }
+                }
+            }
         },
-        "4": {
-            "id": 4,
+        "5": {
+            "id": 5,
             "name": "faire_primers_find",
             "type": "tool",
             "label": "primers",
@@ -144,8 +167,8 @@
             "tool_state": "{\"__page__\": 0, \"search\": {\"mode\": \"text\"}, \"table\": {\"source\": \"bundled\"}}",
             "tool_id": "faire_primers_find",
             "position": {
-                "top": 40,
-                "left": 40
+                "top": 50,
+                "left": 50
             },
             "input_connections": {
                 "search|texts": [
@@ -157,13 +180,89 @@
             },
             "inputs": [],
             "outputs": [],
+            "workflow_outputs": [],
+            "post_job_actions": {}
+        },
+        "6": {
+            "id": 6,
+            "name": "faire_method_details",
+            "type": "tool",
+            "label": "details",
+            "annotation": "Values for the filtration, extraction, PCR, sequencing and bioinformatics found in the methods.",
+            "tool_state": "{\"__page__\": 0, \"assay_type\": \"metabarcoding\", \"accept_reliable\": true}",
+            "tool_id": "faire_method_details",
+            "position": {
+                "top": 60,
+                "left": 60
+            },
+            "input_connections": {
+                "methods": [
+                    {
+                        "id": 1,
+                        "output_name": "output"
+                    }
+                ],
+                "assay_names": [
+                    {
+                        "id": 2,
+                        "output_name": "output"
+                    }
+                ]
+            },
+            "inputs": [],
+            "outputs": [],
+            "workflow_outputs": [],
+            "post_job_actions": {}
+        },
+        "7": {
+            "id": 7,
+            "name": "faire_review_combine",
+            "type": "tool",
+            "label": "combine",
+            "annotation": "One review workbook: the columns, the primer pairs and the method values.",
+            "tool_state": "{\"__page__\": 0}",
+            "tool_id": "faire_review_combine",
+            "position": {
+                "top": 70,
+                "left": 70
+            },
+            "input_connections": {
+                "mapping": [
+                    {
+                        "id": 4,
+                        "output_name": "review_sheet"
+                    }
+                ],
+                "primers": [
+                    {
+                        "id": 5,
+                        "output_name": "review_sheet"
+                    }
+                ],
+                "details": [
+                    {
+                        "id": 6,
+                        "output_name": "review_sheet"
+                    }
+                ]
+            },
+            "inputs": [],
+            "outputs": [],
             "workflow_outputs": [
                 {
-                    "label": "primer_candidates",
-                    "output_name": "candidates"
+                    "label": "review_workbook",
+                    "output_name": "workbook"
                 }
             ],
-            "post_job_actions": {}
+            "post_job_actions": {
+                "RenameDatasetActionworkbook": {
+                    "action_type": "RenameDatasetAction",
+                    "output_name": "workbook",
+                    "action_arguments": {
+                        "newname": "Review workbook: download, fill in and upload"
+                    }
+                }
+            }
         }
     }
 }
