@@ -635,7 +635,7 @@ function drawPv() {
   if (S.pv.length) {
     done('methods');
     $('methods-next').innerHTML = nextButton('build');
-    if (S.review.length) setNext('build');
+    if (S.review.length) setNext('build', S.stale ? 'Build the workbook again' : '');
   }
 }
 $('m-type').onchange = drawPv;
@@ -658,6 +658,20 @@ function drawOtus() {
   for (const el of $('otus').querySelectorAll('[data-x]')) el.onclick = () => { S.otus.splice(el.dataset.x, 1); drawOtus(); };
 }
 $('add-otu').onclick = () => { S.otus.push({ file: S.files[0] || '', stage: 'final', run: '', taxa: '', sequences: '' }); drawOtus(); };
+// A workbook out of date: once built, any change to the decisions, project values, tables or settings in
+// steps 2 to 4 means the workbook (and FAIRe-fier's findings on it) no longer has everything, until it is
+// built again. Step 4 and step 5 say so, and the next step becomes building it again.
+const CHANGES = '#run-map, #authors, #pv-add, #pv-body button, #add-pairs, #add-md, #demo-pv, #add-otu, #otus [data-x]';
+function changed() {
+  if (!S.built || S.stale) return;
+  S.stale = true;
+  const note = `<div class="msg bad stale-note"><strong>Out of date.</strong> You changed your decisions, project values or tables after this workbook was built, so the workbook and FAIRe-fier's findings below don't have those changes yet. Build it again in step 4.</div>`;
+  $('build-out').insertAdjacentHTML('afterbegin', note);
+  $('final').insertAdjacentHTML('beforebegin', note.replace('below', 'here') + nextButton('build', 'Build the workbook again').replace('class="row"', 'class="row stale-note"'));
+  setNext('build', 'Build the workbook again');
+}
+document.addEventListener('change', (e) => { if (e.target.closest?.('#map, #methods, #build')) changed(); });
+document.addEventListener('click', (e) => { if (e.target.closest?.(CHANGES)) changed(); });
 $('run-build').onclick = async () => {
   const pid = $('b-pid').value.trim(), assay = $('b-assay').value.trim();
   if (!S.review.length) return ($('build-out').innerHTML = '<div class="msg bad">Map your sample information in step 2 first.</div>');
@@ -671,7 +685,8 @@ $('run-build').onclick = async () => {
     library: $('lib-file').value ? [{ file: $('lib-file').value, assay: $('lib-assay').value.trim() || assay, filter: $('lib-filter').value.trim() }] : [] };
   const r = await call('build', JSON.stringify(settings)); busy('build-work');
   if (!r.ok) return fail('build-out', r);
-  S.built = r; done('build');
+  S.built = r; S.stale = false; done('build');
+  for (const el of document.querySelectorAll('.stale-note')) el.remove();
   const lines = r.log.split('\n');
   const warn = lines.filter((l) => l.startsWith('WARNING')).map((l) => l.replace(/^WARNING: /, ''));
   const wrote = lines.find((l) => l.startsWith('INFO: wrote')) || '';
