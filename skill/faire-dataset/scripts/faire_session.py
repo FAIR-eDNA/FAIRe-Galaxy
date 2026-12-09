@@ -1707,7 +1707,7 @@ def cmd_build(args):
     if code != 0 or not out_xlsx.exists():
         lines = [ln for ln in out.strip().splitlines() if ln.strip()]
         msg = '\n'.join(ln for ln in lines if 'ERROR' in ln or 'Stop' in ln or 'stop' in ln) or '\n'.join(lines[-12:])
-        raise Stop('Apply mapping stopped:\n' + msg)
+        raise Stop('Building the workbook stopped:\n' + msg)
     s['workbook'] = str(out_xlsx)
     s['built'] = dt.datetime.now().isoformat(timespec='seconds')
     s.pop('checked', None)

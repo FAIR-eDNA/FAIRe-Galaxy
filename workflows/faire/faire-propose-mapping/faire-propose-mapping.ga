@@ -1,11 +1,11 @@
 {
-    "name": "FAIRe mapper 1: propose a mapping and make the review workbook",
+    "name": "FAIRe mapper 1: map sample information and make the review workbook",
     "a_galaxy_workflow": "true",
     "format-version": "0.1",
     "annotation": "The first of two workflows from a lab's own sample table to a FAIRe workbook. Proposes a FAIRe term\nfor each column of the sample table, finds the primer pairs and the other method details in a\nmethods text, and puts all three for you to review in one Excel workbook. Download the review\nworkbook, fill it in (it opens on a \"Start here\" sheet that says what to do), upload it, then run\n\"FAIRe mapper 2: write and check a FAIRe workbook\". The report of each run says the same.\n",
     "tags": [],
     "license": "MIT",
-    "release": "0.4",
+    "release": "0.5",
     "uuid": "a5f7db18-c39b-4fc6-98b0-109a790b5530",
     "creator": [
         {

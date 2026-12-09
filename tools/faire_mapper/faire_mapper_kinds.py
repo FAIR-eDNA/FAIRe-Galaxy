@@ -48,8 +48,8 @@ WHERE = {
     'dictionary': "'Data dictionary' in Map sample information",
     'project_values': "'Values for the whole project' in Add DNA results and build the workbook",
     'primers': "'My primer table' in Find primers, or 'Primer sources' in Build a primer table",
-    'sequences': "'Sequences of this table (FASTA)', beside the OTU table whose sequence IDs it names, in FAIRe "
-                 "mapper: apply mapping",
+    'sequences': "'Sequences of this table (FASTA)', beside the OTU table whose sequence IDs it names, in "
+                 "Add DNA results and build the workbook",
     'text': "'Methods text' in Find primers, if it describes the methods; a ReadMe can serve "
             "as the 'Data dictionary' in Map sample information if it describes the columns",
     'unknown': 'check the file; it may need its header row or sheet set',

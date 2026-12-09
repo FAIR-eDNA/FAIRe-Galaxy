@@ -3,7 +3,7 @@ label: "FAIRe mapper 2: write and check a FAIRe workbook"
 doc: |
   The second of two workflows from a lab's own tables to FAIRe. Writes a FAIRe workbook, in the layout
   FAIRe-ator makes, from the sample table and its filled-in review workbook (from "FAIRe mapper 1:
-  propose a mapping and make the review workbook"), which also gives the primers and method values,
+  map sample information and make the review workbook"), which also gives the primers and method values,
   and an OTU or ASV table, then checks it with FAIRe-fier (a pass means the format and required fields
   are right, not that the values are: those rest on the review). The report of each run says what to
   do next. For library tables, a raw and a final OTU table, or several assays, run Add DNA results and
@@ -12,7 +12,7 @@ license: MIT
 creator:
   - class: Organization
     name: FAIRe Galaxy project contributors
-release: "0.5"
+release: "0.6"
 inputs:
   sample_table:
     type: data

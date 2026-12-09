@@ -52,7 +52,18 @@ model is used, as agreed; the tools are built so one can be added later (see bel
   details* in one workbook that opens on a *Start here* sheet; given as the review sheet, it gives
   *Add DNA results and build the workbook* the columns, primers and method values in one file (the
   same workbook as giving the three sheets separately). The repository's workflows use both
-  (*FAIRe mapper 1*, release 0.4; *FAIRe mapper 2*, release 0.5).
+  (*FAIRe mapper 1*, release 0.5; *FAIRe mapper 2*, release 0.6).
+- New in 0.17.0+galaxy2 (8 December 2026), after a review of the changes since release 1.2.0 by
+  Microsoft Copilot. Messages, review sheets, help and the inputs guide name the tools by their
+  Galaxy names (*Map sample information*, *Add DNA results and build the workbook*), where some still
+  said *propose mapping* and *apply mapping*; so do the help of FAIRe2NCBI, FAIRe2ENA and edna2obis,
+  the two mapper workflows and the AI assistant skill. A metabarcoding study with pcr_0_1 = 0 for an
+  assay now gets the same warning as one with 0 for the whole project. `dev/check_requirements.py`
+  now fails when a tool folder has no requirements, where it used to skip it. The help of *Review
+  matches with a language model* said the model's choices are applied like accepted matches; they
+  are matches for review, applied only once a person accepts them, and a new test checks this. The
+  help of *Add DNA results and build the workbook* says the sample names must match the sample sheet
+  and when to set *Layout of this table*, and the tools guide lists the mapper's numbered steps.
 - New in 0.17.0+galaxy1 (6 December 2026): the help of every FAIRe tool ends with a short version of
   the guides *Using the FAIRe tools in Galaxy* and *What inputs the FAIRe mapper can work with*, each
   linking to its full text in [docs/faire_tools_guide.md](../../docs/faire_tools_guide.md) and
@@ -1420,7 +1431,7 @@ detected_notDetected and the cycle check; an assay not among the assay names), o
 for reads summed per species, one propose mapping test for date intervals and one identify test for
 qPCR results; all 19 propose mapping, 41 apply mapping and 6 identify tests pass in Galaxy
 `release_26.1` here. 0.12.0 (24 November) adds an apply mapping test for one assay in two runs; all
-42 apply mapping tests pass in Galaxy `release_26.1` here. 0.18.0 (8 December) adds the review sheet to find primers (checked in two of its tests), the combine review sheets tool with 3 tests, and 2 apply mapping tests (a review workbook as the review sheet, and a primer review sheet beside a table that gives one of its terms); all 6 find primers, 3 combine review sheets and 44 apply mapping tests pass in Galaxy `release_26.1` here, and so do the four workflow tests.
+42 apply mapping tests pass in Galaxy `release_26.1` here. 0.18.0 (8 December) adds the review sheet to Find primers (checked in two of its tests), the Combine review sheets tool with 3 tests, and 2 tests of Add DNA results and build the workbook (a review workbook as the review sheet, and a primer review sheet beside a table that gives one of its terms); all 6 Find primers, 3 Combine review sheets and 44 Add DNA results tests pass in Galaxy `release_26.1` here, and so do the four workflow tests.
 
 | Tool | Test | Checks | Result |
 |---|---|---|---|

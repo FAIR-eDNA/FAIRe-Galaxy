@@ -1352,9 +1352,9 @@ def reader_comment(pr, p, c, t, ctx):
             else:
                 happens.append(f'the tool will {h}')
         if pr.term == 'verbatimEventTime' and p.time_frac >= 0.8:
-            happens.append('apply mapping joins these times to the dates in eventDate, adding the UTC offset if '
-                           'you give one on its form (10:00 on 2021-11-01, with +11:00, becomes '
-                           '2021-11-01T10:00+11:00)')
+            happens.append('Add DNA results and build the workbook joins these times to the dates in eventDate, '
+                           'adding the UTC offset if you give one on its form (10:00 on 2021-11-01, with +11:00, '
+                           'becomes 2021-11-01T10:00+11:00)')
         if pr.value_part == 'latitude' and p.examples:
             ll = parse_lat_lon(p.examples[0])
             if ll:
@@ -1446,8 +1446,8 @@ def other_comment(pr, p, c, t, rivals=()):
     check = [f"does the column hold what the {t.source} term describes? Confirm this row to name the column "
              f"{t.name}, or delete the row to keep your own name ({pr.column})"]
     unit = with_header_unit(t, pr.column)
-    happens = (f"if you confirm it, apply mapping keeps the column as a user-defined field named {t.name}, as the "
-               f"FAIRe guidelines suggest for columns with no FAIRe term")
+    happens = (f"if you confirm it, Add DNA results and build the workbook keeps the column as a user-defined "
+               f"field named {t.name}, as the FAIRe guidelines suggest for columns with no FAIRe term")
     if unit:
         ex = p.examples[0] if p.examples else '1'
         happens += f", and adds the unit from the column name to each value, as MIxS writes them ({ex} {unit})"
@@ -1837,14 +1837,16 @@ def write_sssom(proposals, path, source_name, checklist_name, rows=None, carried
         '#     property: urn:faire-mapper:value_part',
         '#     type_hint: xsd:string',
         '# comment: each row\'s comment says what the FAIRe term means, why it was proposed, what the',
-        '#   apply mapping tool will do with the values and, for rows to review, what to check.',
+        '#   tool Add DNA results and build the workbook will do with the values and, for rows to',
+        '#   review, what to check.',
         '#   combine_order numbers the columns that together build one value, in order',
         '#   (geo_loc_name is country, then region, then locality). value_part says which part of each',
         '#   cell a term takes: number or unit (1 L fills samp_size and samp_size_unit), latitude or',
-        '#   longitude (MIxS lat_lon), or a conversion (negative control if yes). The apply mapping',
-        '#   tool applies rows with skos:exactMatch; change a row to skos:exactMatch to confirm it.',
-        '#   A column with no skos:exactMatch row is kept as a user-defined field, unless the apply',
-        '#   mapping tool is set to leave such columns out. Rows with a MIxS or Darwin Core term (MIXS: or',
+        '#   longitude (MIxS lat_lon), or a conversion (negative control if yes).',
+        '#   Add DNA results and build the workbook applies rows with skos:exactMatch; change a row',
+        '#   to skos:exactMatch to confirm it.',
+        '#   A column with no skos:exactMatch row is kept as a user-defined field, unless that',
+        '#   tool is set to leave such columns out. Rows with a MIxS or Darwin Core term (MIXS: or',
         '#   dwc:) are for columns with no FAIRe term: confirmed, they name the user-defined field.',
     ]
     rows = crosswalk_rows(proposals) if rows is None else rows
@@ -1965,7 +1967,8 @@ def review_list(df, profiles, proposals, confused=None):
                           and p.n_values == len(df) and p.filename_frac < 0.5 and p.numeric_frac < 0.5), None)
             out.append(['repeated sample names', name_col, _first(repeats),
                         'FAIRe needs one row per sample. Give each sample its own name in the table (a typing '
-                        'slip, such as 8B for 9B, or a replicate letter or number), then propose mapping again'
+                        'slip, such as 8B for 9B, or a replicate letter or number), then run Map sample '
+                        'information again'
                         + (f'. Or, if {other} (a different value on every row) names the samples, map it to '
                            f'samp_name instead' if other else '')])
         marked = any(pr.term in CONTROL_TERMS or CONTROL_TERMS & set(pr.also_terms()) for pr in mapped)
@@ -1974,8 +1977,8 @@ def review_list(df, profiles, proposals, confused=None):
             out.append(['controls not marked', name_col, _first(controls),
                         'These names read as controls, but no column says which rows are controls, and the '
                         'tool does not decide from names. Add a sample type column (sample or negative control) '
-                        'and a control type column (field, extraction or PCR negative ...), then propose mapping '
-                        'again'])
+                        'and a control type column (field, extraction or PCR negative ...), then run Map sample '
+                        'information again'])
     n = len(df)
     for c in df.columns:
         if str(c).startswith('Unnamed: '):   # no header (pandas names it), so never mapped
@@ -2018,16 +2021,16 @@ def review_list(df, profiles, proposals, confused=None):
             out.append(['times in UTC', p.column, rows,
                         'Daily cycles follow local time. If the table also gives the local time, match that '
                         'column to verbatimEventTime instead; or give the UTC offset of the sampling sites on '
-                        'apply mapping\'s form, which then converts these times to local time in eventDate '
-                        '(taking the dates as UTC dates)'])
+                        'the form of Add DNA results and build the workbook, which then converts these times '
+                        'to local time in eventDate (taking the dates as UTC dates)'])
             continue
         zone = re.search(r'\(([A-Z]{2,4}T)\)', p.column)
         out.append(['times with no time zone', p.column, rows,
                     'The times are taken as local time, which daily cycles follow. '
-                    + (f'The column name gives the time zone ({zone.group(1)}): give its UTC offset on apply '
-                       f'mapping\'s form' if zone else
-                       'Give their UTC offset on apply mapping\'s form (+11:00 for Australian Eastern Daylight '
-                       'Time, for example)')
+                    + (f'The column name gives the time zone ({zone.group(1)}): give its UTC offset on the '
+                       f'form of Add DNA results and build the workbook' if zone else
+                       'Give their UTC offset on the form of Add DNA results and build the workbook (+11:00 '
+                       'for Australian Eastern Daylight Time, for example)')
                     + ', so eventDate also gives the time zone. NCBI needs it, as it takes times in UTC only'])
     for column, example in ambiguous_dates(df, mapped):
         out.append(['dates day first or month first', column, f'such as {example}',

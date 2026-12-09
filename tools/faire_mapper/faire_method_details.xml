@@ -125,7 +125,7 @@ tested on 29 published studies. Values for terms with a good record come first; 
 value that fails a simple check (cycles that differ from the PCR programme, a number out of range, an
 instrument of another platform, more water extracted than collected), are listed as values to check.
 Within each group, Mandatory terms come first, then Highly recommended, Recommended and Optional ones.
-Apply mapping uses only the values you accept or give, and lists which ones came from this tool.
+Add DNA results and build the workbook uses only the values you accept or give, and lists which ones came from this tool.
 
 Primers are left to **Find primers**, which looks them up in a table of published primers.
 

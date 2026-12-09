@@ -1,12 +1,17 @@
 # Changelog
 
-## [0.5] 2026-12-08
+## [0.6] 2026-12-09
 
 Renamed "FAIRe mapper 2: write and check a FAIRe workbook". The crosswalk input is now *review_workbook*:
 the filled-in review workbook from FAIRe mapper 1, which also gives the primers and method values (a
 review sheet or reviewed crosswalk still works). FAIRe-fier's workbooks, including the copy with the
 cells to fix highlighted, are now an output. The datasets to use are renamed to say what they are for,
 and a report shows FAIRe-fier's problems and says what to do next.
+
+## [0.5] 2026-12-08
+
+The descriptions name the tools by their new names (Map sample information, Add DNA results and
+build the workbook).
 
 ## [0.4] 2026-12-04
 

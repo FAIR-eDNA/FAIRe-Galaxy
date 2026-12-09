@@ -7,8 +7,8 @@ Each folder holds the workflow to import (`.ga`), its source in Galaxy's YAML fo
 
 | Workflow | Inputs | Steps | Outputs |
 |---|---|---|---|
-| `faire-propose-mapping`: FAIRe mapper 1: propose a mapping and make the review workbook | your sample table; the methods as text or PDF; the assay names (optional) | profile columns; map sample information; find primers; find method details; combine review sheets | the review workbook to fill in; the mapping report; the mandatory terms not yet covered |
-| `faire-write-workbook`: FAIRe mapper 2: write and check a FAIRe workbook | the sample table; the filled-in review workbook (or a review sheet or reviewed crosswalk); other values for the whole project (optional); an OTU or ASV table; project ID; assay name | add DNA results and build the workbook; FAIRe-fier | FAIRe workbook; its log; FAIRe-fier problems, summary and workbooks |
+| `faire-propose-mapping`: FAIRe mapper 1: map sample information and make the review workbook | your sample table; the methods as text or PDF; the assay names (optional) | Profile sample sheet columns; Map sample information; Find primers; Find method details; Combine review sheets | the review workbook to fill in; the mapping report; the mandatory terms not yet covered |
+| `faire-write-workbook`: FAIRe mapper 2: write and check a FAIRe workbook | the sample table; the filled-in review workbook (or a review sheet or reviewed crosswalk); other values for the whole project (optional); an OTU or ASV table; project ID; assay name | Add DNA results and build the workbook; FAIRe-fier | FAIRe workbook; its log; FAIRe-fier problems, summary and workbooks |
 | `faire-submission-tables`: FAIRe: check a workbook and make submission tables | a FAIRe workbook; ENA centre name | FAIRe-fier; FAIRe2NCBI BioSample; FAIRe2NCBI SRA; FAIRe2ENA samples; FAIRe2QIIME | FAIRe-fier problems and summary; NCBI BioSample and SRA tables; ENA SAMPLE and SUBMISSION XML; QIIME 2 metadata and manifests |
 
 Each workflow stops where a person has something to do, and its report (shown when a run finishes)

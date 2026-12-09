@@ -31,16 +31,16 @@ It tells you what each file looks like and which field of which tool it goes in.
 7. **FAIRe-fier** checks the workbook. You can then use the submission tools to submit it to your
    chosen repository - now in a FAIR format!
 
-The FAIRe workflows in Galaxy run these steps for you, stopping where you review: *propose a mapping*
-runs steps 1, 3, 4 and 5 and gives you the review workbook, and *write and check a FAIRe workbook*
-runs steps 6 and 7 once you upload it.
+The FAIRe workflows in Galaxy run these steps for you, stopping where you review: *FAIRe mapper 1*
+runs steps 1, 3, 4 and 5 and gives you the review workbook, and *FAIRe mapper 2* runs steps 6 and 7
+once you upload it.
 
 Each step apart from your review uses a separate Galaxy tool, listed in the tool panel under the
 name shown in bold. Search the panel for *FAIRe* to find them. In the rest of this guide, the tool names are in italics.
 
 ## The files you can provide, and the tools that work on them
 
-**Sample table** (needed by the *propose mapping* and *apply mapping* tools). This is the
+**Sample table** (needed by the *Map sample information* and *Add DNA results and build the workbook* tools). This is the
 spreadsheet you keep for your samples, with one row per sample or filter, including the controls,
 and one row of column headers. It can be an Excel file, or text with the values separated by
 commas, semicolons or tabs. Your own column names and formats are fine. If a title sits above the
@@ -56,7 +56,7 @@ do a better job if you:
   form so eventDate also gives the time zone;
 - use the same sample names as in your OTU table.
 
-**Data dictionary** (recommended, for the *propose mapping* tool). A data dictionary is a list of
+**Data dictionary** (recommended, for the *Map sample information* tool). A data dictionary is a list of
 the columns in your sample table with a short description of each: what it holds, its units, and
 what any codes mean. Many labs already have one, as a ReadMe sheet or a table in their methods. It
 is worth including: the tool reads each description as extra words for its column, so a short or
@@ -97,10 +97,10 @@ with a snippet of text from the source, in a review sheet. Choose Accept, Reject
 in *Your value* any of the terms it lists as not found that you know. Then give the sheet to *apply
 mapping* with your other values for the whole project. The tool works by rules, not a language model,
 so it can miss values written in unusual ways, and it can't tell which assay a value belongs to unless
-the sentence names it. The *mandatory terms not covered* output of *propose mapping* lists the terms
+the sentence names it. The *mandatory terms not covered* output of *Map sample information* lists the terms
 FAIRe needs that are still to give.
 
-**Values for the whole project** (for the *apply mapping* tool). These are things that are true of
+**Values for the whole project** (for the *Add DNA results and build the workbook* tool). These are things that are true of
 the whole study, such as the primers, the extraction kit or the sequencing platform. Give them as one
 or more tables of FAIRe term names and values, in Excel, CSV or tab-separated files, along with the
 review sheets from *find primers* and *find method details* once you have filled them in. A term given
@@ -117,11 +117,11 @@ If you have more than one assay, add an `assay` column for the values that diffe
 such as the primers. Rows without an assay apply to the whole project.
 
 To see which terms you still need to find, look at the *mandatory terms not covered* output of the
-*propose mapping* tool. Its *additional checks to make* output lists what only you can settle before applying
+*Map sample information* tool. Its *additional checks to make* output lists what only you can settle before applying
 the mapping: a sample name used on more than one row, controls named but not marked in a column,
 columns of notes, and times with no time zone.
 
-**OTU or ASV table** (for the *apply mapping* tool), one for each assay. This table holds the reads
+**OTU or ASV table** (for the *Add DNA results and build the workbook* tool), one for each assay. This table holds the reads
 of each sequence or taxon in each sample. The samples can be columns (as in an ASV table, or DADA2's
 table with the sequences as row names) or rows (as in a published matrix of reads per taxon), or
 the table can be in long form, with one row per sample and sequence. A table that holds several
@@ -134,11 +134,11 @@ and choose that column on the form (*Column of curated names*). The tool then wr
 tables, with every ASV, and its final tables: taxaFinal with one row per ASV, and otuFinal with each
 taxon's reads summed under its most abundant ASV.
 
-**ASV sequences** (for the *apply mapping* tool), if your OTU table names its sequences (ASV_1,
+**ASV sequences** (for the *Add DNA results and build the workbook* tool), if your OTU table names its sequences (ASV_1,
 ASV_2 ...) but does not hold them, as LCA outputs such as eDNAFlow's do: the FASTA file from your
 pipeline, whose headers are those names. FAIRe needs each sequence (dna_sequence).
 
-**Library table** (optional, for the *apply mapping* tool). This table says which sequence files
+**Library table** (optional, for the *Add DNA results and build the workbook* tool). This table says which sequence files
 belong to which sample. It can be your study's run report from ENA or the SRA, the SRA submission
 sheet, or your own run sheet. A list of your fastq files also works: one name per line, with or
 without a header, and an md5 column if you have the checksums. The checksum file a sequencing provider sends (md5sum's output,
@@ -154,7 +154,7 @@ treats a library as one amplicon of a sample, so each lib_id is made of the libr
 and the run (M159_16SFish_LerayCOI_Fish16S_RUN1), and a library that holds the amplicons of two
 assays gets two lib_ids.
 
-**Taxonomy table** (for the *apply mapping* tool), if your OTU table keeps its taxonomy in a separate
+**Taxonomy table** (for the *Add DNA results and build the workbook* tool), if your OTU table keeps its taxonomy in a separate
 file. The tool reads rank columns (Kingdom ... Species), FAIRe columns, or a single lineage column
 (`k__Animalia; p__Chordata; ...`, or PR2 and SILVA lineages such as
 `Eukaryota(100);Obazoa(100);...`). The ASV ID or sequence should be in the first column.
@@ -170,7 +170,7 @@ table of primers built into the tools.
 
 ## Reviewing the matches
 
-The *propose mapping* tool writes a **review sheet**, an Excel workbook with one row for each
+The *Map sample information* tool writes a **review sheet**, an Excel workbook with one row for each
 column of the table you gave it: the input term (the column heading), a few of its values, the
 proposed FAIRe term, its score, the mapper's call (accept, review or no match), your decision, a
 replacement term, anything else to check for that column, and the mapper's reasoning. The mapper's
@@ -192,7 +192,7 @@ drop-down:
 A row with no decision is applied as the mapper called it. You can sort or filter the rows, but
 don't delete any, and don't delete or rename the sheets. Hover over a proposed term to see what it
 means. The workbook also lists the additional checks to make, and notes them on the rows they
-concern. Save it as Excel and upload it as the input for the *apply mapping* tool.
+concern. Save it as Excel and upload it as the input for the *Add DNA results and build the workbook* tool.
 
 The review sheet is built from the **crosswalk**, the table of matches in SSSOM, a standard format,
 which the tool writes too. Each of its matches is rated for how certain it is:
@@ -202,7 +202,7 @@ editor. To confirm a match, change its row to
 `skos:exactMatch` by typing it over `skos:closeMatch` in the `predicate_id` column. To correct a
 match, change the term in `object_label`. To stop a column being matched, delete its row. Then save
 the crosswalk as Excel, CSV or tab-separated text, and upload it as the input for the
-*apply mapping* tool.
+*Add DNA results and build the workbook* tool.
 
 **Keep your review sheet.** If you add columns or samples to your table later, run *propose
 mapping* on the new table and give it the review sheet from the earlier round as the *Earlier
@@ -214,7 +214,7 @@ should check it again because the mapper now proposes another term. Only the row
 
 Any column without a `skos:exactMatch` row is kept as a user-defined field at the end of
 sampleMetadata, unless you tick *Leave out columns that are not matched to a FAIRe term* in the
-*apply mapping* tool. The *mapping report* output shows the evidence and the other candidates for
+*Add DNA results and build the workbook* tool. The *mapping report* output shows the evidence and the other candidates for
 each column.
 
 For a column with no FAIRe term, the review sheet and the crosswalk may suggest a MIxS or Darwin
@@ -234,7 +234,7 @@ Some FAIRe terms are often confused, even by people who know FAIRe:
 When the tool proposes one of these terms, it always marks the row for review, however good the
 match, and the comment names the terms it is confused with, what each one means, and a question that
 tells them apart. The *additional checks to make* output lists these rows too. If you give one of these terms
-in your values for the whole project, the *apply mapping* log gives the same note. The terms are
+in your values for the whole project, the log of *Add DNA results and build the workbook* gives the same note. The terms are
 listed in `commonly_confused_terms.tsv`, which comes with the tool.
 
 ## What you may still need to add
@@ -248,4 +248,4 @@ such as `sea water [ENVO:00002149]`, so you will need to add these yourself.
 The terms most often missing from sample tables are who collected the data and who to contact, the
 project ID, ENVO terms for habitats, library and run IDs (unless you give a library table), and
 anything else that is not in your files. The *mandatory terms not covered* output of
-*propose mapping* and the log of *apply mapping* list what is still missing.
+*Map sample information* and the log of *Add DNA results and build the workbook* list what is still missing.

@@ -1,0 +1,8 @@
+[
+ {
+  "column": "habitat",
+  "term": "env_broad_scale",
+  "reason": "values are biomes",
+  "by": "model:test"
+ }
+]

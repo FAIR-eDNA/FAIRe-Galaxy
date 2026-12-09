@@ -1049,6 +1049,9 @@ python '$__tool_directory__/faire_mapper_apply.py'
                     <has_text text="project value pcr_cycles for assay 'MiFish': not one of the assay names (COIElasmo, Fish16S); skipped"/>
                     <has_text text="drop-down lists added to"/>
                     <not_has_text text="- pcr_primer_forward (projectMetadata)"/>
+                    <!-- pcr_0_1 = 0 for one assay of a metabarcoding study is kept, with a warning -->
+                    <has_text text="pcr_0_1 is 0 (no PCR) for Fish16S, but metabarcoding amplifies DNA by PCR"/>
+                    <not_has_text text="pcr_0_1 = 1, as metabarcoding"/>
                 </assert_contents>
             </output>
         </test>
@@ -1658,8 +1661,10 @@ Each matched column goes to its FAIRe term, with its values in the form FAIRe as
 3. **DNA results.** Add a block for each table:
 
    - *OTU or ASV table*: one for each assay, or two (raw and final, set in *Write this table as*).
-     Samples can be columns or rows: the tool works this out from the sample names. A taxonomy
-     table and the ASV sequences (FASTA) can go with it.
+     Samples can be columns or rows: the tool works this out from the sample names, which must
+     match those in your sample sheet (the full guide, linked at the end, lists the forms it
+     accepts). If the log says a table was read the wrong way round, set its *Layout of this
+     table*. A taxonomy table and the ASV sequences (FASTA) can go with it.
    - *Library table*: which sequence files belong to which sample, such as ENA's read_run report,
      the SRA's RunInfo, or a list of fastq files with their checksums.
    - *qPCR or ddPCR results*: for a targeted assay.

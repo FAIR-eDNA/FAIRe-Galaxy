@@ -14,15 +14,15 @@ The ground rules in SKILL.md apply unchanged, and so does the data notice in `da
   `source("https://raw.githubusercontent.com/FAIR-eDNA/FAIRe-Galaxy/main/shiny/start.R")`
 - **Galaxy**: the FAIRe mapper tools in the Galaxy eDNA Lab, where Galaxy Australia offers them.
 
-Both have the same steps: identify your files, propose mapping, find primers, find method details,
-values for the whole project, apply mapping, FAIRe-fier.
+Both have the same steps. In Galaxy they are: Prepare files, Map sample information, Find primers,
+Find method details, values for the whole project, Add DNA results and build the workbook, FAIRe-fier.
 
 ## The steps
 
 1. **Opening and data notice**, as in SKILL.md Step 1.
 2. **Scope**, as in SKILL.md Step 2. Write the answers down for the researcher, as they enter them in
    the app: assay type, sample types, assay names, project ID, UTC offset.
-3. **Propose mapping.** Ask the researcher to run *propose mapping* on their sample table and share
+3. **Map sample information.** Ask the researcher to run *Map sample information* on their sample table and share
    the review sheet it writes (or paste its Review sheet). Go through it with them:
    - the rows the mapper accepted: a short list, asking if any look wrong;
    - the rows to review, one at a time: what the column holds, what the proposed term means, the
@@ -30,14 +30,14 @@ values for the whole project, apply mapping, FAIRe-fier.
      Change with the replacement term). The researcher enters each decision in the sheet's
      *Reviewer's decision* and *Replacement FAIRe term* columns;
    - the *Additional checks to make* sheet: the corrections to make in their table, after which they
-     run propose mapping again and give the earlier review sheet so their decisions carry over.
-4. **Methods.** Ask them to run *find primers* and *find method details* on their methods and share
+     run Map sample information again and give the earlier review sheet so their decisions carry over.
+4. **Methods.** Ask them to run *Find primers* and *Find method details* on their methods and share
    the outputs. Go through the method details review sheet as in SKILL.md Step 5: the reliable values
    as a list, then the values to check one at a time with their sentences. They enter Accept, Reject
    or Change (with *Your value*) in the sheet. For primers, help them choose the pair the study used
    for each assay from the candidates.
-5. **Values for the whole project.** For the mandatory terms still empty (apply mapping lists them,
-   and so does *propose mapping*'s list of mandatory terms not covered), ask the researcher, as in
+5. **Values for the whole project.** For the mandatory terms still empty (Add DNA results and build the workbook lists them,
+   and so does the list of mandatory terms not covered from *Map sample information*), ask the researcher, as in
    SKILL.md Step 6. Collect the answers in a table they can load into the app's *Values for the whole
    project* (Load these values): tab-separated, with the columns `term`, `value` and `assay` (empty
    for the whole project). For example:
@@ -54,7 +54,7 @@ values for the whole project, apply mapping, FAIRe-fier.
    researcher's answer, their methods, the primer reference table). Check each term and its allowed
    values against `faire-terms.md` or the checklist. Only the researcher's answers and their files
    are sources; take nothing from your own memory.
-6. **Build and check.** The researcher runs *apply mapping* with the reviewed sheets, the values and
+6. **Build and check.** The researcher runs *Add DNA results and build the workbook* with the reviewed sheets, the values and
    their OTU or qPCR tables, then *FAIRe-fier*. Ask them to share the log and FAIRe-fier's report, and
    explain each error and the common warnings, and what to change.
 7. **Convert.** Only once every mandatory term is filled and FAIRe-fier finds no errors (GBIF, OBIS,

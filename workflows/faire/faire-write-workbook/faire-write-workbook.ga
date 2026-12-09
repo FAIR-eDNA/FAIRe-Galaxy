@@ -2,10 +2,10 @@
     "name": "FAIRe mapper 2: write and check a FAIRe workbook",
     "a_galaxy_workflow": "true",
     "format-version": "0.1",
-    "annotation": "The second of two workflows from a lab's own tables to FAIRe. Writes a FAIRe workbook, in the layout\nFAIRe-ator makes, from the sample table and its filled-in review workbook (from \"FAIRe mapper 1:\npropose a mapping and make the review workbook\"), which also gives the primers and method values,\nand an OTU or ASV table, then checks it with FAIRe-fier (a pass means the format and required fields\nare right, not that the values are: those rest on the review). The report of each run says what to\ndo next. For library tables, a raw and a final OTU table, or several assays, run Add DNA results and\nbuild the workbook on its own.\n",
+    "annotation": "The second of two workflows from a lab's own tables to FAIRe. Writes a FAIRe workbook, in the layout\nFAIRe-ator makes, from the sample table and its filled-in review workbook (from \"FAIRe mapper 1:\nmap sample information and make the review workbook\"), which also gives the primers and method values,\nand an OTU or ASV table, then checks it with FAIRe-fier (a pass means the format and required fields\nare right, not that the values are: those rest on the review). The report of each run says what to\ndo next. For library tables, a raw and a final OTU table, or several assays, run Add DNA results and\nbuild the workbook on its own.\n",
     "tags": [],
     "license": "MIT",
-    "release": "0.5",
+    "release": "0.6",
     "uuid": "95f2d492-1557-409d-accc-26f9c0c7f99b",
     "creator": [
         {

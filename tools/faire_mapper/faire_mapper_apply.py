@@ -1519,8 +1519,14 @@ def build_workbook(args, df, rows, terms, by_name, log, others=()):
             project['pcr_0_1'] = 1
             written.add('pcr_0_1')
             log.add('Project values', 'pcr_0_1 = 1, as metabarcoding amplifies DNA by PCR')
-        elif str(given_pcr).strip() in ('0', '0.0'):
-            log.add('Warnings', 'pcr_0_1 is 0 (no PCR), but metabarcoding amplifies DNA by PCR: check it')
+        else:
+            def no_pcr(v):
+                return not _blank(v) and str(v).strip() in ('0', '0.0')
+            where = ([] if not no_pcr(given_pcr) else ['the whole project']) + \
+                [a for a in by_assay if no_pcr(by_assay[a].get('pcr_0_1'))]
+            if where:
+                log.add('Warnings', f"pcr_0_1 is 0 (no PCR) for {', '.join(where)}, but metabarcoding amplifies "
+                                    f"DNA by PCR: check it")
 
     def when(term):
         cond = by_name[term].condition if term in by_name else ''

@@ -1687,11 +1687,11 @@ def write_review_sheet(rows, terms, path, read, label, accept_reliable=False):
         'The rows after them are FAIRe method terms the tool did not find. If you know a value, write it in Your '
         'value: it is used as given. Leave the others empty.',
         '',
-        'Rows with no decision and no value of your own are left out of the workbook, and apply mapping lists '
-        'them. The sheet can be sorted and filtered: each row is read on its own.',
+        'Rows with no decision and no value of your own are left out of the workbook, and Add DNA results and '
+        'build the workbook lists them. The sheet can be sorted and filtered: each row is read on its own.',
         '',
-        'Accept only what you have checked. A value with no decision is not used, and apply mapping lists which '
-        'values came from this tool and whether a person accepted or changed them.',
+        'Accept only what you have checked. A value with no decision is not used, and Add DNA results and build '
+        'the workbook lists which values came from this tool and whether a person accepted or changed them.',
         '',
         'Give this sheet to Add DNA results and build the workbook as values for the whole project (with your other project '
         'values, if any). Project terms go to projectMetadata, and sample terms (filter, extraction and storage) '

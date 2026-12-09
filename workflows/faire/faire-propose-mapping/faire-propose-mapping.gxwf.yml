@@ -1,5 +1,5 @@
 class: GalaxyWorkflow
-label: "FAIRe mapper 1: propose a mapping and make the review workbook"
+label: "FAIRe mapper 1: map sample information and make the review workbook"
 doc: |
   The first of two workflows from a lab's own sample table to a FAIRe workbook. Proposes a FAIRe term
   for each column of the sample table, finds the primer pairs and the other method details in a
@@ -10,7 +10,7 @@ license: MIT
 creator:
   - class: Organization
     name: FAIRe Galaxy project contributors
-release: "0.4"
+release: "0.5"
 inputs:
   sample_table:
     type: data

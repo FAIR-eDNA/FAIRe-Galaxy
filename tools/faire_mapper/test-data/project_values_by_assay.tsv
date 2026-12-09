@@ -7,3 +7,4 @@ pcr_primer_forward	GACCCTATGGAGCTTTAGAC	Fish16S
 pcr_primer_reverse	CGCTGTTATCCCTADRGTAACT	Fish16S
 seq_kit	MiSeq Reagent Kit v2 (500 cycles)	
 pcr_cycles	35	MiFish
+pcr_0_1	0	Fish16S
