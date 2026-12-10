@@ -137,7 +137,12 @@ table.raw td:first-child{color:var(--mute);text-align:right;position:sticky;left
 </section>
 
 <style>
-.rv td:nth-child(2){min-width:16ch}.rv td:nth-child(5){min-width:150px}
+.rv td:nth-child(2){min-width:12ch}.rv td:nth-child(5){min-width:230px}
+/* Target widths: names stay whole when there is room; the decision column takes what is left */
+.rv th:nth-child(1){width:23%}.rv th:nth-child(2){width:15%}.rv th:nth-child(3){width:24%}.rv th:nth-child(4){width:10%}
+/* The review table needs about 650px side by side, so it stacks whenever its box is narrower than that */
+.rvbox{container-type:inline-size}
+@container (max-width:660px){.rv thead{display:none}.rv tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.rv td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;min-width:0!important}.rv td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-size:12px}.rv td:empty{display:none}}
 .rv tr.need{background:var(--coralbg)}
 .call{font-size:13px;padding:2px 8px;border-radius:10px;background:var(--sea2);white-space:nowrap}
 .call.review{background:var(--coral);color:#fff}
@@ -429,9 +434,11 @@ const fail = (box, r) => { $(box).innerHTML = `<div class="msg bad"><strong>That
 // ---- shared: FAIRe definitions on hover or focus, previews of files, and the next step
 // A FAIRe term, with its definition from the checklist shown when the pointer or the keyboard reaches it.
 // A proposed term can be two joined by + (minimumDepthInMeters + maximumDepthInMeters).
+// Lets a long name wrap after an underscore or between camelCase words, and only where it must
+const brk = (s) => esc(s).replace(/_/g, '_<wbr>').replace(/([a-z0-9])([A-Z])/g, '$1<wbr>$2');
 const termHtml = (t) => String(t || '').split(/\s*\+\s*/).filter(Boolean).map((x) => S.termDef[x]
-  ? `<span class="term def" tabindex="0" data-def="${esc(S.termDef[x])}" data-term="${esc(x)}">${esc(x)}</span>`
-  : `<span class="term">${esc(x)}</span>`).join(' + ') || '—';
+  ? `<span class="term def" tabindex="0" data-def="${esc(S.termDef[x])}" data-term="${esc(x)}">${brk(x)}</span>`
+  : `<span class="term">${brk(x)}</span>`).join(' + ') || '—';
 const tip = $('tip');
 function showTip(el) {
   tip.innerHTML = `<b>${esc(el.dataset.term)}</b>${esc(el.dataset.def)}`;
@@ -582,9 +589,9 @@ function projectWarning(x) {
 function consequence(x) {
   const term = x['Proposed FAIRe term'];
   const own = (x['If rejected, kept as'] || x['Input term']).replace(/\s*\(your own term\)\s*$/, '').replace(/^\*/, '');
-  const kept = `kept as your own column, <span class="term">${esc(own)}</span>`;
+  const kept = `kept as your own column, <span class="term">${brk(own)}</span>`;
   if (x.decision === 'Accept') return `Written as ${termHtml(term)}.`;
-  if (x.decision === 'Reject') return `Kept as your own column, <span class="term">${esc(own)}</span>. FAIRe-fier will note it as an extra column.`;
+  if (x.decision === 'Reject') return `Kept as your own column, <span class="term">${brk(own)}</span>. FAIRe-fier will note it as an extra column.`;
   if (x.decision === 'Change') return !x.replacement ? 'Type the FAIRe term to write it as, or choose it from the list.'
     : unknownTerm(x.replacement) ? `<span class="bad-term">${esc(x.replacement)} is not a FAIRe, MIxS or Darwin Core term, so the column would be kept as your own, ${kept.replace('kept as your own column, ', '')}. Choose a term from the list.</span>`
     : `Written as ${termHtml(x.replacement)}.`;
@@ -598,8 +605,8 @@ function drawReview(secs) {
   $('map-out').innerHTML = (S.tableReplaced ? `<div class="msg bad"><strong>You added a new copy of ${esc(S.mapTable)}.</strong> The matches below are from the old copy. Map it again (the button above): your decisions are kept.</div>` : '') +
     (rep ? `<div class="msg bad"><strong>Repeated sample names:</strong> ${esc(rep.rows)} in column ${esc(rep.columns.replace(/^\*/, ''))}, counting rows as your sheet does (the header is row 1). FAIRe-fier will not check a workbook until each sample has its own name. Correct the names in your sample sheet and add it again in step 1 (it replaces this copy), then map it again: your decisions are kept, so you can carry on reviewing meanwhile.</div>` : '') +
     (S.keptNote ? `<div class="msg">${esc(S.keptNote)}</div>` : '') + (S.examples ? `<div class="msg">The example decisions are filled in, each with its reason. They are the review from our trial of this dataset, based on the authors' NCBI submission, data record and answers to our questions. Look them over before you go on.</div>` : '') + `<div class="row"><span id="count">${n ? `${n} decision${n > 1 ? 's' : ''} still needed` : 'No decisions still needed'}</span>${S.demo ? '<button class="quiet" id="authors">Fill in example decisions</button>' : ''}${secs ? `<span class="note">Mapped in ${secs} s.</span>` : ''}</div>
-  <div class="scroll"><table class="rv stack"><thead><tr><th>Your column</th><th>Examples</th><th>Proposed FAIRe term</th><th>Mapper's call</th><th>Your decision</th></tr></thead><tbody>${
-    S.review.map((x, i) => `<tr id="rv${i}" class="${needs(x) ? 'need' : ''}"><td class="term">${esc(x['Input term'])}</td><td class="ex">${esc(x['Example values'])}</td>
+  <div class="scroll rvbox"><table class="rv stack"><thead><tr><th>Your column</th><th>Examples</th><th>Proposed FAIRe term</th><th>Mapper's call</th><th>Your decision</th></tr></thead><tbody>${
+    S.review.map((x, i) => `<tr id="rv${i}" class="${needs(x) ? 'need' : ''}"><td class="term">${brk(x['Input term'])}</td><td class="ex">${esc(x['Example values'])}</td>
     <td>${termHtml(x['Proposed FAIRe term'])}<details class="why"><summary>Why</summary>${esc(x["Mapper's reasoning"])}${x['Also check'] ? '<br>' + esc(x['Also check']) : ''}</details></td>
     <td><span class="call ${x["Mapper's call"].startsWith('review') ? 'review' : ''}">${esc(x["Mapper's call"])}</span></td>
     <td><select data-i="${i}" class="dec" aria-label="Decision for ${esc(x['Input term'])}"><option value=""></option>${(x['Proposed FAIRe term'] ? ['Accept', 'Reject', 'Change'] : ['Reject', 'Change']).map((d) => `<option${x.decision === d ? ' selected' : ''}>${d}</option>`).join('')}</select>${x.decision === 'Change' ? `<input type="text" data-i="${i}" class="rep${unknownTerm(x.replacement) ? ' bad' : ''}" list="samp-terms" value="${esc(x.replacement)}" placeholder="FAIRe term" aria-label="Replacement for ${esc(x['Input term'])}" style="margin-top:6px;width:100%">` : ''}
