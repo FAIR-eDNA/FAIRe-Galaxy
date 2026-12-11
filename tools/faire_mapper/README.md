@@ -27,7 +27,7 @@ model is used, as agreed; the tools are built so one can be added later (see bel
 
 ## Status
 
-- Version 0.19.0. `planemo lint`: passes with no warnings. `pyflakes`: clean.
+- Version 0.20.0. `planemo lint`: passes with no warnings. `pyflakes`: clean.
 - Goes to Galaxy Australia as an early version with the wrapped FAIRe tools (decided 6 November
   2026). Each tool's help starts with a note saying so, which asks users to check the results and
   send problems to the Galaxy Australia help desk (to confirm with Galaxy Australia, question 8).
@@ -43,6 +43,16 @@ model is used, as agreed; the tools are built so one can be added later (see bel
 <details>
 <summary><b>Version history</b> (newest first, with the reviews and trials behind each change)</summary>
 
+- New in 0.20.0 (11 December 2026), from a trial of the FAIRe tools app, where a workbook's
+  env_broad_scale, env_local_scale and env_medium columns were empty. *Find method details* offers up
+  to four ENVO classes for each of these terms, from the setting the methods name, all to check: FAIRe
+  leaves the choice to the scientist, so these narrow it down. The settings and their classes are in
+  `method_details/environments.tsv` (60 rows: marine, estuarine, saline, freshwater, groundwater and
+  terrestrial settings and materials), and a realm the methods barely mention adds no options (a river
+  in a reef study). The three terms join the method terms not found, so a review sheet asks for them
+  when the methods name no setting. `dev/faire_method_details/env_terms/` scores the options against
+  draft keys for six development studies: every study-term had at least one relevant option, and 31 of
+  32 options were relevant. A held-out test is still to do.
 - New in 0.19.0+galaxy1 (11 December 2026): the folder gains `faire_vocab.py` and the ENVO table
   (`envo/envo-terms.tsv`), which the Shiny app and the web page use to offer each term's values and
   search ENVO. The Galaxy tools do not use them yet, so they work as in 0.19.0.
@@ -497,6 +507,7 @@ model is used, as agreed; the tools are built so one can be added later (see bel
 | `faire_mapper_identify.py` | Reports on every uploaded file (`faire_mapper_identify.xml`) |
 | `faire_mapper_text.py` | Reads methods given as text or PDF, and recognises FASTA files by their content |
 | `faire_method_details.py` | Proposes values for the method terms from methods text, by rules, in a review sheet, and reads the reviewed sheet for apply mapping (`faire_method_details.xml`) |
+| `method_details/environments.tsv` | The settings methods name (a rocky reef, a river, seawater samples) and the ENVO classes find method details offers for env_broad_scale, env_local_scale and env_medium, with the realm of each |
 | `method_details/vocabulary.tsv` | The instruments, thermocyclers, master mixes, extraction kits, filters, sampling devices, software, pipelines, reference databases and sequencing facilities find method details knows, with their makers, OBI identifiers and the steps each program does; one row per thing, so it is easy to add to |
 | `faire_mapper_library.py` | Reads library tables (run reports and run sheets) for apply mapping |
 | `faire_primers.py` | Builds and updates primer tables, and finds primer pairs for names, citations or methods text (`faire_primers_find.xml`, `faire_primers_build.xml`) |

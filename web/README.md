@@ -31,7 +31,8 @@ The page follows the FAIRe mapper's steps, then checks and exports the workbook:
    a value, or none has one), they get one box, with the shared value offered. A box for a term with a
    list of values offers FAIRe's values and the missing-value terms, and the boxes for env_broad_scale,
    env_local_scale and env_medium search ENVO as you type (the tools' `faire_vocab.py`, with the ENVO
-   release in `tools/faire_mapper/envo/`).
+   release in `tools/faire_mapper/envo/`), with the options *Find method details* found in the methods
+   as buttons above the search.
 
 *FAIRe terms and resources*, in the header, opens every term of the checklist, searchable, with its
 definition, whether it is needed, its format and allowed values (with an ENVO search for the env_

@@ -325,3 +325,39 @@ diameter, inhibition check and the second PCR's master mix and programme to the 
 - `results/`: the values proposed for the development texts, and each run's summary.
 - `test_set_2_reader_instructions.md`: the instructions each independent reader of test set 2 followed
   (with the table of FAIRe terms from the Copilot workbook).
+
+## The env_ terms: options from the setting
+
+From a trial of the FAIRe tools app (11 December 2026): a colleague's day-night workbook had empty
+env_broad_scale, env_local_scale and env_medium columns, as her sample sheet had none, and she wanted to know what to
+put in them. These terms take ENVO classes, and FAIRe leaves the choice to the scientist, so the tool offers a few
+options, never a finding: up to four for each term, from the settings the methods name, all to check
+(`rule_environment`, with the settings and classes in `tools/faire_mapper/method_details/environments.tsv`).
+
+FAIRe's own example datasets show how much the choice varies between authors. For freshwater studies they used
+aquatic biome as env_broad_scale and pond water or a liquid layer as env_local_scale; for marine ones marine biome,
+ocean biome or oceanic pelagic zone biome, and sea water, liquid water or a water surface as env_medium. The SEA-MES
+authors wrote "Marine biome [ENVO:01000020]", whose identifier is ENVO's estuarine biome. So the test is whether the
+options are relevant, not whether the first is "right".
+
+`env_terms/env_terms.py` checks every class in the table against the bundled ENVO release (identifier, label, and
+that the class suits the term), runs the rule on each development text and compares its options with
+`env_terms/keys.tsv`, which lists every class a scientist could reasonably choose for each study. The keys are
+drafts, written from the methods, for a person to check.
+
+| Study | Setting | Covered (terms with a relevant option) | Relevant options |
+|---|---|---|---|
+| daynight | temperate rocky reefs, kelp and seagrass, Tasmania | 3 of 3 | 7 of 7 |
+| seames | offshore shelf, seafloor and surface water | 3 of 3 | 5 of 5 |
+| kimberley | coastal, inshore and estuarine sites, Kimberley | 3 of 3 | 4 of 5 |
+| jackman | Amazon streams | 3 of 3 | 5 of 5 |
+| sacco | hypersaline lakes, Rottnest Island | 3 of 3 | 5 of 5 |
+| vanderheyde | groundwater bores, Barrow Island | 3 of 3 | 5 of 5 |
+
+These texts are the ones the rules were written on, and the rules were changed to fit them (for example to drop
+fresh-water options beside saline lakes, and to treat "water samples" as sea water once a study is marine), so the
+figures are optimistic. The one option judged not relevant was the marine photic zone for the Kimberley surface
+water samples, which a scientist could defend. The Kimberley estuarine sites get no estuarine options, as the
+methods name them once against many marine sentences. A held-out set is still to do: about ten new papers from
+different settings (fresh water, soil, sediment, estuaries, the open ocean), with keys checked by a person before
+the rules see them.

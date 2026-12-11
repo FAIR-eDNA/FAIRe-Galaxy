@@ -110,10 +110,17 @@ vocab_attrs <- function(term) {
   paste0(if (length(term_options(term))) sprintf(" list='vl-%s' autocomplete='off'", gsub("[^A-Za-z0-9_-]", "_", term)) else "",
          if (term %in% names(ENVO_TERMS)) sprintf(" data-envo='%s'", term) else "")
 }
-vocab_hint <- function(term) {
+# found: for an env_ term, the options find method details found in the methods, one click each
+vocab_hint <- function(term, found = character()) {
   if (term %in% names(ENVO_TERMS))
-    sprintf(paste0("<div class='ck-now'>Type a word, such as sea, soil or estuary, to search ENVO's %s, or ",
-                   "<a href='#' class='faire-term' data-term='%s'>see the term</a>.</div>"), ENVO_TERMS[[term]], term)
+    paste0(if (length(found))
+             paste0("<div class='ck-now'>From your methods (pick one, or search):</div><div class='ck-picks'>",
+                    paste(sprintf(paste0("<button type='button' class='btn btn-outline-secondary btn-sm ck-pick' onclick=\"var el = this.closest('td').",
+                                         "querySelector('input.ck-fix'); el.value = this.dataset.value; el.dispatchEvent(new Event('input'));\" ",
+                                         "data-value='%s'>%s</button>"), htmltools::htmlEscape(found, attribute = TRUE), htmltools::htmlEscape(found)),
+                          collapse = ""), "</div>"),
+           sprintf(paste0("<div class='ck-now'>Type a word, such as sea, soil or estuary, to search ENVO's %s, or ",
+                          "<a href='#' class='faire-term' data-term='%s'>see the term</a>.</div>"), ENVO_TERMS[[term]], term))
   else if (length(term_options(term))) "<div class='ck-now'>FAIRe's values for this term are in the box's list (click it, or start typing).</div>"
   else ""
 }

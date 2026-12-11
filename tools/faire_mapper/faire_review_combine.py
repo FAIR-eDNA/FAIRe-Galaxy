@@ -23,7 +23,7 @@ import faire_mapper_review as fr  # noqa: E402
 import faire_method_details as fmd  # noqa: E402
 import faire_primers as fp  # noqa: E402
 
-__version__ = '0.19.0'
+__version__ = '0.20.0'
 START = 'Start here'
 HOW_METHODS = 'How to review methods'   # the method sheet's own How to review, renamed beside the mapping's
 

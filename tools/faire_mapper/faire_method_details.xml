@@ -68,6 +68,9 @@ $accept_reliable
                     <has_line_matching expression="^Bioinformatics\ttax_class_query_cutoff\t96\t.*"/>
                     <has_line_matching expression="^Filtration\tprepped_samp_store_temp\t-80\t.*"/>
                     <has_line_matching expression="^Sample storage\tsamp_store_temp\t4\t.*"/>
+                    <!-- options for the env_ terms, from the setting the methods name, always to check -->
+                    <has_line_matching expression="^Sample collection\tenv_medium\tocean water \[ENVO:00002149\]\t.*\tcheck\t.*"/>
+                    <has_line_matching expression="^Sample collection\tenv_broad_scale\tmarine biome \[ENVO:00000447\]\t.*"/>
                 </assert_contents>
             </output>
             <output name="review_sheet" ftype="xlsx">
@@ -126,6 +129,12 @@ value that fails a simple check (cycles that differ from the PCR programme, a nu
 instrument of another platform, more water extracted than collected), are listed as values to check.
 Within each group, Mandatory terms come first, then Highly recommended, Recommended and Optional ones.
 Add DNA results and build the workbook uses only the values you accept or give, and lists which ones came from this tool.
+
+For env_broad_scale, env_local_scale and env_medium, the ENVO classes that describe where the samples
+came from, the tool offers a few options from the setting the methods name (a coastal temperate reef, a
+river, seawater samples), up to four for each term, all to check. FAIRe leaves the choice of class to
+you: accept the option that best describes your samples, or give another in *Your value*. The settings
+and their ENVO classes are listed in method_details/environments.tsv.
 
 Primers are left to **Find primers**, which looks them up in a table of published primers.
 
