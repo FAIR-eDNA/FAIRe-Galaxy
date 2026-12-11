@@ -1,0 +1,22 @@
+# The ENVO classes relevant to each development study, for scoring find method details' options for the env_ terms.
+# FAIRe leaves the choice to the scientist, so each key lists every class a scientist could reasonably choose, not
+# one answer. Drafted from each methods text on 11 December 2026, to be checked by a person (status: draft).
+study	text	term	relevant	status
+daynight	demo/daynight/methods.txt	env_broad_scale	marine biome [ENVO:00000447]|marine reef biome [ENVO:01000029]|marine benthic biome [ENVO:01000024]|marine neritic benthic zone biome [ENVO:01000025]|ocean biome [ENVO:01000048]|neritic pelagic zone biome [ENVO:01000032]	draft
+daynight	demo/daynight/methods.txt	env_local_scale	rocky reef [ENVO:00000130]|kelp forest [ENVO:01000058]|sea grass bed [ENVO:01000059]|marine reef [ENVO:01000143]|coastal water body [ENVO:02000049]	draft
+daynight	demo/daynight/methods.txt	env_medium	ocean water [ENVO:00002149]|coastal sea water [ENVO:00002150]|seawater [ENVO:01001964]	draft
+seames	dev/faire_mapper_seames/data/methods.txt	env_broad_scale	marine biome [ENVO:00000447]|marine pelagic biome [ENVO:01000023]|marine benthic biome [ENVO:01000024]|neritic pelagic zone biome [ENVO:01000032]|marine neritic benthic zone biome [ENVO:01000025]|ocean biome [ENVO:01000048]	draft
+seames	dev/faire_mapper_seames/data/methods.txt	env_local_scale	marine pelagic zone [ENVO:00000208]|continental shelf [ENVO:00000223]|marine photic zone [ENVO:00000209]	draft
+seames	dev/faire_mapper_seames/data/methods.txt	env_medium	ocean water [ENVO:00002149]|coastal sea water [ENVO:00002150]|seawater [ENVO:01001964]	draft
+kimberley	dev/faire_mapper_australian_datasets/data/kimberley/methods.txt	env_broad_scale	estuarine biome [ENVO:01000020]|marine biome [ENVO:00000447]|neritic pelagic zone biome [ENVO:01000032]|ocean biome [ENVO:01000048]|marine reef biome [ENVO:01000029]	draft
+kimberley	dev/faire_mapper_australian_datasets/data/kimberley/methods.txt	env_local_scale	estuary [ENVO:00000045]|coastal water body [ENVO:02000049]|continental shelf [ENVO:00000223]|marine pelagic zone [ENVO:00000208]	draft
+kimberley	dev/faire_mapper_australian_datasets/data/kimberley/methods.txt	env_medium	estuarine water [ENVO:01000301]|brackish water [ENVO:00002019]|ocean water [ENVO:00002149]|coastal sea water [ENVO:00002150]|seawater [ENVO:01001964]	draft
+jackman	dev/faire_mapper_real_datasets/data/jackman/methods.txt	env_broad_scale	freshwater river biome [ENVO:01000253]|aquatic biome [ENVO:00002030]|freshwater biome [ENVO:00000873]|tropical moist broadleaf forest biome [ENVO:01000228]	draft
+jackman	dev/faire_mapper_real_datasets/data/jackman/methods.txt	env_local_scale	stream [ENVO:00000023]|river [ENVO:00000022]	draft
+jackman	dev/faire_mapper_real_datasets/data/jackman/methods.txt	env_medium	stream water [ENVO:03605006]|fresh water [ENVO:00002011]|river water [ENVO:01000599]	draft
+sacco	dev/faire_mapper_real_datasets/data/sacco/methods.txt	env_broad_scale	aquatic biome [ENVO:00002030]	draft
+sacco	dev/faire_mapper_real_datasets/data/sacco/methods.txt	env_local_scale	hypersaline lake [ENVO:01001020]|saline lake [ENVO:00000019]	draft
+sacco	dev/faire_mapper_real_datasets/data/sacco/methods.txt	env_medium	hypersaline water [ENVO:00002012]|saline water [ENVO:00002010]|brine [ENVO:00003044]	draft
+vanderheyde	dev/faire_mapper_real_datasets/data/vanderheyde/methods.txt	env_broad_scale	aquatic biome [ENVO:00002030]	draft
+vanderheyde	dev/faire_mapper_real_datasets/data/vanderheyde/methods.txt	env_local_scale	aquifer [ENVO:00012408]|borehole [ENVO:00002226]	draft
+vanderheyde	dev/faire_mapper_real_datasets/data/vanderheyde/methods.txt	env_medium	groundwater [ENVO:01001004]|sediment [ENVO:00002007]	draft

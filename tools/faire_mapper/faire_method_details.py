@@ -39,11 +39,12 @@ from pathlib import Path
 
 import faire_mapper_text as ft
 
-__version__ = '0.19.0'
+__version__ = '0.20.0'
 
 HERE = Path(__file__).resolve().parent
 VOCABULARY = HERE / 'method_details' / 'vocabulary.tsv'
 RELIABILITY = HERE / 'method_details' / 'reliability.tsv'
+ENVIRONMENTS = HERE / 'method_details' / 'environments.tsv'
 LEVEL_NAMES = {'M': 'Mandatory', 'HR': 'Highly recommended', 'R': 'Recommended', 'O': 'Optional'}
 LEVEL_ORDER = {'M': 0, 'HR': 1, 'R': 2, 'O': 3}
 CONFUSED = HERE / 'commonly_confused_terms.tsv'
@@ -58,7 +59,7 @@ SAMPLE_TERMS = {'samp_collect_device', 'samp_size', 'samp_size_unit', 'samp_mat_
                 'size_frac', 'size_frac_low', 'filter_diameter', 'filter_material', 'filter_name',
                 'samp_store_temp', 'samp_store_sol', 'prepped_samp_store_temp', 'samp_vol_we_dna_ext', 'samp_vol_we_dna_ext_unit',
                 'nucl_acid_ext_lysis', 'nucl_acid_ext_sep', 'nucl_acid_ext_kit', 'nucl_acid_ext_modify',
-                'dna_cleanup_0_1', 'dna_cleanup_method'}
+                'dna_cleanup_0_1', 'dna_cleanup_method', 'env_broad_scale', 'env_local_scale', 'env_medium'}
 METHOD_SECTIONS = ('PCR', 'Library preparation sequencing', 'Bioinformatics')
 # Terms that hold a description: the sentences found for one are joined into one value, for the
 # person to shorten.
@@ -1157,6 +1158,62 @@ WHOLE_FILTER = re.compile(r'(?:whole|entire|complete|full)\s+(?:\w+\s+)?(?:filte
                           r'(?:filters?|membranes?)\s+(?:were|was)\s+extracted\s+(?:whole|in\s+(?:their|its)\s+entirety)', re.I)
 
 
+# ------------------------------------------------------------------ the setting: env_ terms
+
+ENV_TERMS = ('env_broad_scale', 'env_local_scale', 'env_medium')
+ENV_OPTIONS = 4   # at most this many options for each env_ term
+
+
+def load_environments(path=ENVIRONMENTS):
+    """The settings methods name, and their ENVO classes (method_details/environments.tsv)."""
+    lines = [ln for ln in Path(path).read_text(encoding='utf-8').splitlines() if ln.strip() and not ln.startswith('#')]
+    rows = list(csv.DictReader(lines, delimiter='\t', quoting=csv.QUOTE_NONE))
+    for r in rows:
+        r['re'] = re.compile(r['words'], re.I)
+        r['re_with'] = re.compile(r['with'], re.I) if r['with'] else None
+        r['re_without'] = re.compile(r['without'], re.I) if r['without'] else None
+    return rows
+
+
+def rule_environment(f, table=None):
+    """Options for env_broad_scale, env_local_scale and env_medium, from the settings the methods name (a
+    coastal temperate reef, seawater, a river). FAIRe leaves the choice of ENVO class to the scientist, so
+    these narrow it down: a few options for each term, all to check. Settings of a realm the methods barely
+    mention (a river in a reef study) are left out: a realm is kept when at least half as many sentences
+    name it as name the realm most named."""
+    table = load_environments() if table is None else table
+    sents = f.lab()
+    hits = []
+    for k, r in enumerate(table):
+        found = [(s, m) for s in sents for m in [r['re'].search(s.text)]
+                 if m and (r['re_with'] is None or r['re_with'].search(s.text))
+                 and (r['re_without'] is None or not r['re_without'].search(s.text))]
+        if found:
+            hits.append((k, r, found))
+    realm = {}
+    for _, r, found in hits:
+        if not r['realm'].endswith('?'):
+            realm.setdefault(r['realm'], set()).update(s.index for s, _ in found)
+    size = {k: len(v) for k, v in realm.items() if k != 'any'}
+    top = max(size.values(), default=0)
+    first = max(size, key=size.get) if size else ''
+    # a realm is kept when named at least half as often as the realm most named; land and air only when they are
+    # the realm most named (the forest around a stream), and fresh water not beside saline lakes
+    keep = {k for k, n in size.items() if n * 2 >= top and (k not in ('terrestrial', 'air') or k == first)} | {'any'}
+    if 'saline' in keep:
+        keep.discard('freshwater')
+    keep |= {k + '?' for k in keep}
+    for term in ENV_TERMS:
+        mine = [(k, r, found) for k, r, found in hits if r['term'] == term and r['realm'] in keep]
+        mine = list({r['value']: (k, r, found) for k, r, found in reversed(mine)}.values())[::-1][:ENV_OPTIONS]
+        for _, r, found in mine:
+            s, m = found[0]
+            f.add(term, r['value'], s, f"an option for the setting the methods name ('{m.group(0)}')",
+                  'One option among those listed for this term: FAIRe leaves the choice of ENVO class to you, so '
+                  'accept the one that best describes your samples, or give another in Your value.',
+                  span=m.span(), extra=[x for x, _ in found[1:3]])
+
+
 def rule_samples(f):
     sents = f.lab()
     whole_filter = next((s for s in sents if WHOLE_FILTER.search(s.text)), None)
@@ -1365,6 +1422,7 @@ def find(texts, vocab, assay_names=(), whole_text=False):
     if not looks_like_edna(texts):
         return [], read, sentences
     rule_samples(f)
+    rule_environment(f)
     rule_pcr(f)
     rule_library(f)
     rule_bioinformatics(f)
@@ -1405,7 +1463,9 @@ def reliability_of(term, rel):
 # Terms always to check, whatever their record, and why
 ALWAYS_CHECK = {'samp_vol_we_dna_ext': 'Always to check: methods usually give the volume filtered, which is the volume '
                                        'extracted only if the whole filter was extracted.',
-                'samp_vol_we_dna_ext_unit': 'Always to check: the unit of the volume filtered (see samp_vol_we_dna_ext).'}
+                'samp_vol_we_dna_ext_unit': 'Always to check: the unit of the volume filtered (see samp_vol_we_dna_ext).',
+                **{t: 'Always to check: an option for the setting the methods name. The choice of ENVO class is the '
+                      'scientist\'s.' for t in ('env_broad_scale', 'env_local_scale', 'env_medium')}}
 
 INSTRUMENT_PLATFORM = [(r'MiSeq|NovaSeq|HiSeq|NextSeq|iSeq|MiniSeq|Illumina', 'ILLUMINA'), (r'\bIon\b|PGM|Ion\s+S5', 'ION_TORRENT'),
                        (r'MinION|GridION|PromethION|Flongle|Nanopore', 'OXFORD_NANOPORE'), (r'PacBio|Sequel|Revio', 'PACBIO_SMRT'),

@@ -25,7 +25,7 @@ local({
   shiny::onStop(function() compiler::enableJIT(jit))
 })
 
-APP_VERSION <- "0.15.0"
+APP_VERSION <- "0.16.0"
 
 # Colours from the logo: petrol, teal, navy, red, orange and yellow (darkened where white text sits
 # on them, to keep it readable).
@@ -2364,6 +2364,8 @@ server <- function(input, output, session) {
     now <- trimws(if ("input" %in% names(d)) ifelse(is.na(d$input), "", as.character(d$input)) else rep("", nrow(d)))
     sug <- trimws(if ("suggested" %in% names(d)) ifelse(is.na(d$suggested), "", as.character(d$suggested)) else rep("", nrow(d)))
     made <- isolate(rv$fixes)
+    # the values find method details found, for the env_ terms' boxes
+    md <- isolate(rv$details) %||% data.frame(term = character(), value = character())
     d$fix <- vapply(seq_len(nrow(d)), function(i) {
       if (identical(d$kind[i], "info") || (nzchar(from[i]) && identical(d$worksheet[i], "projectMetadata"))) return("")
       key <- fix_key(d, i)
@@ -2380,7 +2382,7 @@ server <- function(input, output, session) {
                        "aria-label='%s: %s'%s oninput=\"Shiny.setInputValue('ck_fix_edit', {i: %d, value: this.value}, {priority: 'event'})\">"),
                 i, e(had, attribute = TRUE), e(label, attribute = TRUE), e(label, attribute = TRUE), e(d$term[i], attribute = TRUE),
                 if (identical(d$kind[i], "utc")) "" else vocab_attrs(d$term[i]), i),
-        if (!identical(d$kind[i], "utc")) vocab_hint(d$term[i]),
+        if (!identical(d$kind[i], "utc")) vocab_hint(d$term[i], found = unique(md$value[md$term == d$term[i]])),
         if (nzchar(sug[i]))
           sprintf(paste0("<button type='button' class='btn btn-link btn-sm p-0 ck-use' onclick=\"var el = this.parentNode.querySelector('input.ck-fix'); ",
                          "el.value = %s; el.dispatchEvent(new Event('input'));\">Use %s</button>"),

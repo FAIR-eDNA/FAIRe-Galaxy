@@ -517,7 +517,12 @@ function vocabAttrs(term) {
   return (l ? ` list="${l}" autocomplete="off"` : '') + (ENVO_TERMS[term] ? ` data-envo="${esc(term)}"` : '');
 }
 function vocabHint(term) {
-  if (ENVO_TERMS[term]) return `<div class="now">Type a word, such as sea, soil or estuary, to search ENVO's ${ENVO_TERMS[term]}, or <button class="linkish" data-terms="${esc(term)}">see the term</button>.</div>`;
+  if (ENVO_TERMS[term]) {
+    // the options find method details found in the methods (step 3b), one click each
+    const found = [...new Set((S.details || []).filter((d) => d.term === term).map((d) => d.value))];
+    return (found.length ? `<div class="now">From your methods (pick one, or search):</div><div class="row" style="margin:4px 0 0;gap:4px">${found.map((v) => `<button type="button" class="quiet small" data-envo-pick="${esc(v)}">${esc(v)}</button>`).join('')}</div>` : '') +
+      `<div class="now">Type a word, such as sea, soil or estuary, to search ENVO's ${ENVO_TERMS[term]}, or <button class="linkish" data-terms="${esc(term)}">see the term</button>.</div>`;
+  }
   return listFor(term) ? `<div class="now">FAIRe's values for this term are in the box's list (click it, or start typing).</div>` : '';
 }
 let envoTimer;
@@ -543,6 +548,12 @@ document.addEventListener('click', (e) => {
     const box = hit.closest('.envo-hits'), input = box.previousElementSibling;
     input.value = hit.dataset.value; box.innerHTML = ''; input.focus();
     input.dispatchEvent(new Event('change', { bubbles: true }));
+    return;
+  }
+  const pick = e.target.closest?.('[data-envo-pick]');
+  if (pick) {
+    const input = pick.closest('td, label, .f')?.querySelector('input[data-envo]');
+    if (input) { input.value = pick.dataset.envoPick; input.dispatchEvent(new Event('change', { bubbles: true })); }
     return;
   }
   const t = e.target.closest?.('[data-terms]');
