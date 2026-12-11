@@ -96,7 +96,7 @@ check("11 checked before it was rebuilt: still to check", j$next_step$title, "Ch
 j <- journey_status(with(checked = list(valid = FALSE, errors = 4)))
 check("12 failed: next step", j$next_step$title, "Correct the errors and check again")
 check("12 failed: states the errors", j$next_step$attention,
-      "FAIRe-fier found 4 errors. The correct column beside each one goes to where it is set.")
+      "FAIRe-fier found 4 errors. Type a correction in the box beside each one, and apply.")
 check("12 failed: goes to the errors, on the Check page", j$next_step$action$target, "check_issues")
 check("12 failed: convert waits", unname(status(j)["convert"]), "blocked")
 # FAIRe-fier would not check it, as two samples share a name

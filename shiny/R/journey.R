@@ -200,8 +200,9 @@ next_step <- function(path, st, f) {
               else if (isTRUE(f$check_current) && !is.null(f$checked) && !isTRUE(f$checked$valid))
                 out("check", "Correct the errors and check again",
                     paste0("FAIRe-fier found ", plural(g2(f$checked$errors), "error"),
-                           ". The correct column beside each one goes to where it is set."),
-                    "Correct them there, build the workbook again (e) and check it. GBIF, OBIS, NCBI and ENA accept a dataset only once it passes.",
+                           ". Type a correction in the box beside each one, and apply."),
+                    paste("Or correct a value where it is set, using the link beside it, then build the workbook again (e)",
+                          "and check it. GBIF, OBIS, NCBI and ENA accept a dataset only once it passes."),
                     go_action("Go to the errors", "check_issues"))
               else out("check", "Check the workbook",
                        if (path == "mapper") "The workbook has not been checked since it was built."
