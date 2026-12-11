@@ -7,7 +7,10 @@ Run them from the `shiny` folder.
   workbook of your own or a blank template. `Rscript tests/test_journey.R`.
 - **`flows/`**: the three demonstrations (eelgrass, SEA-MES, khapra beetle) taken through the app, plus
   `duplicates.R` (a sample name used twice, and its correction), `corrections.R` (FAIRe-fier's errors
-  corrected in *d*) and `fix_boxes.R` (the same errors corrected in their boxes on the Check page), all
+  corrected in *d*) `fix_boxes.R` (the same errors corrected in their boxes on the Check page), `fix_build.R` (the
+  eelgrass workbook's missing seq_run_id, found when it is written, corrected on the Check page and kept
+  when it is written again; and the UTC offset) and `fix_group.R` (samples missing one term, in one box
+  when one value is credible), all
   in Shiny's test server, from loading the files to the workbook, FAIRe-fier and a Darwin Core
   archive, as a person would with the forms. Each prints PASS or FAIL for its checks and exits 1 on
   a failure. `Rscript tests/flows/eelgrass.R`. Set `FAIRE_PYTHON` to the Python with the tools'

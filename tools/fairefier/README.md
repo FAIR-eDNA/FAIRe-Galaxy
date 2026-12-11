@@ -13,6 +13,12 @@ Upstream: [csiro/FAIRe-fier](https://github.com/csiro/FAIRe-fier) at commit `183
 - `planemo lint`: passes with no warnings. `pyflakes`: clean.
 - `planemo test`: all 6 tests pass in Galaxy 25.0 (summary at the end of this file). A seventh, for
   extra terms reported as notes, was added on 9 December 2026 and runs in the repository's checks.
+- Changed 11 December 2026 (+galaxy7): a mandatory term empty in only some samples is reported for
+  those samples. With pandas 3, once any term was empty in every sample, FAIRe-fier also reported each
+  partly empty term as empty in every sample (record ALL), because the merge in `combine_locmsgall`
+  reads a missing marker back as NaN and the test was `is None`. The test is now `pd.isna`. The Galaxy
+  tool and the Shiny app pin pandas 2.2.3, which kept the None, so this mattered for the web page and
+  for anyone running the command line with pandas 3. Worth reporting upstream.
 - Changed 9 December 2026 (+galaxy6): FAIRe-fier's warnings of extra terms ("Extra term found that is
   not defined in the model"), which the FAIRe mapper's workbooks carry for every column kept under the
   lab's own name, are now notes, with the message "You have included an extra column with your own

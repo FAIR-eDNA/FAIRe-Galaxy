@@ -114,7 +114,8 @@ def combine_locmsgall(df, group_colname, ni_ingroup):
     df = df.merge(grouped, how='inner', on=['loc', 'msg'], suffixes=(None, '_all'))
     # Drop duplicates if 'ALL'
     df = df[~((df.duplicated(['loc', 'msg'])) & (df[f"{group_colname}_all"] == 'ALL'))]
-    df[group_colname] = df.apply(lambda row: row[group_colname] if row[f"{group_colname}_all"] is None else 'ALL', axis=1)
+    # pd.isna: pandas 3 reads the None of a record not in every group back as NaN after the merge
+    df[group_colname] = df.apply(lambda row: row[group_colname] if pd.isna(row[f"{group_colname}_all"]) else 'ALL', axis=1)
     df = df.drop(columns=[f"{group_colname}_all"])
     df.reset_index(drop=True, inplace=True)
     df.insert(0, group_colname, df.pop(group_colname))

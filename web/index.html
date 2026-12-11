@@ -280,7 +280,7 @@ input.missing{border:2px solid var(--coral);box-shadow:0 0 0 3px var(--coralbg)}
 .sum .sheet{font-weight:700;font-family:"IBM Plex Mono",monospace;font-size:15px}
 .sum .pm .sheet{color:var(--pm)}.sum .sm .sheet{color:var(--sm)}
 .sum .counts{display:flex;flex-wrap:wrap;gap:6px}
-.iss td:first-child{white-space:nowrap}.iss td:nth-child(4){min-width:24ch}.iss td:nth-child(5){min-width:220px}
+.iss td:first-child{white-space:nowrap}.iss td:nth-child(4){min-width:20ch}.iss td:nth-child(5){min-width:220px}
 .iss input{width:100%}.iss .now{font-size:13px;color:var(--mute);margin-top:4px;overflow-wrap:anywhere}
 .fixed{background:var(--okbg)}
 .from-col{font-size:14px;max-width:46ch}
@@ -814,12 +814,12 @@ $('run-build').onclick = async () => {
   busy('build-work', 'Building the workbook');
   const settings = { table: $('m-table').value, header_row: $('m-header').value, assay_type: $('m-type').value,
     sample_types: [...$('m-st').querySelectorAll('input:checked')].map((c) => c.value).join(','), project_id: pid, assay_name: assay,
-    date_order: 'stop', project_values: S.pv.filter((p) => p.term !== 'project_id'),
+    date_order: 'stop', utc_offset: S.utc || '', project_values: S.pv.filter((p) => p.term !== 'project_id'),
     otu: tables.map((o) => ({ ...o, assay: o.assay || (names.length === 1 ? names[0] : '') })),
     library: $('lib-file').value ? [{ file: $('lib-file').value, assay: $('lib-assay').value.trim() || (names.length === 1 ? names[0] : ''), filter: $('lib-filter').value.trim() }] : [] };
   const r = await call('build', JSON.stringify(settings)); busy('build-work');
   if (!r.ok) return fail('build-out', r);
-  S.built = r; S.stale = false; done('build');
+  S.built = r; S.stale = false; S.buildDone = []; done('build');
   for (const el of document.querySelectorAll('.stale-note')) el.remove();
   const lines = r.log.split('\n');
   const warn = lines.filter((l) => l.startsWith('WARNING')).map((l) => l.replace(/^WARNING: /, ''));
@@ -832,7 +832,7 @@ $('run-build').onclick = async () => {
     again = ` Your ${f.made.length} correction${f.made.length === 1 ? '' : 's'} from step 5 ${f.made.length === 1 ? 'was' : 'were'} made again.`;
   }
   $('build-out').innerHTML = `<div class="msg"><strong>Workbook built in ${r.seconds} s.</strong> ${esc(wrote.replace(/^INFO: /, ''))}${esc(again)}</div>` +
-    (warn.length ? `<h3>Check these</h3><ul>${warn.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>` : '') +
+    (warn.length ? `<div class="msg">Building it raised ${warn.length} warning${warn.length === 1 ? '' : 's'}. ${warn.length === 1 ? 'It is' : 'They are'} listed in step 5 with FAIRe-fier's findings, each with a box to correct it where that can be done.</div>` : '') +
     `<details><summary>Full log</summary><pre class="scroll" style="white-space:pre-wrap;font-size:13px">${esc(r.build_log || r.log)}</pre></details>`;
   $('dl-rv').disabled = false;
   $('rail-wb').hidden = false;
@@ -846,6 +846,9 @@ const empty = (x) => !String(x.input || '').trim() && /valid string/.test(x.mess
 const problem = (x) => empty(x) ? 'No value given, and this term is mandatory.' : x.message;
 const fixKey = (x) => `${x.worksheet}|${x.record}|${x.term}`;
 function where(x) {
+  if (x.records) return `${x.records.length} samples: ${x.records.slice(0, 4).map(esc).join(', ')}${x.records.length > 4 ? ', ...' : ''}`;
+  if (!x.worksheet) return '';
+  if (x.worksheet === 'experimentRunMetadata') return x.record === 'ALL' ? 'every library' : esc(x.record);
   if (x.worksheet === 'sampleMetadata') return x.record === 'ALL' ? 'every sample' : esc(x.record);
   return x.record === 'ALL' || x.record === 'project_level' ? 'the project' : esc(x.record);
 }
@@ -862,7 +865,65 @@ function sourceRow(term) {
   });
 }
 const backTo = (k, text) => `<div class="row" style="margin:6px 0 0"><button class="quiet small" data-review="${k}">${esc(text)}</button></div>`;
+// The FAIRe mapper's warnings from building the workbook, as rows of the table: a mandatory term it found no
+// value for gets a box (projectMetadata, or every sample or library when the term applies to all of them),
+// the dates' missing UTC offset a box for the offset, and the rest are listed. FAIRe-fier reads
+// projectMetadata and sampleMetadata only, so experimentRunMetadata is checked by the mapper alone.
+const BUILD = 'Building the workbook';
+function buildFindings() {
+  const out = [], cap = (x) => x[0].toUpperCase() + x.slice(1);
+  const warn = [...new Set((S.built?.log || '').split('\n').filter((l) => l.startsWith('WARNING')).map((l) => l.replace(/^WARNING: /, '')))];
+  for (const x of warn) {
+    const m = /^mandatory term with no value: (\S+) \((projectMetadata|sampleMetadata|experimentRunMetadata)(?:; ([^)]*))?\)(?:: (.*))?$/.exec(x);
+    if (m) {
+      const [, term, sheet, cond = '', extra = ''] = m;
+      const msg = `Mandatory, and no value was found when the workbook was built${cond ? ` (${cond})` : ''}${extra ? `: ${extra}` : ''}.`;
+      if (sheet === 'projectMetadata') {
+        const given = /^no value for /.test(extra) ? extra.replace(/^no value for /, '').split(',').map((a) => a.trim()) : ['ALL'];
+        for (const a of given) out.push({ worksheet: sheet, level: 'error', record: a, term, input: '', message: msg, source: BUILD, kind: 'value' });
+      } else {
+        // a box only when one value can go to every sample (or library): not for a term needed in some rows
+        out.push({ worksheet: sheet, level: 'error', record: 'ALL', term, input: '', message: msg, source: BUILD, kind: !cond && !extra ? 'value' : 'info' });
+      }
+    } else if (/^eventDate: the times (have no UTC offset|are in UTC)/.test(x)) {
+      out.push({ worksheet: 'sampleMetadata', level: 'warning', record: 'ALL', term: 'eventDate', input: S.utc || '', message: cap(x), source: BUILD, kind: 'utc' });
+    } else out.push({ worksheet: '', level: 'warning', record: '', term: '', input: '', message: cap(x), source: BUILD, kind: 'info' });
+  }
+  // corrected here since the workbook was built: no longer listed
+  return out.filter((x) => x.kind === 'info' || !(S.buildDone || []).includes(fixKey(x)));
+}
+// Terms that hold a different value for each sample (or library): one value for several is not offered
+const PER_SAMPLE = new Set(['samp_name', 'materialSampleID', 'sample_id', 'lib_id', 'eventDate', 'eventTime', 'decimalLatitude',
+  'decimalLongitude', 'verbatimLatitude', 'verbatimLongitude', 'verbatimCoordinates', 'depth', 'minimumDepthInMeters',
+  'maximumDepthInMeters', 'minimumElevationInMeters', 'maximumElevationInMeters', 'filename', 'filename2', 'tube_id',
+  'samp_collect_device', 'habitat_natural_artificial_0_1']);
+// FAIRe-fier's rows for samples with no value for a term (one row each), that could share one box
+const groupable = (x) => x.source !== BUILD && x.worksheet === 'sampleMetadata' && !['ALL', ''].includes(x.record) &&
+  !String(x.input || '').trim() && x.level !== 'note' && !PER_SAMPLE.has(x.term) && !/_id$/.test(x.term);
+// Several samples with no value for one term: one row and one box for all of them when one value is credible,
+// that is, when the samples that have a value share it (offered as a suggestion) or none has one
+function groupMissing(issues, vals) {
+  const out = [], seen = new Set();
+  for (const x of issues) {
+    if (!groupable(x)) { out.push(x); continue; }
+    if (seen.has(x.term)) continue;
+    const rows = issues.filter((y) => groupable(y) && y.term === x.term);
+    const v = vals?.[x.term];
+    if (rows.length < 2 || !v) { out.push(...rows); seen.add(x.term); continue; }
+    const listed = new Set(rows.map((y) => y.record));
+    const others = [...new Set(Object.entries(v).filter(([n, w]) => !listed.has(n) && w).map(([, w]) => w))];
+    seen.add(x.term);
+    if (others.length > 1) {
+      out.push(...rows.map((y) => ({ ...y, why: `${x.term} differs between your other samples, so each sample has its own box.` })));
+      continue;
+    }
+    out.push({ ...x, records: rows.map((y) => y.record), record: `${rows.length} samples`,
+      suggested: others.length === 1 ? others[0] : '' });
+  }
+  return out;
+}
 function fixCell(x, i) {
+  if (x.kind === 'info' && x.level !== 'note') return '';
   if (x.level === 'note') return '<span class="note">Keep each, or take a column out of your sample sheet and build again.</span>';
   const k = sourceRow(x.term), col = k >= 0 ? S.review[k]['Input term'] : '';
   // A project term written from a column of the sample sheet: the column holds a value for each sample, so
@@ -870,12 +931,15 @@ function fixCell(x, i) {
   if (k >= 0 && x.worksheet === 'projectMetadata')
     return `<div class="from-col">This value came from your column <span class="term">${esc(col)}</span>, which holds a value for each sample, but ${termHtml(x.term)} is one value for the whole project. Change the column's decision in step 2 (Reject keeps its values as your own column), then build the workbook again. If you know the project's value, add it in step 3.</div>` +
       backTo(k, `Change ${col} in step 2`);
-  const all = x.record === 'ALL' && x.worksheet === 'sampleMetadata', now = String(x.input || '').trim();
-  const label = all ? (now ? `Replace ${now} in every sample with` : 'Value for every sample') : 'Correct value';
+  const all = x.record === 'ALL' && ['sampleMetadata', 'experimentRunMetadata'].includes(x.worksheet), now = String(x.input || '').trim();
+  const what = x.worksheet === 'experimentRunMetadata' ? 'library' : 'sample';
+  const label = x.kind === 'utc' ? 'UTC offset of the sites, such as +08:00'
+    : x.records ? `One value for these ${x.records.length} samples`
+    : all ? (now ? `Replace ${now} in every ${what} with` : `Value for every ${what}`) : 'Correct value';
   const had = S.fixes[fixKey(x)]?.new || '';
   return `<input type="text" data-fix="${i}" value="${esc(had)}" placeholder="${esc(label)}" aria-label="${esc(label)}: ${esc(x.term)}">` +
     (x.suggested && String(x.suggested).trim() ? `<div class="row" style="margin:6px 0 0"><button class="quiet small" data-use="${i}">Use ${esc(x.suggested)}</button></div>` : '') +
-    (now ? `<div class="now">Now: ${esc(now)}</div>` : '') +
+    (now && (!all || x.kind === 'utc') ? `<div class="now">Now: ${esc(now)}</div>` : '') +
     (k >= 0 ? `<div class="now">From your column <span class="term">${esc(col)}</span>: if the match is wrong, <button class="linkish" data-review="${k}">change it in step 2</button>.</div>` : '');
 }
 // Back to a row of the review in step 2: brought into view, ringed and its decision focused
@@ -891,17 +955,24 @@ document.addEventListener('click', (e) => {
 async function runCheck(note) {
   $('check-out').innerHTML = '<span class="work">FAIRe-fier is checking the workbook</span>';
   const c = await call('check'); S.checked = c; done('check');
-  drawCheck(c, note);
+  const counts = {};
+  for (const x of c.issues || []) if (groupable({ ...x, source: 'FAIRe-fier' })) counts[x.term] = (counts[x.term] || 0) + 1;
+  const terms = Object.keys(counts).filter((t) => counts[t] > 1);
+  const vals = terms.length ? (await call('sample_values', JSON.stringify(terms))).values : {};
+  drawCheck(c, note, vals);
 }
-function drawCheck(c, note) {
+function drawCheck(c, note, vals) {
   const sm = c.summary || {}, sheet = (n) => sm[n] || {};
   const order = ['error', 'warning', 'note'];
-  const issues = (c.issues || []).filter((x) => x.level === 'error' || x.level === 'warning')
-    .sort((a, b) => order.indexOf(a.level) - order.indexOf(b.level));
+  let issues = (c.issues || []).filter((x) => x.level === 'error' || x.level === 'warning')
+    .map((x) => ({ ...x, source: 'FAIRe-fier', kind: 'value' }));
+  // the mapper's warnings from building it, but not what FAIRe-fier also found (listed once, as it found it)
+  const fromBuild = buildFindings().filter((b) => !b.term || b.kind === 'utc' || !issues.some((x) => x.worksheet === b.worksheet && x.term === b.term));
+  issues = groupMissing([...issues, ...fromBuild], vals).sort((a, b) => order.indexOf(a.level) - order.indexOf(b.level));
   // the notes (extra columns) of each sheet in one row, as their message is the same
   for (const ws of ['projectMetadata', 'sampleMetadata']) {
     const n = (c.issues || []).filter((x) => x.level === 'note' && x.worksheet === ws);
-    if (n.length) issues.push({ ...n[0], record: 'ALL', terms: n.map((x) => x.term) });
+    if (n.length) issues.push({ ...n[0], record: 'ALL', terms: n.map((x) => x.term), source: 'FAIRe-fier', kind: 'info' });
   }
   const nErr = ['projectMetadata', 'sampleMetadata'].reduce((n, k) => n + (sheet(k).errors || 0), 0);
   // FAIRe-fier will not read a workbook with two samples of one name: say how to correct it
@@ -917,30 +988,60 @@ function drawCheck(c, note) {
   $('dl-wb').onclick = saveWorkbook;
   const pill = (n, level) => `<span class="pill ${n ? level : ''}">${n} ${level}${n === 1 ? '' : 's'}</span>`;
   const card = (n, cls) => `<div class="${cls}"><span class="sheet">${n}</span><div class="counts"><span class="pill ${sheet(n).valid ? 'ok' : 'error'}">${sheet(n).valid ? '✓ Passes' : '✗ Fails'}</span>${pill(sheet(n).errors || 0, 'error')}${pill(sheet(n).warnings || 0, 'warning')}${pill(sheet(n).notes || 0, 'note')}</div></div>`;
-  const fixable = issues.some((x) => x.level !== 'note');
+  const fixable = issues.some((x) => x.level !== 'note' && x.kind !== 'info');
   // Not passed, yet no errors listed: FAIRe-fier's own message and log say why
   const unexplained = dup ? `<div class="msg bad"><strong>More than one sample is named ${esc(dup[1])}, so FAIRe-fier will not check the workbook.</strong> FAIRe needs each sample to have its own name. Correct the names in your sample sheet and add it again in step 1 under the same name (it replaces the old copy). Then map it again in step 2 (your decisions and project values are kept), build the workbook and check it.${nextButton('files', 'Go to step 1 to add the corrected sheet')}</div>`
     : !c.summary?.valid && !nErr ? `<div class="msg bad"><strong>FAIRe-fier did not pass the workbook, but listed no errors.</strong> Its message: ${esc(c.summary?.message || 'none')}<details><summary>FAIRe-fier's log</summary><pre class="scroll" style="white-space:pre-wrap;font-size:13px">${esc(c.log || '')}</pre></details></div>` : '';
   $('check-out').innerHTML = (note ? `<div class="msg">${note}</div>` : '') + unexplained +
     (dup ? '' : `<div class="sum">${card('projectMetadata', 'pm')}${card('sampleMetadata', 'sm')}</div>`) +
     (issues.length ? `<p class="note">Errors must be corrected before GBIF, OBIS, NCBI or ENA will take the data. Warnings are worth a look. Notes mark columns kept under your own headings, which don't map to FAIRe or MIxS: check you want to include each, as some repositories will not accept extra terms.${fixable ? ' Type a correction beside a problem, then apply your corrections: the page changes the workbook and checks it again.' : ''}</p>
-    <div class="scroll" style="max-height:560px;overflow-y:auto"><table class="iss stack"><thead><tr><th>Level</th><th>Where</th><th>FAIRe term</th><th>What FAIRe-fier found</th><th>Your correction</th></tr></thead><tbody>${
-      issues.map((x, i) => `<tr class="${S.fixes[fixKey(x)] ? 'fixed' : ''}"><td><span class="pill ${esc(x.level)}">${esc(x.level)}</span></td><td>${esc(x.worksheet)}<div class="why">${where(x)}</div></td><td>${x.terms ? x.terms.map((t) => `<span class="term">${esc(t)}</span>`).join(', ') : termHtml(x.term)}</td><td>${esc(problem(x))}</td><td>${fixCell(x, i)}</td></tr>`).join('')}</tbody></table></div>` +
+    <div class="scroll" style="max-height:560px;overflow-y:auto"><table class="iss stack"><thead><tr><th>Level</th><th>Where</th><th>FAIRe term</th><th>What was found</th><th>Your correction</th></tr></thead><tbody>${
+      issues.map((x, i) => `<tr class="${S.fixes[fixKey(x)] ? 'fixed' : ''}"><td><span class="pill ${esc(x.level)}">${esc(x.level)}</span></td><td>${brk(x.worksheet)}<div class="why">${where(x)}</div></td><td>${x.terms ? x.terms.map((t) => `<span class="term">${brk(t)}</span>`).join(', ') : termHtml(x.term)}</td><td>${esc(problem(x))}${x.why ? `<div class="why">${esc(x.why)}</div>` : ''}<div class="why">Found by ${esc(x.source || 'FAIRe-fier')}</div></td><td>${fixCell(x, i)}</td></tr>`).join('')}</tbody></table></div>` +
       (fixable ? `<div class="row"><button id="apply-fixes">Apply my corrections and check again</button><span id="fix-work"></span></div>
-      <p class="note">The corrections change the workbook on this page, and are made again if you build it again in step 4. To have them next time too, correct your sample sheet or project values as well.</p>` : '') : '') +
+      <p class="note">Each correction goes into the workbook and back to where its value comes from, so the workbook keeps it when it is built again: a value for the project, or for every sample or library, joins the project values in step 3; a UTC offset is used to build the workbook again. A value for one sample is made again each time you build: to keep it for good, correct your sample sheet too.</p>` : '') : '') +
     `<p class="note">Checked in ${c.seconds} s.</p>`;
   for (const b of $('check-out').querySelectorAll('[data-use]')) b.onclick = () => { $('check-out').querySelector(`[data-fix="${b.dataset.use}"]`).value = issues[b.dataset.use].suggested; };
   if ($('apply-fixes')) $('apply-fixes').onclick = async () => {
-    const asked = [...$('check-out').querySelectorAll('[data-fix]')].filter((el) => el.value.trim()).map((el) => {
-      const x = issues[el.dataset.fix];
-      return { sheet: x.worksheet, record: x.record, term: x.term, old: x.record === 'ALL' ? String(x.input || '').trim() : '', new: el.value.trim() };
-    });
-    if (!asked.length) return ($('fix-work').innerHTML = '<span class="note">Type a correction first.</span>');
-    busy('fix-work', 'Correcting the workbook');
-    const f = await call('apply_fixes', JSON.stringify(asked)); busy('fix-work');
-    for (const m of f.made) S.fixes[`${m.sheet}|${m.record}|${m.term}`] = m;
-    const cells = f.made.reduce((n, m) => n + m.cells, 0);
-    await runCheck(`Corrected ${cells} cell${cells === 1 ? '' : 's'}.` + (f.not_made.length ? ` Not made: ${f.not_made.map((m) => `${esc(m.term)} (${esc(m.why)})`).join('; ')}.` : ''));
+    const asked = []; let utc = null;
+    for (const el of [...$('check-out').querySelectorAll('[data-fix]')].filter((e) => e.value.trim())) {
+      const x = issues[el.dataset.fix], v = el.value.trim();
+      if (x.kind === 'utc') { utc = v; continue; }
+      if (x.records) { for (const r of x.records) asked.push({ sheet: x.worksheet, record: r, term: x.term, old: '', new: v }); continue; }
+      asked.push({ sheet: x.worksheet, record: x.record, term: x.term, old: x.record === 'ALL' ? String(x.input || '').trim() : '', new: v });
+    }
+    if (!asked.length && utc === null) return ($('fix-work').innerHTML = '<span class="note">Type a correction first.</span>');
+    if (utc !== null && !/^(Z|[+-](0[0-9]|1[0-4]):[0-5][0-9])$/.test(utc))
+      return ($('fix-work').innerHTML = '<span class="note">Give the UTC offset as +10:00, -04:00 or Z (for times already in UTC).</span>');
+    let cells = 0, notMade = '';
+    if (asked.length) {
+      busy('fix-work', 'Correcting the workbook');
+      const f = await call('apply_fixes', JSON.stringify(asked)); busy('fix-work');
+      // Each correction also goes back to where the value comes from, so the workbook keeps it when it is
+      // built again: a value for the project, or for every sample or library, to the project values (step 3),
+      // which the build writes to every sample or library; a value for one sample, to the corrections made
+      // again after building (the sample sheet is the person's own file)
+      let pv = false;
+      for (const m of f.made) {
+        const key = `${m.sheet}|${m.record}|${m.term}`;
+        if (m.sheet === 'projectMetadata' || m.record === 'ALL') {
+          const assay = m.sheet === 'projectMetadata' && !['ALL', 'project_level', ''].includes(m.record) ? m.record : '';
+          const had = S.pv.filter((p) => p.term === m.term && (p.assay === assay || !assay));
+          if (had.length) for (const p of had) p.value = m.new; else S.pv.push({ term: m.term, value: m.new, assay });
+          delete S.fixes[key]; pv = true;
+        } else S.fixes[key] = m;
+        S.buildDone = [...(S.buildDone || []), key];
+      }
+      if (pv) drawPv();
+      cells = f.made.reduce((n, m) => n + m.cells, 0);
+      notMade = f.not_made.length ? ` Not made: ${f.not_made.map((m) => `${esc(m.term)} (${esc(m.why)})`).join('; ')}.` : '';
+    }
+    const said = `Corrected ${cells} cell${cells === 1 ? '' : 's'}, and kept each correction where its value comes from.${notMade}`;
+    if (utc !== null) {
+      // the dates are written again with the offset: the workbook is built again, then checked
+      S.utc = utc;
+      $('fix-work').innerHTML = `<span class="note">${said} Building the workbook again with the UTC offset ${esc(utc)}.</span>`;
+      await $('run-build').onclick();
+    } else await runCheck(said);
   };
   $('dl-hl').disabled = !c.highlighted;
   $('check-next').innerHTML = nextButton('export', 'Next, if you are submitting: export the workbook');

@@ -25,7 +25,7 @@ local({
   shiny::onStop(function() compiler::enableJIT(jit))
 })
 
-APP_VERSION <- "0.12.0"
+APP_VERSION <- "0.13.0"
 
 # Colours from the logo: petrol, teal, navy, red, orange and yellow (darkened where white text sits
 # on them, to keep it readable).
@@ -96,7 +96,7 @@ server <- function(input, output, session) {
                        md_prov = data.frame(term = character(), assay = character(), value = character(),
                                             proposed = character(), tier = character()),
                        otu_n = 1, lib_n = 1, amp_n = 0, block_version = 0, demo = "", eo_mapping = NULL, eo_changes = NULL,
-                       fixes = list())
+                       fixes = list(), build_done = character())
   # What has been typed in the Check page's correction boxes and not yet applied, by sheet|record|term: kept
   # outside rv, so that typing does not draw the table again
   fix_drafts <- new.env()
@@ -154,10 +154,10 @@ server <- function(input, output, session) {
   }
 
   # The result of a run: whether it worked, its files, and the tool's own messages.
-  result_ui <- function(res, extra = NULL, show_files = TRUE) {
+  result_ui <- function(res, extra = NULL, show_files = TRUE, show_warnings = TRUE) {
     if (is.null(res)) return(NULL)
-    # the tool's warnings are shown, not left among its messages
-    warn <- sub("^WARNING:\\s*", "", grep("^WARNING:", strsplit(res$log %||% "", "\n")[[1]], value = TRUE))
+    # the tool's warnings are shown, not left among its messages (unless they are shown elsewhere)
+    warn <- if (show_warnings) sub("^WARNING:\\s*", "", grep("^WARNING:", strsplit(res$log %||% "", "\n")[[1]], value = TRUE)) else character()
     status <- if (res$ok) {
       div(class = "res-ok", icon("circle-check"),
           paste0(res$label, " finished at ", res$time,
@@ -458,7 +458,10 @@ server <- function(input, output, session) {
   })
 
   # The workbook the mapper wrote is out of date once the review or the project values change after it.
-  observeEvent(rv$pv, rv$changed <- Sys.time(), ignoreInit = TRUE)
+  # (A correction from the Check page goes into the workbook and the project values at once: that change
+  # leaves the workbook as it is, so sync$pv skips it.)
+  sync <- new.env(); sync$pv <- FALSE
+  observeEvent(rv$pv, { if (isTRUE(sync$pv)) { sync$pv <- FALSE; return() }; rv$changed <- Sys.time() }, ignoreInit = TRUE)
   wb_stale <- reactive(identical(rv$workbook_from, "written by the FAIRe mapper") && !is.null(rv$written) &&
                          !is.null(rv$changed) && rv$changed > rv$written)
   stale_note <- function(link_id) {
@@ -2021,7 +2024,7 @@ server <- function(input, output, session) {
     })
   })
 
-  do_apply <- function() {
+  do_apply <- function(utc = NULL) {
     a <- rv$map_args
     if (is.null(a)) return(notify_error("Map your sample table first (step b)."))
     pid <- e_project_id()
@@ -2078,7 +2081,7 @@ server <- function(input, output, session) {
       pv$tier <- ifelse(is.na(k), "", rv$md_prov$tier[k])
       write_tsv(pv, pv_path)
     }
-    utc <- trimws(input$ap_utc_offset %||% "")
+    utc <- trimws(utc %||% input$ap_utc_offset %||% "")
     if (nzchar(utc) && !grepl("^(Z|[+-](0[0-9]|1[0-4]):[0-5][0-9])$", utc))
       return(notify_error("Give the UTC offset as +10:00, -04:00 or Z, or leave it empty.", "ap_utc_offset"))
     at <- at_of(a)
@@ -2095,6 +2098,7 @@ server <- function(input, output, session) {
     if (res$ok && file.exists(res$outputs$workbook)) {
       set_workbook(res$outputs$workbook, "written by the FAIRe mapper")
       rv$written <- Sys.time()
+      rv$build_done <- character()
       # The corrections made on the Check page, made again in the new workbook
       if (length(rv$fixes)) {
         ans <- apply_fixes_to(res$outputs$workbook, lapply(rv$fixes, function(m) m[c("sheet", "record", "term", "old", "new")]))
@@ -2102,6 +2106,9 @@ server <- function(input, output, session) {
         if (!is.null(ans) && n) notify_info(sprintf("Your %d correction%s from the Check page %s made again in the new workbook.",
                                                     n, if (n == 1) "" else "s", if (n == 1) "was" else "were"), duration = 10)
       }
+      # Checked straight away, so what is wrong is listed (with what the mapper found) where it is corrected
+      do_check(res$outputs$workbook)
+      nav_select("main", "2. Check")
     }
   }
   observeEvent(input$run_apply, apply_clicked())
@@ -2137,9 +2144,17 @@ server <- function(input, output, session) {
     tagList(
       if (res$ok && file.exists(res$outputs$workbook %||% ""))
         workbook_card(res$outputs$workbook, tagList(
-          "The end product of the FAIRe mapper, and now the workbook in use. Next, ",
-          actionLink("goto_check", "check it with FAIRe-fier"), ", then download it to keep.")),
-      result_ui(res),
+          "The end product of the FAIRe mapper, and now the workbook in use. It was checked with FAIRe-fier as soon",
+          "as it was written: ", actionLink("goto_check", "see the result on the Check page"),
+          ", where anything to correct has a box for its correction.")),
+      {
+        nw <- length(grep("^WARNING:", strsplit(res$log %||% "", "\n")[[1]]))
+        if (res$ok && nw) div(class = "res-warn", icon("triangle-exclamation"),
+                              sprintf("Writing the workbook raised %d %s. %s listed on the Check page with FAIRe-fier's findings,",
+                                      nw, if (nw == 1) "warning" else "warnings", if (nw == 1) "It is" else "They are"),
+                              "each with a box to correct it where that can be done.")
+      },
+      result_ui(res, show_warnings = FALSE),
       if (res$ok) tagList(
         tags$details(tags$summary("What the mapper wrote, and what is still empty"), tags$pre(class = "log", apply_log()))))
   })
@@ -2219,13 +2234,15 @@ server <- function(input, output, session) {
                   "accept extra terms. fairefier_highlighted.xlsx, below, is your workbook with each problem cell",
                   "filled yellow (warning), red (error) or blue (an extra column, kept under your own heading)",
                   "and a note on the cell giving the message."),
-        DTOutput("fairefier_issues"),
+        div(style = "overflow-x: auto", DTOutput("fairefier_issues")),
         if ("fix" %in% names(tryCatch(issues_to_fix(), error = function(e) NULL))) tagList(
           div(class = "mt-2", actionButton("ck_apply_fixes", "Apply my corrections and check again",
                                            class = "btn-primary", icon = icon("pen"))),
           help_text("Type a correction in the box beside a problem, or use the value FAIRe-fier suggests, then apply.",
-                    "The corrections change the workbook here, and are made again when you write the workbook again",
-                    "in the FAIRe mapper. To have them next time too, correct your sample table or project values as well."))),
+                    "Each correction goes into the workbook and back to where the value comes from, so the workbook",
+                    "keeps it when it is written again: a value for the project, or for every sample or library, joins",
+                    "the project values (d.); a UTC offset goes to e. and the workbook is written again. A value for one",
+                    "sample is made again each time the workbook is written: to keep it for good, correct your sample table too."))),
       result_ui(res))
   })
   # The column of the sample table a FAIRe term was written from, by the review as it stands: an accepted
@@ -2244,10 +2261,65 @@ server <- function(input, output, session) {
     }, logical(1))
     if (any(hit)) r$input[which(hit)[1]] else ""
   }
-  # FAIRe-fier's findings, each with where to correct it (the correct column)
+  # The FAIRe mapper's warnings from writing the workbook now checked, as rows of the Check page's table: a
+  # mandatory term it found no value for gets a box (projectMetadata, or every sample or library when the
+  # term applies to all of them), the dates' missing UTC offset a box for the offset, and the rest are listed.
+  # FAIRe-fier reads projectMetadata and sampleMetadata only, so experimentRunMetadata is checked here alone.
+  FINDING_COLS <- c("worksheet", "level", "record", "term", "input", "message", "suggested", "source", "kind")
+  build_findings <- function() {
+    none <- as.data.frame(setNames(replicate(length(FINDING_COLS), character(), simplify = FALSE), FINDING_COLS))
+    res <- rv$res$apply
+    same <- function(a, b) identical(normalizePath(a %||% "", winslash = "/", mustWork = FALSE),
+                                     normalizePath(b %||% "", winslash = "/", mustWork = FALSE))
+    if (is.null(res) || !isTRUE(res$ok) || !identical(rv$workbook_from, "written by the FAIRe mapper") ||
+        !same(rv$checked$path, res$outputs$workbook)) return(none)
+    w <- unique(sub("^WARNING:\\s*", "", grep("^WARNING:", strsplit(res$log %||% "", "\n")[[1]], value = TRUE)))
+    rows <- list()
+    add <- function(worksheet, level, record, term, message, kind, input = "")
+      rows[[length(rows) + 1]] <<- data.frame(worksheet = worksheet, level = level, record = record, term = term,
+                                              input = input, message = message, suggested = "",
+                                              source = "Writing the workbook", kind = kind)
+    for (x in w) {
+      m <- regmatches(x, regexec(paste0("^mandatory term with no value: (\\S+) \\((projectMetadata|sampleMetadata|",
+                                        "experimentRunMetadata)(; [^)]*)?\\)(: (.*))?$"), x))[[1]]
+      if (length(m)) {
+        term <- m[2]; sheet <- m[3]; cond <- sub("^; ", "", m[4]); extra <- m[6]
+        msg <- paste0("Mandatory, and no value was found when the workbook was written",
+                      if (nzchar(cond)) paste0(" (", cond, ")") else "", if (nzchar(extra)) paste0(": ", extra) else "", ".")
+        if (sheet == "projectMetadata") {
+          given <- if (grepl("^no value for ", extra)) trimws(strsplit(sub("^no value for ", "", extra), ",")[[1]]) else "ALL"
+          for (a in given) add(sheet, "error", a, term, msg, "value")
+        } else {
+          # a box only when one value can go to every sample (or library): not for a term needed in some rows
+          add(sheet, "error", "ALL", term, msg, if (!nzchar(cond) && !nzchar(extra)) "value" else "info")
+        }
+      } else if (grepl("^eventDate: the times (have no UTC offset|are in UTC)", x)) {
+        add("sampleMetadata", "warning", "ALL", "eventDate", paste0(toupper(substr(x, 1, 1)), substring(x, 2)), "utc",
+            input = trimws(input$ap_utc_offset %||% ""))
+      } else {
+        add("", "warning", "", "", paste0(toupper(substr(x, 1, 1)), substring(x, 2)), "info")
+      }
+    }
+    b <- if (length(rows)) do.call(rbind, rows) else none
+    # corrected here since the workbook was written: no longer listed
+    b[!paste(b$worksheet, b$record, b$term, sep = "|") %in% rv$build_done | b$kind == "info", , drop = FALSE]
+  }
+  # FAIRe-fier's findings and the mapper's from writing the workbook, each with a box for its correction
+  # where it can be corrected here, and where it is set (the correct column)
   issues_to_fix <- reactive({
     d <- read_tsv(rv$res$fairefier$outputs$issues); req(d)
+    for (col in c("input", "suggested")) if (!col %in% names(d)) d[[col]] <- ""
     d <- d[, intersect(c("worksheet", "level", "record", "term", "input", "message", "suggested"), names(d))]
+    d[] <- lapply(d, function(x) ifelse(is.na(x), "", as.character(x)))
+    d$source <- "FAIRe-fier"; d$kind <- ifelse(d$level == "note", "info", "value")
+    plain <- !nzchar(trimws(d$input)) & grepl("valid string", d$message)
+    d$message[plain] <- "No value given, and this term is mandatory."
+    b <- build_findings()
+    # what FAIRe-fier also found (an empty mandatory term of projectMetadata, say) is listed once, as it found it
+    b <- b[!paste(b$worksheet, b$term) %in% paste(d$worksheet, d$term) | !nzchar(b$term) | b$kind == "utc", , drop = FALSE]
+    d <- rbind(b[b$level == "error", FINDING_COLS, drop = FALSE], d[, FINDING_COLS],
+               b[b$level != "error", FINDING_COLS, drop = FALSE])
+    d <- group_missing(d, rv$checked$path)
     # Where to correct it: the review row of the column a term came from, in c.; and, for a project term
     # written from a column (a value for each sample, joined), that the match is the mistake
     from <- vapply(seq_len(nrow(d)), function(i) if (identical(d$level[i], "note")) "" else source_column(d$term[i]), character(1))
@@ -2287,10 +2359,15 @@ server <- function(input, output, session) {
     sug <- trimws(if ("suggested" %in% names(d)) ifelse(is.na(d$suggested), "", as.character(d$suggested)) else rep("", nrow(d)))
     made <- isolate(rv$fixes)
     d$fix <- vapply(seq_len(nrow(d)), function(i) {
-      if (identical(d$level[i], "note") || (nzchar(from[i]) && identical(d$worksheet[i], "projectMetadata"))) return("")
+      if (identical(d$kind[i], "info") || (nzchar(from[i]) && identical(d$worksheet[i], "projectMetadata"))) return("")
       key <- fix_key(d, i)
-      all <- identical(d$record[i], "ALL") && identical(d$worksheet[i], "sampleMetadata")
-      label <- if (all) { if (nzchar(now[i])) paste("Replace", now[i], "in every sample with") else "Value for every sample" } else "Correct value"
+      all <- identical(d$record[i], "ALL") && d$worksheet[i] %in% c("sampleMetadata", "experimentRunMetadata")
+      what <- if (identical(d$worksheet[i], "experimentRunMetadata")) "library" else "sample"
+      n_group <- if (nzchar(d$records[i])) length(strsplit(d$records[i], "\t")[[1]]) else 0
+      label <- if (identical(d$kind[i], "utc")) "UTC offset of the sites, such as +08:00"
+               else if (n_group) sprintf("One value for these %d samples", n_group)
+               else if (all) { if (nzchar(now[i])) paste("Replace", now[i], "in every", what, "with") else paste("Value for every", what) }
+               else "Correct value"
       had <- if (exists(key, envir = fix_drafts, inherits = FALSE)) get(key, envir = fix_drafts) else made[[key]]$new %||% ""
       paste0(
         sprintf(paste0("<input type='text' class='form-control form-control-sm ck-fix' data-i='%d' value='%s' placeholder='%s' ",
@@ -2300,25 +2377,69 @@ server <- function(input, output, session) {
           sprintf(paste0("<button type='button' class='btn btn-link btn-sm p-0 ck-use' onclick=\"var el = this.parentNode.querySelector('input.ck-fix'); ",
                          "el.value = %s; el.dispatchEvent(new Event('input'));\">Use %s</button>"),
                   e(jsonlite::toJSON(sug[i], auto_unbox = TRUE), attribute = TRUE), e(sug[i])),
-        if (nzchar(now[i]) && !all) sprintf("<div class='ck-now'>Now: %s</div>", e(now[i])))
+        if (nzchar(now[i]) && (!all || identical(d$kind[i], "utc"))) sprintf("<div class='ck-now'>Now: %s</div>", e(now[i])))
     }, character(1))
     if (!any(nzchar(d$fix))) d$fix <- NULL
     if (!any(nzchar(d$correct))) d$correct <- NULL
     d
   })
+  # Terms that hold a different value for each sample (or library), so one value for several is not offered
+  PER_SAMPLE <- c("samp_name", "materialSampleID", "sample_id", "lib_id", "eventDate", "eventTime", "decimalLatitude",
+                  "decimalLongitude", "verbatimLatitude", "verbatimLongitude", "verbatimCoordinates", "depth",
+                  "minimumDepthInMeters", "maximumDepthInMeters", "minimumElevationInMeters", "maximumElevationInMeters",
+                  "filename", "filename2", "tube_id", "samp_collect_device", "habitat_natural_artificial_0_1")
+  # Several samples with no value for one term, from FAIRe-fier (one row each): one row and one box for all of
+  # them when one value is credible, that is, when the samples that have a value share it (it is then offered)
+  # or none has one. Not for a term that holds a value for each sample, nor when the other samples' values differ.
+  group_missing <- function(d, wb) {
+    d$records <- ""
+    k <- which(d$source == "FAIRe-fier" & d$worksheet == "sampleMetadata" & !d$record %in% c("ALL", "") &
+                 !nzchar(d$input) & d$kind == "value" & d$level != "note" & !d$term %in% PER_SAMPLE &
+                 !grepl("_id$", d$term))
+    if (!length(k) || !file.exists(wb %||% "")) return(d)
+    sm <- tryCatch(suppressMessages(readxl::read_excel(wb, sheet = "sampleMetadata", col_names = FALSE, col_types = "text")),
+                   error = function(e) NULL)
+    if (is.null(sm)) return(d)
+    hr <- which(apply(sm, 1, function(x) "samp_name" %in% x))[1]
+    if (is.na(hr)) return(d)
+    head <- unlist(sm[hr, ]); body <- sm[-seq_len(hr), , drop = FALSE]
+    names_col <- unlist(body[, match("samp_name", head)])
+    drop <- integer(); add <- list()
+    for (term in unique(d$term[k])) {
+      rows <- k[d$term[k] == term]
+      if (length(rows) < 2 || !term %in% head) next
+      vals <- unlist(body[, match(term, head)])
+      others <- unique(trimws(vals[!is.na(names_col) & !names_col %in% d$record[rows] & !is.na(vals) & nzchar(trimws(vals))]))
+      if (length(others) > 1) {
+        # the samples that have a value differ: each keeps its own box, and says why
+        d$message[rows] <- paste0(d$message[rows], " (", term, " differs between your other samples, so each sample has its own box.)")
+        next
+      }
+      g <- d[rows[1], , drop = FALSE]
+      g$records <- paste(d$record[rows], collapse = "\t")
+      g$record <- sprintf("%d samples: %s%s", length(rows), paste(head(d$record[rows], 4), collapse = ", "),
+                          if (length(rows) > 4) ", ..." else "")
+      if (length(others) == 1) g$suggested <- others
+      drop <- c(drop, rows); add[[length(add) + 1]] <- g
+    }
+    if (!length(add)) return(d)
+    out <- d[-drop, , drop = FALSE]
+    rbind(do.call(rbind, add), out)
+  }
   # A problem's key, sheet|record|term: the same problem keeps its typed correction when the table is drawn again
   fix_key <- function(d, i) paste(d$worksheet[i], d$record[i], d$term[i], sep = "|")
   output$fairefier_issues <- renderDT({
     d <- issues_to_fix()
+    d$kind <- NULL; d$records <- NULL
     # The box for a correction straight after the term, so it is in view without scrolling the table sideways
     first <- intersect(c("level", "worksheet", "record", "term", "fix"), names(d))
     d <- d[, c(first, setdiff(setdiff(names(d), "correct"), first), intersect("correct", names(d))), drop = FALSE]
-    heads <- c("Your correction" = "fix", "Or correct it where it is set" = "correct")
-    datatable(d, rownames = FALSE, class = "compact stripe", escape = setdiff(names(d), c("correct", "fix")),
+    heads <- c("Your correction" = "fix", "Found by" = "source", "Or correct it where it is set" = "correct")
+    datatable(d, rownames = FALSE, class = "compact stripe", escape = which(!names(d) %in% c("correct", "fix")),   # by position: colnames renames some
               colnames = heads[heads %in% names(d)],
-              options = list(scrollX = TRUE, pageLength = 10, autoWidth = TRUE,
-                             columnDefs = list(list(width = "320px", targets = which(names(d) == "message") - 1),
-                                               list(width = "220px", targets = which(names(d) == "fix") - 1)))) |>
+              options = list(scrollX = FALSE, pageLength = 10, autoWidth = FALSE,
+                             columnDefs = list(list(className = "ck-msg", targets = which(names(d) == "message") - 1),
+                                               list(className = "ck-term", targets = which(names(d) == "term") - 1)))) |>
       formatStyle("level", target = "row",
                   backgroundColor = styleEqual(c("error", "warning", "note"), c("#fde2e1", "#fff4d6", "#e3eefa")))
   })
@@ -2344,34 +2465,77 @@ server <- function(input, output, session) {
     }
     jsonlite::fromJSON(oj, simplifyVector = FALSE)
   }
+  # A value in the project values (d.), added or changed: for the whole project, or for one assay
+  # (A correction for the whole project replaces every value given for the term: with one assay, a value
+  # given for that assay is written to the project column, and FAIRe-fier reports it for the whole project.)
+  pv_upsert <- function(pv, term, assay, value) {
+    a <- ifelse(is.na(pv$assay), "", pv$assay)
+    k <- which(pv$term == term & (a == assay | !nzchar(assay)))
+    if (length(k)) { pv$value[k] <- value; return(pv) }
+    row <- pv[NA_integer_, , drop = FALSE]
+    row$term <- term; row$value <- value; row$assay <- assay
+    rownames(row) <- NULL
+    rbind(pv, row)
+  }
   observeEvent(input$ck_apply_fixes, {
     wb <- rv$checked$path %||% ""
     if (!file.exists(wb)) return(notify_error("Check the workbook first."))
     d <- issues_to_fix()
     if (!"fix" %in% names(d)) return()
-    asked <- list()
+    asked <- list(); utc <- NULL
     for (i in which(nzchar(d$fix))) {
       key <- fix_key(d, i)
       v <- if (exists(key, envir = fix_drafts, inherits = FALSE)) trimws(get(key, envir = fix_drafts)) else ""
       if (!nzchar(v)) next
-      old <- if (identical(d$record[i], "ALL") && "input" %in% names(d) && !is.na(d$input[i])) trimws(as.character(d$input[i])) else ""
+      if (identical(d$kind[i], "utc")) { utc <- v; next }
+      if (nzchar(d$records[i])) {
+        for (r in strsplit(d$records[i], "\t")[[1]])
+          asked[[paste(d$worksheet[i], r, d$term[i], sep = "|")]] <- list(sheet = d$worksheet[i], record = r, term = d$term[i], old = "", new = v)
+        if (exists(key, envir = fix_drafts, inherits = FALSE)) rm(list = key, envir = fix_drafts)
+        next
+      }
+      old <- if (identical(d$record[i], "ALL")) trimws(d$input[i]) else ""
       asked[[key]] <- list(sheet = d$worksheet[i], record = d$record[i], term = d$term[i], old = old, new = v)
     }
-    if (!length(asked)) return(notify_warning("Type a correction in a box first."))
-    ans <- withProgress(message = "Correcting the workbook", value = 0.5, apply_fixes_to(wb, asked))
-    if (is.null(ans)) return()
-    fixes <- rv$fixes
-    for (m in ans$made) {
-      key <- paste(m$sheet, m$record, m$term, sep = "|")
-      fixes[[key]] <- m
-      if (exists(key, envir = fix_drafts, inherits = FALSE)) rm(list = key, envir = fix_drafts)
+    if (!length(asked) && is.null(utc)) return(notify_warning("Type a correction in a box first."))
+    if (!is.null(utc) && !grepl("^(Z|[+-](0[0-9]|1[0-4]):[0-5][0-9])$", utc))
+      return(notify_error("Give the UTC offset as +10:00, -04:00 or Z (for times already in UTC)."))
+    cells <- 0; not <- character()
+    if (length(asked)) {
+      ans <- withProgress(message = "Correcting the workbook", value = 0.5, apply_fixes_to(wb, asked))
+      if (is.null(ans)) return()
+      # Each correction also goes back to where the value comes from, so the workbook keeps it when it is
+      # written again: a value for the project, or for every sample or library, to the project values (d.),
+      # which the mapper writes to every sample or library; a value for one sample, to the corrections made
+      # again after writing (the sample table is the person's own file)
+      pv <- rv$pv; fixes <- rv$fixes
+      for (m in ans$made) {
+        key <- paste(m$sheet, m$record, m$term, sep = "|")
+        if (identical(m$sheet, "projectMetadata") || identical(m$record, "ALL")) {
+          assay <- if (identical(m$sheet, "projectMetadata") && !m$record %in% c("ALL", "project_level", "")) m$record else ""
+          pv <- pv_upsert(pv, m$term, assay, as.character(m$new))
+          fixes[[key]] <- NULL
+        } else fixes[[key]] <- m
+        if (exists(key, envir = fix_drafts, inherits = FALSE)) rm(list = key, envir = fix_drafts)
+      }
+      if (!identical(pv, rv$pv)) { sync$pv <- TRUE; rv$pv <- pv }   # the workbook holds them already, or is written again
+      rv$build_done <- union(rv$build_done, vapply(ans$made, function(m) paste(m$sheet, m$record, m$term, sep = "|"), ""))
+      rv$fixes <- fixes
+      cells <- sum(vapply(ans$made, function(m) as.numeric(m$cells), numeric(1)))
+      not <- vapply(ans$not_made, function(m) sprintf("%s (%s)", m$term, m$why), character(1))
     }
-    rv$fixes <- fixes
-    cells <- sum(vapply(ans$made, function(m) as.numeric(m$cells), numeric(1)))
-    not <- vapply(ans$not_made, function(m) sprintf("%s (%s)", m$term, m$why), character(1))
-    do_check(wb)
-    notify_info(paste0(sprintf("Corrected %d cell%s, and checked again.", cells, if (cells == 1) "" else "s"),
-                       if (length(not)) paste0(" Not made: ", paste(not, collapse = "; "), ".") else ""), duration = 10)
+    done <- paste0(sprintf("Corrected %d cell%s", cells, if (cells == 1) "" else "s"),
+                   if (length(not)) paste0(" (not made: ", paste(not, collapse = "; "), ")") else "")
+    if (!is.null(utc)) {
+      # The dates are written again with the offset: the workbook is written again, then checked
+      updateTextInput(session, "ap_utc_offset", value = utc)
+      if (exists("sampleMetadata|ALL|eventDate", envir = fix_drafts, inherits = FALSE)) rm(list = "sampleMetadata|ALL|eventDate", envir = fix_drafts)
+      notify_info(paste0(done, ". The UTC offset ", utc, " is set in e., and the workbook is being written again."), duration = 10)
+      do_apply(utc = utc)
+    } else {
+      do_check(wb)
+      notify_info(paste0(done, ", and checked again. Each correction is also kept where its value comes from."), duration = 10)
+    }
   })
 
   # From a problem on the Check page to the review row of the column it came from, in c.: brought into
@@ -2941,7 +3105,7 @@ server <- function(input, output, session) {
     unlink(file.path(sd, c("runs", "files", "edna2obis_tables", "project_values.tsv")), recursive = TRUE)
     rv$files <- character(); rv$workbook <- NULL; rv$res <- list(); rv$runs <- list(); rv$identify <- NULL
     rv$map <- NULL; rv$map_args <- NULL; rv$table_replaced <- NULL; rv$profile <- NULL; rv$crosswalk <- NULL; rv$review_saved <- NULL
-    rv$review_saved_d <- NULL; rv$changed <- NULL; rv$written <- NULL; rv$fixes <- list()
+    rv$review_saved_d <- NULL; rv$changed <- NULL; rv$written <- NULL; rv$fixes <- list(); rv$build_done <- character()
     rm(list = ls(fix_drafts), envir = fix_drafts)
     rv$model <- NULL; rv$model_used <- character(); rv$primers <- NULL; rv$demo <- ""; rv$demo_examples <- FALSE; rv$eo_mapping <- NULL; rv$eo_changes <- NULL
     rv$pv <- data.frame(term = character(), value = character(), assay = character())

@@ -13,7 +13,7 @@ sheet, to the one the same steps give from the command line (`dev/faire_mapper_s
 the same files and the same values for the whole project.
 
 This version is a demonstration that runs on one computer. It is written so that it can later be
-hosted on a server (see *Hosting later*, below). The current version is 0.12.0 (11 December 2026).
+hosted on a server (see *Hosting later*, below). The current version is 0.13.0 (11 December 2026).
 
 <details>
 <summary><b>Version history</b> (oldest first)</summary>
@@ -170,6 +170,18 @@ page. QIIME 2 is no longer said to need a target_subfragment for each assay on t
 it converts each on its own and names its files by assay, as `tests/conversions.R` now checks on
 FAIRe2QIIME's own test workbook. The Galaxy converters' help says what each needs from the workbook,
 and the assistant's `convert check` reports the same for its conversions.
+
+Version 0.13.0 (11 December 2026). Everything to correct is listed in one place, the Check page, and
+corrected there. The workbook is checked with FAIRe-fier as soon as it is written, and the mapper's
+warnings from writing it join FAIRe-fier's findings (FAIRe-fier reads projectMetadata and
+sampleMetadata only, so a missing seq_run_id in experimentRunMetadata is found by the mapper alone).
+Each correction also goes back to where its value comes from, so the workbook keeps it when it is
+written again: a value for the project, or for every sample or library, joins the project values (*d*);
+a UTC offset for the dates goes to *e* and the workbook is written again; a value for one sample is made
+again after each writing. Samples with no value for the same term share one box when one value is
+credible: when the other samples share a value (offered as a suggestion) or none has one, and the term
+is not one that differs by sample (identifiers, dates, coordinates, depths, file names). The findings
+table's header stays over its columns, and an empty mandatory value reads as such.
 
 Version 0.12.0 (11 December 2026), from a trial of the app. On the Check page, each of FAIRe-fier's
 errors and warnings has a box for its correction, beside the term, as on the web page: type the value

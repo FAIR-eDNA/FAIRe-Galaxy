@@ -105,8 +105,60 @@ step('Correct the workbook', E.apply_fixes(json.dumps([
     {'sheet': 'projectMetadata', 'record': 'ALL', 'term': 'project_contact', 'old': '', 'new': 'Bruce Deagle (CSIRO)'},
     {'sheet': 'sampleMetadata', 'record': 'ALL', 'term': 'geo_loc_name', 'old': 'Australia: Pacific Ocean', 'new': 'Australia: Tasman Sea'}])),
     corrected)
+from openpyxl import load_workbook as _lw
+_wb = _lw(E._workbook(), read_only=True)
+_rows = [list(r) for r in _wb['experimentRunMetadata'].iter_rows(values_only=True)]
+_wb.close()
+_hr = next(i for i, r in enumerate(_rows[:6]) if 'lib_id' in [str(v).strip() for v in r if v is not None])
+_libs = [r for r in _rows[_hr + 1:] if any(v not in (None, '') for v in r)]
+EMPTY_RUN = next(str(h).strip() for k, h in enumerate(_rows[_hr]) if h and str(h).strip() != 'lib_id'
+                 and all((r[k] if k < len(r) else None) in (None, '') for r in _libs))
+step(f'Correct experimentRunMetadata ({EMPTY_RUN}, every library)', E.apply_fixes(json.dumps([
+    {'sheet': 'experimentRunMetadata', 'record': 'ALL', 'term': EMPTY_RUN, 'old': '', 'new': 'test value'}])),
+    lambda r: None if r['made'] and r['made'][0]['cells'] == len(_libs) and not r['not_made'] else f"made {r['made']}, not made {r['not_made']}")
+step('Sample values, for one box for several samples', E.sample_values(json.dumps(['geo_loc_name', 'samp_category'])),
+     lambda r: None if r['values']['samp_category'] and len(set(r['values']['geo_loc_name'].values())) == 1
+     else f"got {r}")
 step('FAIRe-fier, after the correction', E.check(),
      lambda r: None if r['summary'].get('valid') else 'the corrected workbook fails')
+
+
+# A term empty in a few samples is reported for those samples, even when another term is empty in every
+# sample (pandas 3 once made FAIRe-fier report both as empty everywhere). The page offers one box for the few.
+def blank(sample_rows, every):
+    from openpyxl import load_workbook
+    p = E._workbook(); wb = load_workbook(p); ws = wb['sampleMetadata']
+    rows = list(ws.iter_rows())
+    hr = next(i for i, r in enumerate(rows[:6]) if 'samp_name' in [str(c.value).strip() for c in r if c.value is not None])
+    head = [str(c.value).strip() if c.value is not None else '' for c in rows[hr]]
+    data = [r for r in rows[hr + 1:] if r[head.index('samp_name')].value]
+    saved = {(i, k): data[i][k].value for i in range(len(data)) for k in (head.index('samp_category'), head.index(every))}
+    for r in data[:sample_rows]:
+        r[head.index('samp_category')].value = None
+    for r in data:
+        r[head.index(every)].value = None
+    wb.save(p)
+    return p, saved, head, hr
+
+
+_p, _saved, _head, _hr = blank(5, 'geo_loc_name')
+step('FAIRe-fier, a term empty in some samples and one in every sample', E.check(), lambda r: None if (
+    sorted(x['record'] for x in r['issues'] if x['term'] == 'samp_category') == sorted(
+        list(json.loads(E.sample_values(json.dumps(['samp_category'])))['values']['samp_category'])[:5])
+    and [x['record'] for x in r['issues'] if x['term'] == 'geo_loc_name'] == ['ALL'])
+    else str([(x['record'], x['term']) for x in r['issues'] if x['term'] in ('samp_category', 'geo_loc_name')]))
+
+
+def restore(p, saved, head, hr):
+    from openpyxl import load_workbook
+    wb = load_workbook(p); ws = wb['sampleMetadata']
+    data = [r for r in list(ws.iter_rows())[hr + 1:] if r[head.index('samp_name')].value]
+    for (i, k), v in saved.items():
+        data[i][k].value = v
+    wb.save(p)
+
+
+restore(_p, _saved, _head, _hr)
 
 
 def has(*names):
