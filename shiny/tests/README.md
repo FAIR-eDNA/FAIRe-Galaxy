@@ -5,6 +5,8 @@ Run them from the `shiny` folder.
 - **`test_journey.R`**: unit tests of the journey (`R/journey.R`): the next step and each step's status
   for every situation the app can be in, from no files to a workbook that passes, and for a FAIRe
   workbook of your own or a blank template. `Rscript tests/test_journey.R`.
+- **`vocab.R`**: the values each term allows (lists and missing-value terms), the FAIRe terms panel, and
+  the ENVO search, which must give the same hits as the tools' `faire_vocab.py`. `Rscript tests/vocab.R`.
 - **`flows/`**: the three demonstrations (eelgrass, SEA-MES, khapra beetle) taken through the app, plus
   `duplicates.R` (a sample name used twice, and its correction), `corrections.R` (FAIRe-fier's errors
   corrected in *d*) `fix_boxes.R` (the same errors corrected in their boxes on the Check page), `fix_build.R` (the

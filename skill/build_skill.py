@@ -100,6 +100,9 @@ def main(outdir=None):
     if pkg.exists():
         shutil.rmtree(pkg)
     shutil.copytree(SRC, pkg, ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))
+    # ENVO, for the envo command: one copy in the repository, with the FAIRe mapper
+    (pkg / 'assets').mkdir(exist_ok=True)
+    shutil.copy(REPO / 'tools' / 'faire_mapper' / 'envo' / 'envo-terms.tsv', pkg / 'assets' / 'envo-terms.tsv')
     for d in sorted(pkg.rglob('*'), reverse=True):  # no empty folders
         if d.is_dir() and not any(d.iterdir()):
             d.rmdir()

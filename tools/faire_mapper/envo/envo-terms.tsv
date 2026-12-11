@@ -1,4 +1,4 @@
-# ENVO releases/2026-10-23; CC0 1.0; https://github.com/EnvironmentOntology/envo. Made by skill/make_envo_terms.py.
+# ENVO releases/2026-10-23; CC0 1.0; https://github.com/EnvironmentOntology/envo. Made by dev/envo/make_envo_terms.py.
 id	label	branch	parents	synonyms	definition
 ENVO:00000000	geographic feature	astronomical body part	astronomical body part	macroscopic spatial feature	An astrononmical body part which delimited by physical discontinuities with its surroundings.
 ENVO:00000001	bedding-plane cave	astronomical body part	cave		A cavity developed along a bedding-plane and elongate in cross-section as a result.

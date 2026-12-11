@@ -476,3 +476,18 @@ h6.group-head { margin: 0.6rem 0 0.1rem; font-weight: 600; color: var(--faire-na
 #fairefier_issues td.ck-msg { min-width: 16rem; }
 #fairefier_issues td.ck-term { white-space: nowrap; }
 #fairefier_issues .ck-now { font-size: 0.85rem; color: #555; }
+
+/* The values a FAIRe term allows: ENVO hits under a box, and the FAIRe terms panel */
+.envo-hits { display: grid; gap: 4px; margin-top: 6px; max-width: 520px; max-height: 280px; overflow-y: auto; }
+.envo-hits button.hit { text-align: left; background: var(--bs-body-bg); color: var(--bs-body-color); border: 1px solid var(--bs-border-color);
+  border-radius: 6px; padding: 5px 9px; font-size: .875rem; line-height: 1.4; }
+.envo-hits button.hit:hover, .envo-hits button.hit:focus { border-color: var(--bs-primary); }
+.envo-hits .why, .envo-hits .more { font-size: .8rem; color: var(--bs-secondary-color); }
+#fairefier_issues td.ck-term, .faire-term { cursor: pointer; }
+#fairefier_issues td.ck-term:hover { text-decoration: underline dotted; }
+.tm { border-top: 1px solid var(--bs-border-color); padding: 10px 0; }
+.tm h6 { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.tm dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 14px; margin: 6px 0 0; font-size: .9rem; }
+.tm dt { color: var(--bs-secondary-color); font-weight: 400; } .tm dd { margin: 0; overflow-wrap: anywhere; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; } .chip { background: var(--bs-tertiary-bg); border-radius: 5px; padding: 0 6px; font-size: .85rem; }
+.tp-envo { margin-top: 8px; max-width: 520px; } .tp-envo label { width: 100%; font-size: .9rem; }

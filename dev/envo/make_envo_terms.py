@@ -1,11 +1,12 @@
-"""Make skill/faire-dataset/assets/envo-terms.tsv from a release of the Environment Ontology (ENVO).
+"""Make tools/faire_mapper/envo/envo-terms.tsv from a release of the Environment Ontology (ENVO).
 
-    python skill/make_envo_terms.py path/to/envo.obo
+    python dev/envo/make_envo_terms.py path/to/envo.obo
 
 envo.obo comes with each ENVO release (https://github.com/EnvironmentOntology/envo, or
 http://purl.obolibrary.org/obo/envo.obo). ENVO is CC0. The table holds every current (not obsolete)
-ENVO class: its identifier, label, branch, parents, synonyms and definition, so the skill's `envo`
-command can search ENVO and `set` can check identifiers without internet access.
+ENVO class: its identifier, label, branch, parents, synonyms and definition, so the tools can search ENVO
+without internet access: faire_envo.py for the Shiny app and the web page, and the AI assistant's `envo`
+command (skill/build_skill.py copies the table into the skill's assets).
 """
 import collections
 import re
@@ -13,7 +14,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-OUT = HERE / 'faire-dataset' / 'assets' / 'envo-terms.tsv'
+OUT = HERE.parent.parent / 'tools' / 'faire_mapper' / 'envo' / 'envo-terms.tsv'
 # The branches that matter for env_broad_scale (biomes), env_local_scale (systems and features) and
 # env_medium (materials), in the order they are reported
 BRANCHES = [('ENVO:00000428', 'biome'), ('ENVO:00010483', 'environmental material'),
@@ -68,7 +69,7 @@ def main(obo):
             df = df[:257].rsplit(' ', 1)[0] + ' ...'
         rows.append('\t'.join([t, clean(d['name'][0]), branch, par, syn, df]))
     head = (f'# ENVO {release.group(1) if release else "release unknown"}; CC0 1.0; '
-            'https://github.com/EnvironmentOntology/envo. Made by skill/make_envo_terms.py.')
+            'https://github.com/EnvironmentOntology/envo. Made by dev/envo/make_envo_terms.py.')
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text('\n'.join([head, 'id\tlabel\tbranch\tparents\tsynonyms\tdefinition'] + rows) + '\n',
                    encoding='utf-8')

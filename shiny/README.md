@@ -13,7 +13,7 @@ sheet, to the one the same steps give from the command line (`dev/faire_mapper_s
 the same files and the same values for the whole project.
 
 This version is a demonstration that runs on one computer. It is written so that it can later be
-hosted on a server (see *Hosting later*, below). The current version is 0.14.0 (11 December 2026).
+hosted on a server (see *Hosting later*, below). The current version is 0.15.0 (11 December 2026).
 
 <details>
 <summary><b>Version history</b> (oldest first)</summary>
@@ -170,6 +170,17 @@ page. QIIME 2 is no longer said to need a target_subfragment for each assay on t
 it converts each on its own and names its files by assay, as `tests/conversions.R` now checks on
 FAIRe2QIIME's own test workbook. The Galaxy converters' help says what each needs from the workbook,
 and the assistant's `convert check` reports the same for its conversions.
+
+Version 0.15.0 (11 December 2026). Help with the values each FAIRe term allows. On the Check page, the
+box for a term with a list of values (samp_category, for example) offers FAIRe's values and the
+missing-value terms, and the boxes for env_broad_scale, env_local_scale and env_medium search the
+Environment Ontology (ENVO) as you type: pick a class and it is written as FAIRe needs, `label
+[ENVO:id]`. The value box for project values does the same once a term is chosen. *FAIRe terms and
+resources*, in the menu bar, opens every term of the checklist, searchable, with its definition,
+whether it is needed, its format and allowed values (with an ENVO search for the env_ terms), and
+links to the FAIRe guidelines, the checklist, ENVO, MIxS, Darwin Core, OBIS and GBIF. A term's name in
+the Check page's table opens it there. The search is `R/vocab.R`, which ranks as the tools'
+`faire_vocab.py` does (the web page's); `tests/vocab.R` checks that they agree.
 
 Version 0.14.0 (11 December 2026) goes with FAIRe mapper 0.19.0. Reviewing the matches has a
 fourth decision, **Leave out**, for a column not wanted in the workbook at all. Reject still keeps a

@@ -539,7 +539,7 @@ mapper_panel <- function() {
                            options = list(placeholder = "type to search")),
             layout_columns(
               col_widths = c(8, 4),
-              textInput("pv_value", "Value", width = "100%"),
+              textInput("pv_value", "Value", width = "100%"), uiOutput("pv_list"),
               textInput("pv_assay", "Assay (optional)", width = "100%", placeholder = "every assay, or names separated by commas")),
             actionButton("pv_add", "Add", icon = icon("plus"))),
               accordion_panel(

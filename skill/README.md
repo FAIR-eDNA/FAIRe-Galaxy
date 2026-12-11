@@ -202,8 +202,9 @@ their data, in each of Claude, ChatGPT and Copilot.
   safeguards, and the handover README lets a reviewer see what was decided and by whom.
 - ENVO terms come from the ENVO release bundled in `assets/envo-terms.tsv` (searched with `envo`, and
   checked by `set`), so they need no internet. A term added to ENVO after that release needs the
-  researcher, or a newer release: run `python skill/make_envo_terms.py envo.obo` with the release's
-  `envo.obo`, then rebuild.
+  researcher, or a newer release: run `python dev/envo/make_envo_terms.py envo.obo` with the release's
+  `envo.obo`, then rebuild. The table is kept in `tools/faire_mapper/envo/`, which the Shiny app and the
+  web page search too, and the build copies it into the skill.
 - Chat tools limit the size of uploads. Very large OTU tables are better handled in the Shiny app or
   Galaxy.
 - If a workspace lacks pandas, openpyxl and numpy and cannot install them, the tools cannot run

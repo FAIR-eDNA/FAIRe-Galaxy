@@ -61,12 +61,49 @@ header p{margin:8px 0 0;max-width:62ch;color:#d4e8e6}
 #py{display:flex;align-items:center;gap:10px;font-size:15px;background:rgba(255,255,255,.1);padding:10px 14px;border-radius:8px}
 #py i{width:10px;height:10px;border-radius:50%;background:#f3c26b;flex:none}
 #py.ready i{background:#7ee2a8}#py.failed i{background:var(--coral)}
+.hd-act{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.hd-btn{background:#fff;color:var(--sea);border:0;border-radius:8px;padding:10px 14px;font-weight:600;cursor:pointer}
+.hd-btn:disabled{opacity:.6;cursor:default}
+#terms-panel{width:min(920px,94vw);max-height:90vh;border:1px solid var(--line);border-radius:12px;padding:20px 24px;background:var(--bg);color:var(--ink)}
+#terms-panel::backdrop{background:rgba(0,0,0,.45)}
+.tp-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.tp-filter{align-items:end}.tp-filter .f{flex:1 1 220px}.tp-m{display:flex;gap:6px;align-items:center;font-size:15px}
+.tp-m input{width:20px;height:20px}
+.tm{border-top:1px solid var(--line);padding:12px 0}.tm h3{font-size:17px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.tm p{margin:6px 0}.tm dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 14px;margin:6px 0 0;font-size:15px}
+.tm dt{color:var(--mute)}.tm dd{margin:0;overflow-wrap:anywhere}
+.chips{display:flex;flex-wrap:wrap;gap:4px}.chip{background:var(--sea2);border-radius:6px;padding:1px 7px;font-size:14px}
+.tp-res{margin-top:18px}.tp-links li{margin:4px 0}
+.term.def{cursor:pointer}
+.envo-hits{display:grid;gap:4px;margin-top:6px;max-width:520px;max-height:280px;overflow-y:auto}
+.envo-hits button.hit{text-align:left;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer;font-size:14px;line-height:1.4;min-height:0;font-weight:400}
+.envo-hits button.hit:hover,.envo-hits button.hit:focus{border-color:var(--sea)}
+.envo-hits .why{font-size:13px;color:var(--mute)}.envo-hits .more{font-size:13px;color:var(--mute)}
 </style>
 <header><div class="in">
   <div><h1>FAIRe workbook builder</h1>
   <p>Turn your sample sheet, OTU tables and methods into a FAIRe workbook, check it with FAIRe-fier and convert it for NCBI, ENA, GBIF, OBIS or QIIME 2. Python runs inside your browser, so your files stay on this computer.</p></div>
-  <div id="py" role="status"><i></i><span>Starting Python…</span></div>
+  <div class="hd-act"><button class="hd-btn" id="open-terms" disabled>FAIRe terms and resources</button>
+  <div id="py" role="status"><i></i><span>Starting Python…</span></div></div>
 </div></header>
+<dialog id="terms-panel" aria-labelledby="tp-title">
+  <div class="tp-head"><h2 id="tp-title">FAIRe terms and resources</h2><button class="quiet small" id="tp-close">Close</button></div>
+  <p class="note">Every term of the FAIRe checklist (v1.0.2): what it means, whether it is needed, and the values it allows. For env_broad_scale, env_local_scale and env_medium, search ENVO beside the term.</p>
+  <div class="row tp-filter">
+    <label class="f">Search terms<input type="text" id="tp-q" placeholder="a term or a word, such as filter or biome"></label>
+    <label class="f">Sheet<select id="tp-sheet"><option value="">Every sheet</option><option>projectMetadata</option><option>sampleMetadata</option><option>experimentRunMetadata</option><option value="other">The other sheets</option></select></label>
+    <label class="tp-m"><input type="checkbox" id="tp-mand">Mandatory only</label>
+  </div>
+  <div id="tp-out"></div>
+  <h3 class="tp-res">Resources</h3>
+  <ul class="tp-links">
+    <li><a href="https://fair-edna.github.io/guidelines.html" target="_blank" rel="noopener">The FAIRe guidelines</a>, and their <a href="https://fair-edna.github.io/guidelines.html#missing-values" target="_blank" rel="noopener">missing-value terms</a>, for a mandatory term with no value</li>
+    <li><a href="https://fair-edna.github.io/download.html" target="_blank" rel="noopener">The FAIRe checklist and templates</a>, and example FAIRe datasets: <a href="https://github.com/FAIR-eDNA/FAIR-eDNA.github.io/tree/main/docs/examples/metabarcoding" target="_blank" rel="noopener">metabarcoding</a>, <a href="https://github.com/FAIR-eDNA/FAIR-eDNA.github.io/tree/main/docs/examples/targeted_assay" target="_blank" rel="noopener">targeted assays</a></li>
+    <li>ENVO, for the env_ terms: <a href="http://purl.obolibrary.org/obo/ENVO_00000428" target="_blank" rel="noopener">biomes</a> (env_broad_scale), <a href="http://purl.obolibrary.org/obo/ENVO_01000281" target="_blank" rel="noopener">layers</a> (env_local_scale), <a href="http://purl.obolibrary.org/obo/ENVO_00010483" target="_blank" rel="noopener">environmental materials</a> (env_medium)</li>
+    <li><a href="https://genomicsstandardsconsortium.github.io/mixs/" target="_blank" rel="noopener">MIxS</a> and <a href="https://dwc.tdwg.org/terms/" target="_blank" rel="noopener">Darwin Core</a> terms, for columns FAIRe does not cover</li>
+    <li>Publishing: the <a href="https://manual.obis.org/" target="_blank" rel="noopener">OBIS manual</a> and GBIF's <a href="https://mdt.gbif.org/" target="_blank" rel="noopener">Metabarcoding Data Toolkit</a></li>
+  </ul>
+</dialog>
 
 <style>
 .wrap{max-width:1240px;margin:auto;display:grid;grid-template-columns:210px minmax(0,1fr);gap:40px;padding:32px max(5vw,16px) 80px}
@@ -411,6 +448,8 @@ function pyStatus(s) {
 async function onReady() {
   S.terms = await call('terms');
   S.termDef = Object.fromEntries(S.terms.map((t) => [t.term, t.description]));
+  try { const v = await call('vocab'); S.missing = v.missing; S.envoRoots = v.envo_roots; } catch { S.missing = []; }
+  $('open-terms').disabled = false;
   S.sampleTerm = new Set(S.terms.filter((t) => t.sheet.includes('sampleMetadata')).map((t) => t.term));
   S.projectOnly = new Set(S.terms.filter((t) => !t.sheet.includes('sampleMetadata')).map((t) => t.term));
   try { S.otherTerms = new Set(await call('other_terms')); } catch { S.otherTerms = new Set(); }
@@ -454,6 +493,103 @@ document.addEventListener('mouseover', (e) => { const el = e.target.closest?.('[
 document.addEventListener('focusin', (e) => { const el = e.target.closest?.('[data-def]'); el ? showTip(el) : hideTip(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideTip(); });
 addEventListener('scroll', hideTip, { passive: true });
+
+// ---- The values a FAIRe term allows. A term with a list in the checklist (a controlled vocabulary or
+// Boolean) gets a drop-down list of its values and FAIRe's missing-value terms, still open to typing
+// ("other: ..."). env_broad_scale, env_local_scale and env_medium take ENVO classes ("label [ENVO:id]"):
+// their boxes search the ENVO release bundled with the tools as the person types (faire_vocab.py).
+const ENVO_TERMS = { env_broad_scale: 'biomes', env_local_scale: 'layers', env_medium: 'environmental materials' };
+const termOf = (t) => (S.termBy ||= Object.fromEntries((S.terms || []).map((x) => [x.term, x])))[t];
+function listFor(term) {   // the id of the term's datalist, made once ('' for a term with no list)
+  const t = termOf(term), opts = ENVO_TERMS[term] ? [] : t?.options || [];
+  if (!opts.length && !ENVO_TERMS[term]) return '';
+  const id = 'vl-' + term.replace(/[^A-Za-z0-9_-]/g, '_');
+  if (!$(id)) {
+    const d = document.createElement('datalist'); d.id = id;
+    d.innerHTML = [...opts, ...(S.missing || [])].map((v) => `<option value="${esc(v)}">`).join('');
+    document.body.append(d);
+  }
+  return id;
+}
+// The attributes and hint for a box that takes a value of the term
+function vocabAttrs(term) {
+  const l = listFor(term);
+  return (l ? ` list="${l}" autocomplete="off"` : '') + (ENVO_TERMS[term] ? ` data-envo="${esc(term)}"` : '');
+}
+function vocabHint(term) {
+  if (ENVO_TERMS[term]) return `<div class="now">Type a word, such as sea, soil or estuary, to search ENVO's ${ENVO_TERMS[term]}, or <button class="linkish" data-terms="${esc(term)}">see the term</button>.</div>`;
+  return listFor(term) ? `<div class="now">FAIRe's values for this term are in the box's list (click it, or start typing).</div>` : '';
+}
+let envoTimer;
+async function envoSearch(input) {
+  const term = input.dataset.envo, q = input.value.trim();
+  let box = input.nextElementSibling;
+  if (!box?.classList.contains('envo-hits')) { box = document.createElement('div'); box.className = 'envo-hits'; input.after(box); }
+  // a value already in "label [ENVO:id]" form, a missing-value term, or too short a wording: no search
+  if (q.length < 2 || /\[ENVO:\d{7,8}\]$/.test(q) || /^(missing|not applicable)/i.test(q)) { box.innerHTML = ''; return; }
+  const r = await call('envo_search', term, q, 8);
+  if (input.value.trim() !== q) return;   // typed on meanwhile
+  box.innerHTML = r.rows.length ? r.rows.map((h) => `<button type="button" class="hit" data-value="${esc(h.value)}"><b>${esc(h.label)}</b> <span class="term">${esc(h.id)}</span>${h.fits === 'fits' ? '' : ` <span class="pill check">not usually for ${esc(term)}</span>`}${h.definition ? `<div class="why">${esc(h.definition.length > 180 ? h.definition.slice(0, 177) + '…' : h.definition)}</div>` : ''}</button>`).join('') +
+      `<div class="more">${r.found > r.rows.length ? `${r.found} ENVO classes match; the closest are shown. ` : ''}<a href="${esc(S.envoRoots?.[term] || '')}" target="_blank" rel="noopener">Browse ENVO's ${esc(ENVO_TERMS[term])}</a></div>`
+    : `<div class="more">No ENVO class matches ${esc(q)}. Try another word, such as the material (water, soil) or the place (coast, river).</div>`;
+}
+document.addEventListener('input', (e) => {
+  const el = e.target;
+  if (el.matches?.('input[data-envo]')) { clearTimeout(envoTimer); envoTimer = setTimeout(() => envoSearch(el), 250); }
+});
+document.addEventListener('click', (e) => {
+  const hit = e.target.closest?.('.envo-hits button.hit');
+  if (hit) {
+    const box = hit.closest('.envo-hits'), input = box.previousElementSibling;
+    input.value = hit.dataset.value; box.innerHTML = ''; input.focus();
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    return;
+  }
+  const t = e.target.closest?.('[data-terms]');
+  if (t) { e.preventDefault(); openTerms(t.dataset.terms); return; }
+  // a FAIRe term's name anywhere on the page opens it in the panel
+  const d = e.target.closest?.('.term.def');
+  if (d && !d.closest('#terms-panel')) openTerms(d.dataset.term);
+});
+
+// ---- The FAIRe terms panel: every checklist term, searchable, with the values it allows
+const LEVELS = { M: 'Mandatory', HR: 'Highly recommended', R: 'Recommended', O: 'Optional' };
+function termEntry(t) {
+  const envo = ENVO_TERMS[t.term], opts = t.options || [];
+  const row = (k, v) => (v ? `<dt>${k}</dt><dd>${v}</dd>` : '');
+  return `<article class="tm" id="tm-${esc(t.term)}"><h3><span class="term">${esc(t.term)}</span><span class="pill ${t.level === 'M' ? 'error' : 'note'}">${esc(LEVELS[t.level] || t.level)}</span><span class="note">${esc(t.sheet)}${t.section ? ' · ' + esc(t.section) : ''}</span></h3>
+    <p>${esc(t.description)}</p><dl>${row('When', esc(t.condition))}${row('Type', esc(t.type))}${row('Format', esc(t.format))}${row('Unit', esc(t.unit))}
+    ${envo ? row('Values', `ENVO's ${esc(envo)} (<a href="${esc(t.vocab)}" target="_blank" rel="noopener">browse</a>)`)
+      : opts.length ? row('Values', `<div class="chips">${opts.map((o) => `<span class="chip">${esc(o.trim() || o)}</span>`).join('')}</div>`)
+      : t.vocab ? row('Values', t.vocab.startsWith('http') ? `<a href="${esc(t.vocab)}" target="_blank" rel="noopener">${esc(t.vocab)}</a>` : esc(t.vocab)) : ''}
+    ${row('Example', esc(t.example))}${row('Source', t.uri ? `${esc(t.source)} (<a href="${esc(t.uri)}" target="_blank" rel="noopener">definition</a>)` : esc(t.source))}</dl>
+    ${envo ? `<label class="f" style="margin-top:8px">Search ENVO for ${esc(t.term)}<input type="text" data-envo="${esc(t.term)}" placeholder="a word, such as sea, soil or estuary"></label>` : ''}</article>`;
+}
+function drawTerms() {
+  const q = $('tp-q').value.trim().toLowerCase(), sh = $('tp-sheet').value, mand = $('tp-mand').checked;
+  const main = ['projectMetadata', 'sampleMetadata', 'experimentRunMetadata'];
+  let list = (S.terms || []).filter((t) => (!sh || (sh === 'other' ? !main.some((m) => t.sheet.includes(m)) : t.sheet.includes(sh)))
+    && (!mand || t.level === 'M'));
+  if (q) {
+    const exact = list.filter((t) => t.term.toLowerCase() === q);
+    const named = list.filter((t) => t.term.toLowerCase() !== q && t.term.toLowerCase().includes(q));
+    const said = list.filter((t) => !t.term.toLowerCase().includes(q) && `${t.description} ${t.vocab} ${t.example}`.toLowerCase().includes(q));
+    list = [...exact, ...named, ...said];
+  }
+  const shown = list.slice(0, 40);
+  $('tp-out').innerHTML = (list.length ? `<p class="note">${list.length} term${list.length === 1 ? '' : 's'}${list.length > shown.length ? `; the first ${shown.length} are shown, so narrow the search to see others` : ''}.</p>` : '<p class="note">No term matches. Try a shorter word.</p>') +
+    shown.map(termEntry).join('');
+}
+function openTerms(term) {
+  hideTip();
+  if (term !== undefined) { $('tp-q').value = term; $('tp-sheet').value = ''; $('tp-mand').checked = false; }
+  drawTerms();
+  if (!$('terms-panel').open) $('terms-panel').showModal();
+  $('tp-out').scrollTop = 0;
+}
+$('open-terms').onclick = () => openTerms();
+$('tp-close').onclick = () => $('terms-panel').close();
+for (const id of ['tp-q', 'tp-sheet', 'tp-mand']) $(id).addEventListener('input', drawTerms);
 
 // The first rows of a table, or lines of a text, so the person can check a file before using it
 async function peek(name, box) {
@@ -749,10 +885,18 @@ function drawPv() {
   }
 }
 $('m-type').onchange = drawPv;
+// The value box offers the chosen term's values: its list, or a search of ENVO for the env_ terms
+$('pv-term').addEventListener('change', () => {
+  const t = $('pv-term').value.trim(), v = $('pv-value'), l = listFor(t);
+  if (l) v.setAttribute('list', l); else v.removeAttribute('list');
+  if (ENVO_TERMS[t]) v.dataset.envo = t; else delete v.dataset.envo;
+  v.placeholder = ENVO_TERMS[t] ? 'a word to search ENVO, such as sea' : l ? 'pick from the list, or type' : '';
+});
 $('pv-add').onclick = () => {
   const t = $('pv-term').value.trim(), v = $('pv-value').value.trim();
   if (!t || !v) return;
   setPv(t, v, $('pv-assay').value.trim()); $('pv-term').value = $('pv-value').value = ''; drawPv();
+  $('pv-value').parentElement.querySelector('.envo-hits')?.replaceChildren();
 };
 
 // ---- 4. build
@@ -946,7 +1090,9 @@ function fixCell(x, i) {
     : x.records ? `One value for these ${x.records.length} samples`
     : all ? (now ? `Replace ${now} in every ${what} with` : `Value for every ${what}`) : 'Correct value';
   const had = S.fixes[fixKey(x)]?.new || '';
-  return `<input type="text" data-fix="${i}" value="${esc(had)}" placeholder="${esc(label)}" aria-label="${esc(label)}: ${esc(x.term)}">` +
+  const vocab = x.kind === 'utc' ? '' : vocabAttrs(x.term);
+  return `<input type="text" data-fix="${i}" value="${esc(had)}" placeholder="${esc(label)}" aria-label="${esc(label)}: ${esc(x.term)}"${vocab}>` +
+    (x.kind === 'utc' ? '' : vocabHint(x.term)) +
     (x.suggested && String(x.suggested).trim() ? `<div class="row" style="margin:6px 0 0"><button class="quiet small" data-use="${i}">Use ${esc(x.suggested)}</button></div>` : '') +
     (now && (!all || x.kind === 'utc') ? `<div class="now">Now: ${esc(now)}</div>` : '') +
     (k >= 0 ? `<div class="now">From your column <span class="term">${esc(col)}</span>: if the match is wrong, <button class="linkish" data-review="${k}">change it in step 2</button>.</div>` : '');

@@ -11,7 +11,7 @@ suppressPackageStartupMessages({
 })
 
 if (is.null(getOption("faire.app_dir"))) options(faire.app_dir = normalizePath("."))
-for (f in c("runner.R", "tools.R", "helpers.R", "demos.R", "journey.R", "convert.R", "taxa_review.R", "ui.R"))
+for (f in c("runner.R", "tools.R", "helpers.R", "vocab.R", "demos.R", "journey.R", "convert.R", "taxa_review.R", "ui.R"))
   source(file.path(getOption("faire.app_dir"), "R", f), local = FALSE)
 
 options(shiny.maxRequestSize = 500 * 1024^2, DT.fillContainer = FALSE)
@@ -25,7 +25,7 @@ local({
   shiny::onStop(function() compiler::enableJIT(jit))
 })
 
-APP_VERSION <- "0.14.0"
+APP_VERSION <- "0.15.0"
 
 # Colours from the logo: petrol, teal, navy, red, orange and yellow (darkened where white text sits
 # on them, to keep it readable).
@@ -69,6 +69,9 @@ ui <- page_navbar(
   convert_page(),
   outputs_page(),
   nav_spacer(),
+  nav_item(tags$button(type = "button", class = "btn btn-sm btn-outline-primary faire-terms-btn",
+                       onclick = "Shiny.setInputValue('open_terms', {term: '', n: Math.random()}, {priority: 'event'})",
+                       icon("book-open"), " FAIRe terms and resources")),
   nav_item(tags$span(class = "version", paste("version", APP_VERSION))),
   # The app is part of the Make eDNA FAIR initiative (the logo at the left is the Southern eDNA Society's)
   nav_item(tags$img(src = "make_edna_fair.png", alt = "Make eDNA FAIR", class = "partner-logo",
@@ -2237,7 +2240,7 @@ server <- function(input, output, session) {
                   "write the workbook again. fairefier_highlighted.xlsx, below, is your workbook with each problem cell",
                   "filled yellow (warning), red (error) or blue (an extra column, kept under your own heading)",
                   "and a note on the cell giving the message."),
-        div(style = "overflow-x: auto", DTOutput("fairefier_issues")),
+        div(style = "overflow-x: auto", DTOutput("fairefier_issues")), uiOutput("ck_lists"),
         if ("fix" %in% names(tryCatch(issues_to_fix(), error = function(e) NULL))) tagList(
           div(class = "mt-2", actionButton("ck_apply_fixes", "Apply my corrections and check again",
                                            class = "btn-primary", icon = icon("pen"))),
@@ -2374,8 +2377,10 @@ server <- function(input, output, session) {
       had <- if (exists(key, envir = fix_drafts, inherits = FALSE)) get(key, envir = fix_drafts) else made[[key]]$new %||% ""
       paste0(
         sprintf(paste0("<input type='text' class='form-control form-control-sm ck-fix' data-i='%d' value='%s' placeholder='%s' ",
-                       "aria-label='%s: %s' oninput=\"Shiny.setInputValue('ck_fix_edit', {i: %d, value: this.value}, {priority: 'event'})\">"),
-                i, e(had, attribute = TRUE), e(label, attribute = TRUE), e(label, attribute = TRUE), e(d$term[i], attribute = TRUE), i),
+                       "aria-label='%s: %s'%s oninput=\"Shiny.setInputValue('ck_fix_edit', {i: %d, value: this.value}, {priority: 'event'})\">"),
+                i, e(had, attribute = TRUE), e(label, attribute = TRUE), e(label, attribute = TRUE), e(d$term[i], attribute = TRUE),
+                if (identical(d$kind[i], "utc")) "" else vocab_attrs(d$term[i]), i),
+        if (!identical(d$kind[i], "utc")) vocab_hint(d$term[i]),
         if (nzchar(sug[i]))
           sprintf(paste0("<button type='button' class='btn btn-link btn-sm p-0 ck-use' onclick=\"var el = this.parentNode.querySelector('input.ck-fix'); ",
                          "el.value = %s; el.dispatchEvent(new Event('input'));\">Use %s</button>"),
@@ -2448,6 +2453,53 @@ server <- function(input, output, session) {
   })
 
   # A correction typed in a box on the Check page, kept until it is applied
+  # The lists of FAIRe's values for the terms in the table, once each (the boxes name them)
+  output$ck_lists <- renderUI({
+    d <- tryCatch(issues_to_fix(), error = function(e) NULL)
+    if (is.null(d) || !nrow(d)) return(NULL)
+    vocab_datalists(d$term)
+  })
+
+  # A search of ENVO from a box for env_broad_scale, env_local_scale or env_medium (www/app.js sends it as
+  # the person types); the hits go back to that box
+  observeEvent(input$envo_q, {
+    q <- input$envo_q
+    term <- as.character(q$term %||% "")
+    if (!term %in% names(ENVO_TERMS)) return()
+    res <- envo_search(as.character(q$q %||% ""), term, 8)
+    session$sendCustomMessage("envo_hits", list(id = q$id, q = q$q, html = envo_hits_html(res, term, q$q)))
+  })
+
+  # The FAIRe terms panel: every checklist term, searchable, with the values it allows, and the resources.
+  # Opened from the menu bar, or from a term's name (www/app.js), at that term.
+  observeEvent(input$open_terms, {
+    term <- as.character(input$open_terms$term %||% "")
+    showModal(modalDialog(
+      title = "FAIRe terms and resources", size = "xl", easyClose = TRUE, footer = modalButton("Close"),
+      tags$p(class = "text-muted", "Every term of the FAIRe checklist (v1.0.2): what it means, whether it is needed, and the",
+             "values it allows. For env_broad_scale, env_local_scale and env_medium, search ENVO beside the term."),
+      layout_columns(col_widths = c(6, 3, 3),
+        textInput("tp_q", "Search terms", value = term, placeholder = "a term or a word, such as filter or biome", width = "100%"),
+        selectInput("tp_sheet", "Sheet", c("Every sheet" = "", "projectMetadata", "sampleMetadata", "experimentRunMetadata",
+                                            "The other sheets" = "other"), width = "100%"),
+        div(class = "pt-4", checkboxInput("tp_mand", "Mandatory only", FALSE))),
+      uiOutput("tp_out"),
+      faire_resources()))
+  })
+  output$tp_out <- renderUI({
+    req(!is.null(input$tp_q))
+    t <- terms_matching(input$tp_q, input$tp_sheet %||% "", input$tp_mand)
+    shown <- head(t, 40)
+    tagList(
+      tags$p(class = "text-muted", if (nrow(t)) sprintf("%d term%s%s.", nrow(t), if (nrow(t) == 1) "" else "s",
+                                                     if (nrow(t) > nrow(shown)) sprintf("; the first %d are shown, so narrow the search to see others", nrow(shown)) else "")
+             else "No term matches. Try a shorter word."),
+      lapply(seq_len(nrow(shown)), function(i) term_entry(shown[i, ])))
+  })
+
+  # The project value box's list: FAIRe's values for the chosen term (www/app.js names it on the box)
+  output$pv_list <- renderUI(if (!is.null(input$pv_term) && nzchar(input$pv_term)) vocab_datalists(input$pv_term))
+
   observeEvent(input$ck_fix_edit, {
     d <- tryCatch(issues_to_fix(), error = function(e) NULL)
     i <- as.integer(input$ck_fix_edit$i %||% NA)

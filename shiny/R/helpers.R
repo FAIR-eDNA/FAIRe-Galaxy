@@ -33,7 +33,8 @@ write_tsv <- function(df, path) {
   writeLines(lines, con, useBytes = TRUE)
 }
 
-# The FAIRe terms, from the checklist the tools bundle: name, sheet, requirement level, description.
+# The FAIRe terms, from the checklist the tools bundle: name, sheet, section, requirement level and its
+# condition, description, example, type, format, unit, vocabulary, source and its URI.
 checklist_terms <- local({
   cache <- NULL
   function() {
@@ -41,7 +42,8 @@ checklist_terms <- local({
       d <- readxl::read_excel(checklist(), sheet = "checklist")
       cache <<- data.frame(term = d$term_name, sheet = d$data_type, section = d$section,
                            level = d$requirement_level_code, description = d$description, example = d$example,
-                           type = d$term_type, vocab = d$controlled_vocabulary_options, stringsAsFactors = FALSE)
+                           type = d$term_type, vocab = d$controlled_vocabulary_options, condition = d$requirement_level_condition,
+                           format = d$fixed_format, unit = d$unit, source = d$source, uri = d$URI, stringsAsFactors = FALSE)
     }
     cache
   }
