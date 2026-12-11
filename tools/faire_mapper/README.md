@@ -43,6 +43,9 @@ model is used, as agreed; the tools are built so one can be added later (see bel
 <details>
 <summary><b>Version history</b> (newest first, with the reviews and trials behind each change)</summary>
 
+- New in 0.19.0+galaxy1 (11 December 2026): the folder gains `faire_vocab.py` and the ENVO table
+  (`envo/envo-terms.tsv`), which the Shiny app and the web page use to offer each term's values and
+  search ENVO. The Galaxy tools do not use them yet, so they work as in 0.19.0.
 - New in 0.19.0 (11 December 2026), from a trial of the FAIRe tools app. The review sheet has a
   fourth decision, **Leave out**, for a column not wanted in the workbook at all. Reject still keeps
   a column under its own heading, as a user-defined field; Leave out drops it. The log lists the
