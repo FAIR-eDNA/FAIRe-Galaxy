@@ -135,9 +135,9 @@ def review_lines(log):
     r = log.review_columns
     if r:
         d, u, fr = r['decisions'], r['undecided'], r['for_review']
-        line = (f"column mapping: {d['Accept']} accepted, {d['Change']} changed" +
-                (f", {d['Reject']} rejected and {d.get('Leave out', 0)} left out" if d.get('Leave out') else
-                 f" and {d['Reject']} rejected") + " by the reviewer")
+        line = (f"column mapping: {d['Accept']} accepted, {d['Change']} changed"
+                + (f", {d['Reject']} rejected and {d.get('Leave out', 0)} left out" if d.get('Leave out') else
+                   f" and {d['Reject']} rejected") + " by the reviewer")
         if d['']:
             line += (f"; {d['']} with no decision ({_n(u['accept'], 'strong match', 'strong matches')} applied as proposed, "
                      f"{_n(u['applied'], 'match', 'matches')} for review applied without a decision, "
