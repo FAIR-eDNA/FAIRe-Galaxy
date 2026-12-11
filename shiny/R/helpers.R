@@ -56,7 +56,7 @@ REVIEW_COLS <- c(input = "Input term", proposed = "Proposed FAIRe term", score =
                  reasoning = "Mapper's reasoning", decision = "Reviewer's decision",
                  replacement = "Replacement FAIRe term", kept_as = "If rejected, kept as",
                  earlier = "Earlier review")
-DECISIONS <- c("Accept", "Reject", "Change")
+DECISIONS <- c("Accept", "Reject", "Change", "Leave out")
 
 # rows: one per input term, with the REVIEW_COLS fields. choices: for each input term, its replacement
 # list from the hidden Choices sheet, split where the sheet leaves a blank line: the best candidates

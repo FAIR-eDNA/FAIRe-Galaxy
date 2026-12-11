@@ -27,7 +27,7 @@ model is used, as agreed; the tools are built so one can be added later (see bel
 
 ## Status
 
-- Version 0.18.4. `planemo lint`: passes with no warnings. `pyflakes`: clean.
+- Version 0.19.0. `planemo lint`: passes with no warnings. `pyflakes`: clean.
 - Goes to Galaxy Australia as an early version with the wrapped FAIRe tools (decided 6 November
   2026). Each tool's help starts with a note saying so, which asks users to check the results and
   send problems to the Galaxy Australia help desk (to confirm with Galaxy Australia, question 8).
@@ -43,6 +43,12 @@ model is used, as agreed; the tools are built so one can be added later (see bel
 <details>
 <summary><b>Version history</b> (newest first, with the reviews and trials behind each change)</summary>
 
+- New in 0.19.0 (11 December 2026), from a trial of the FAIRe tools app. The review sheet has a
+  fourth decision, **Leave out**, for a column not wanted in the workbook at all. Reject still keeps
+  a column under its own heading, as a user-defined field; Leave out drops it. The log lists the
+  columns left out, the decisions carry over to a new mapping like a rejection, and the README's
+  decisions table counts them with the rejections ("Rejected or left out"). The How to review sheet
+  explains it.
 - New in 0.18.4 (9 December 2026), from a trial of the FAIRe tools app. Map sample information gives
   a repeated sample name with the rows of your table it is in (`M056 (rows 2 and 3)`, counting rows as
   the table does, with the header as row 1), and says to add the corrected table again under the same

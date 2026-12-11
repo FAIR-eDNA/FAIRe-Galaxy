@@ -13,7 +13,7 @@ sheet, to the one the same steps give from the command line (`dev/faire_mapper_s
 the same files and the same values for the whole project.
 
 This version is a demonstration that runs on one computer. It is written so that it can later be
-hosted on a server (see *Hosting later*, below). The current version is 0.13.0 (11 December 2026).
+hosted on a server (see *Hosting later*, below). The current version is 0.14.0 (11 December 2026).
 
 <details>
 <summary><b>Version history</b> (oldest first)</summary>
@@ -170,6 +170,11 @@ page. QIIME 2 is no longer said to need a target_subfragment for each assay on t
 it converts each on its own and names its files by assay, as `tests/conversions.R` now checks on
 FAIRe2QIIME's own test workbook. The Galaxy converters' help says what each needs from the workbook,
 and the assistant's `convert check` reports the same for its conversions.
+
+Version 0.14.0 (11 December 2026) goes with FAIRe mapper 0.19.0. Reviewing the matches has a
+fourth decision, **Leave out**, for a column not wanted in the workbook at all. Reject still keeps a
+column under its own heading, as a user-defined field. *How reviewing works* now explains every
+choice, No decision included, and the Check page's note on extra columns says how to drop one.
 
 Version 0.13.0 (11 December 2026). Everything to correct is listed in one place, the Check page, and
 corrected there. The workbook is checked with FAIRe-fier as soon as it is written, and the mapper's

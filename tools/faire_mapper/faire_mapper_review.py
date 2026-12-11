@@ -59,7 +59,7 @@ DONE = PatternFill('solid', start_color='D5EDE9', end_color='D5EDE9')    # no de
 MUTED = Font(name='Calibri', size=11, color='595959')   # lighter text: rows that need no work (accepted, carried over)
 EARLIER = 'Earlier review'
 CARRIED = 'carried over: '
-DECISIONS = ('Accept', 'Reject', 'Change')
+DECISIONS = ('Accept', 'Reject', 'Change', 'Leave out')
 # The mapper's call, as the walkthrough shows it
 CALL = {'accept': 'accept', 'review': 'review', 'confirmed': 'set by a reviewer', 'model': 'review (chosen by a model)',
         'no match': 'no match'}
@@ -246,9 +246,9 @@ def carry_over(proposals, profiles, earlier, by_name, other_terms, kind='review 
         if d == 'Change' and e.get('own') and now and _bare(e['own']) == _bare(now):
             # a reviewer's own terms (from a crosswalk) that the mapper now proposes itself
             d, e = 'Accept', {**e, 'proposed': now}
-        if d == 'Reject':
-            carry[pr.column] = {'status': 'carried', 'decision': 'Reject', 'replacement': '',
-                                'note': CARRIED + 'Reject'}
+        if d in ('Reject', 'Leave out'):
+            carry[pr.column] = {'status': 'carried', 'decision': d, 'replacement': '',
+                                'note': CARRIED + d}
         elif d == 'Change':
             term = _term_of(e['replacement'])
             if term and (term in by_name or term in others):
@@ -384,7 +384,7 @@ def write_review_sheet(path, proposals, profiles, terms, review_rows, table_name
     first, last = TOP + 2, TOP + 1 + len(rows)
 
     ws.cell(1, 1, f'Review of the terms proposed for {table_name}').font = Font(bold=True, size=12)
-    ws.cell(2, 1, "Choose Accept, Reject or Change in Reviewer's decision wherever it is highlighted in orange. The rows "
+    ws.cell(2, 1, "Choose Accept, Reject, Change or Leave out in Reviewer's decision wherever it is highlighted in orange. The rows "
                   "the mapper accepted follow, in lighter text (their call is green): check them too. The How to review "
                   "sheet explains each column."
             + (' Decisions from your earlier review are filled in (see Earlier review).' if carry is not None else ''))
@@ -428,7 +428,7 @@ def write_review_sheet(path, proposals, profiles, terms, review_rows, table_name
         dv.add(f'{rcol}{first}:{rcol}{last}')
         ws.add_data_validation(dv)
         dv = DataValidation(type='list', formula1='"' + ','.join(DECISIONS) + '"', allow_blank=True,
-                            showErrorMessage=True, errorTitle='Decision', error='Choose Accept, Reject or Change')
+                            showErrorMessage=True, errorTitle='Decision', error='Choose Accept, Reject, Change or Leave out')
         dv.add(f'{dcol}{first}:{dcol}{last}')
         ws.add_data_validation(dv)
         # A row needs a decision while its decision is empty and the mapper called it review, or an earlier
@@ -518,12 +518,13 @@ def how_to_review(table_name, earlier_name=None):
         'to use it.',
         '- Reject: no proposed term is right. The column is kept in the workbook as your own term (its heading), '
         'as a user-defined field.',
+        '- Leave out: the column is not wanted in the workbook at all, as a FAIRe term or as your own term.',
         "- Change: another term is right. Pick it in Replacement FAIRe term. The drop-down lists the column's best "
         'candidates first (with a MIxS or Darwin Core term first, when the mapper found one, such as '
         '"phosphate (MIxS term)"), then a blank line, then every FAIRe term.',
         '',
-        'A row with no decision is applied as the mapper called it: accepted matches are applied, and matches for '
-        'review are left out.',
+        'A row with no decision is applied as the mapper called it: accepted matches are applied, and a column '
+        'with a match for review, or with no match, is kept as your own term.',
         '',
         'You can sort or filter the rows: each decision is read with its input term, wherever the row is. Do not '
         'delete rows: a column whose row is deleted is kept as your own term.',
@@ -568,7 +569,7 @@ def _matches(n):
 def read_review_sheet(path, by_name, other_terms, log, include_review=False, hold=()):
     """The crosswalk for apply mapping, from a review sheet's decisions: Accept applies the proposed
     term (a FAIRe term, or a MIxS or Darwin Core term), Reject keeps the column as its own term, Change
-    applies the replacement term, and no decision keeps the mapper's call (its matches for review are
+    applies the replacement term, Leave out drops the column (listed in the crosswalk's attrs['leave_out']), and no decision keeps the mapper's call (its matches for review are
     applied with include_review, as for a crosswalk, except for the terms in hold, which wait for a
     decision: apply mapping's held_terms)."""
     with open(path, 'rb') as f:   # a file object, as Galaxy's file names end in .dat
@@ -581,9 +582,10 @@ def read_review_sheet(path, by_name, other_terms, log, include_review=False, hol
         raise ValueError(f"the review sheet needs the columns {', '.join(sorted(need))}; found {', '.join(head)}")
     at = {h: i for i, h in enumerate(head)}
     details = pd.read_excel(path, sheet_name=DETAILS, dtype=str, engine='openpyxl').fillna('')
-    rows, counts, problems, seen = [], {'Accept': 0, 'Reject': 0, 'Change': 0, '': 0}, [], set()
+    rows, counts, problems, seen = [], {'Accept': 0, 'Reject': 0, 'Change': 0, 'Leave out': 0, '': 0}, [], set()
+    leave_out = []                                                      # columns the reviewer left out
     undecided = {'none': 0, 'review': 0, 'held': 0, 'applied': 0, 'accept': 0}   # rows with no decision, by the mapper's call
-    for_review = {'Accept': 0, 'Reject': 0, 'Change': 0, '': 0}         # decisions on the matches for review
+    for_review = {'Accept': 0, 'Reject': 0, 'Change': 0, 'Leave out': 0, '': 0}         # decisions on the matches for review
     by_model = 0                                                        # decisions that follow a model
     carried = 0                                                         # decisions kept from an earlier review
     # Rows are read by their input term, so they can be sorted or filtered in any order.
@@ -613,6 +615,8 @@ def read_review_sheet(path, by_name, other_terms, log, include_review=False, hol
             rows += [{**x, 'predicate_id': 'skos:exactMatch'} for x in main]
         elif decision == 'Reject':
             continue
+        elif decision == 'Leave out':
+            leave_out.append(column)
         elif decision == 'Change':
             term = re.sub(r'\s*\(.*\)\s*$', '', str(r[at[REPLACEMENT]] or '')).strip()
             term = term[6:] if term.startswith('FAIRe:') else term
@@ -654,9 +658,11 @@ def read_review_sheet(path, by_name, other_terms, log, include_review=False, hol
                                    f"{undecided['accept']} of the mapper's accepted matches, applied"
                                    if undecided['accept'] else '') if x)
     log(f"review sheet: {counts['Accept']} accepted, {counts['Reject']} rejected, {counts['Change']} changed"
+        + (f", {counts['Leave out']} left out" if counts['Leave out'] else '')
         + (f", {counts['']} with no decision ({detail})" if counts[''] else ''))
     cw = pd.DataFrame(rows, columns=fm.CROSSWALK_COLUMNS).fillna('')
     # What the reviewer did, for apply mapping's review summary
+    cw.attrs['leave_out'] = leave_out
     cw.attrs['review'] = {'decisions': counts, 'undecided': undecided, 'for_review': for_review, 'by_model': by_model,
                           'carried': carried}
     return cw, problems

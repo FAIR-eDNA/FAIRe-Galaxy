@@ -286,6 +286,7 @@ input.missing{border:2px solid var(--coral);box-shadow:0 0 0 3px var(--coralbg)}
 .from-col{font-size:14px;max-width:46ch}
 button.linkish{min-height:0;padding:0;border:0;background:none;color:var(--sea);font:inherit;font-weight:600;text-decoration:underline;cursor:pointer}
 tr.ringed td{background:var(--sea2);box-shadow:inset 0 2px 0 var(--next),inset 0 -2px 0 var(--next)}
+details.more{margin:8px 0 12px}details.more summary{cursor:pointer;font-weight:600;color:var(--sea)}details.more ul{margin:6px 0 0;padding-left:1.2em;max-width:80ch}details.more li{margin:3px 0}
 </style>
 <section class="step" id="check">
   <h2>5. Check and download</h2>
@@ -592,6 +593,7 @@ function consequence(x) {
   const kept = `kept as your own column, <span class="term">${brk(own)}</span>`;
   if (x.decision === 'Accept') return `Written as ${termHtml(term)}.`;
   if (x.decision === 'Reject') return `Kept as your own column, <span class="term">${brk(own)}</span>. FAIRe-fier will note it as an extra column.`;
+  if (x.decision === 'Leave out') return 'Left out of the workbook.';
   if (x.decision === 'Change') return !x.replacement ? 'Type the FAIRe term to write it as, or choose it from the list.'
     : unknownTerm(x.replacement) ? `<span class="bad-term">${esc(x.replacement)} is not a FAIRe, MIxS or Darwin Core term, so the column would be kept as your own, ${kept.replace('kept as your own column, ', '')}. Choose a term from the list.</span>`
     : `Written as ${termHtml(x.replacement)}.`;
@@ -605,14 +607,21 @@ function drawReview(secs) {
   $('map-out').innerHTML = (S.tableReplaced ? `<div class="msg bad"><strong>You added a new copy of ${esc(S.mapTable)}.</strong> The matches below are from the old copy. Map it again (the button above): your decisions are kept.</div>` : '') +
     (rep ? `<div class="msg bad"><strong>Repeated sample names:</strong> ${esc(rep.rows)} in column ${esc(rep.columns.replace(/^\*/, ''))}, counting rows as your sheet does (the header is row 1). FAIRe-fier will not check a workbook until each sample has its own name. Correct the names in your sample sheet and add it again in step 1 (it replaces this copy), then map it again: your decisions are kept, so you can carry on reviewing meanwhile.</div>` : '') +
     (S.keptNote ? `<div class="msg">${esc(S.keptNote)}</div>` : '') + (S.examples ? `<div class="msg">The example decisions are filled in, each with its reason. They are the review from our trial of this dataset, based on the authors' NCBI submission, data record and answers to our questions. Look them over before you go on.</div>` : '') + `<div class="row"><span id="count">${n ? `${n} decision${n > 1 ? 's' : ''} still needed` : 'No decisions still needed'}</span>${S.demo ? '<button class="quiet" id="authors">Fill in example decisions</button>' : ''}${secs ? `<span class="note">Mapped in ${secs} s.</span>` : ''}</div>
+  <details class="more" id="dec-help"${S.decHelp ? ' open' : ''}><summary>What the decisions do</summary><ul>
+    <li><b>Accept</b> writes the column as the proposed FAIRe term.</li>
+    <li><b>Change</b> writes it as another term, which you type or choose from the list.</li>
+    <li><b>Reject</b> keeps the column under your own heading, as a user-defined field. FAIRe-fier notes it as an extra column.</li>
+    <li><b>Leave out</b> drops the column from the workbook: use it for a column you don't want to share, as a FAIRe term or under its own heading.</li>
+    <li><b>No decision</b> follows the mapper's call: a strong match is written as the proposed term, and a column for review or with no match is kept under your own heading, as for Reject.</li></ul></details>
   <div class="scroll rvbox"><table class="rv stack"><thead><tr><th>Your column</th><th>Examples</th><th>Proposed FAIRe term</th><th>Mapper's call</th><th>Your decision</th></tr></thead><tbody>${
     S.review.map((x, i) => `<tr id="rv${i}" class="${needs(x) ? 'need' : ''}"><td class="term">${brk(x['Input term'])}</td><td class="ex">${esc(x['Example values'])}</td>
     <td>${termHtml(x['Proposed FAIRe term'])}<details class="why"><summary>Why</summary>${esc(x["Mapper's reasoning"])}${x['Also check'] ? '<br>' + esc(x['Also check']) : ''}</details></td>
     <td><span class="call ${x["Mapper's call"].startsWith('review') ? 'review' : ''}">${esc(x["Mapper's call"])}</span></td>
-    <td><select data-i="${i}" class="dec" aria-label="Decision for ${esc(x['Input term'])}"><option value=""></option>${(x['Proposed FAIRe term'] ? ['Accept', 'Reject', 'Change'] : ['Reject', 'Change']).map((d) => `<option${x.decision === d ? ' selected' : ''}>${d}</option>`).join('')}</select>${x.decision === 'Change' ? `<input type="text" data-i="${i}" class="rep${unknownTerm(x.replacement) ? ' bad' : ''}" list="samp-terms" value="${esc(x.replacement)}" placeholder="FAIRe term" aria-label="Replacement for ${esc(x['Input term'])}" style="margin-top:6px;width:100%">` : ''}
+    <td><select data-i="${i}" class="dec" aria-label="Decision for ${esc(x['Input term'])}"><option value="">No decision</option>${(x['Proposed FAIRe term'] ? ['Accept', 'Reject', 'Change', 'Leave out'] : ['Reject', 'Change', 'Leave out']).map((d) => `<option${x.decision === d ? ' selected' : ''}>${d}</option>`).join('')}</select>${x.decision === 'Change' ? `<input type="text" data-i="${i}" class="rep${unknownTerm(x.replacement) ? ' bad' : ''}" list="samp-terms" value="${esc(x.replacement)}" placeholder="FAIRe term" aria-label="Replacement for ${esc(x['Input term'])}" style="margin-top:6px;width:100%">` : ''}
     <div class="then">${consequence(x)}</div>${projectWarning(x)}${x.example ? `<div class="example"><b>Example: ${esc(x.example[0])}.</b> ${esc(x.example[1])}</div>` : ''}</td></tr>`).join('')}</tbody></table></div>` +
     nextButton('methods');
   // changed() first: drawReview replaces the row, so the change no longer reaches the page's own listener
+  $('dec-help').ontoggle = () => { S.decHelp = $('dec-help').open; };
   for (const s of document.querySelectorAll('.dec')) s.onchange = () => { S.review[s.dataset.i].decision = s.value; changed(); drawReview(); };
   for (const s of document.querySelectorAll('.rep')) s.onchange = () => { S.review[s.dataset.i].replacement = s.value.trim(); changed(); drawReview(); };
   if ($('authors')) $('authors').onclick = () => {
@@ -924,7 +933,7 @@ function groupMissing(issues, vals) {
 }
 function fixCell(x, i) {
   if (x.kind === 'info' && x.level !== 'note') return '';
-  if (x.level === 'note') return '<span class="note">Keep each, or take a column out of your sample sheet and build again.</span>';
+  if (x.level === 'note') return '<span class="note">Keep each, or choose Leave out for it in step 2 and build again.</span>';
   const k = sourceRow(x.term), col = k >= 0 ? S.review[k]['Input term'] : '';
   // A project term written from a column of the sample sheet: the column holds a value for each sample, so
   // the match is the mistake, and the place to correct it is the review, in step 2
@@ -994,7 +1003,7 @@ function drawCheck(c, note, vals) {
     : !c.summary?.valid && !nErr ? `<div class="msg bad"><strong>FAIRe-fier did not pass the workbook, but listed no errors.</strong> Its message: ${esc(c.summary?.message || 'none')}<details><summary>FAIRe-fier's log</summary><pre class="scroll" style="white-space:pre-wrap;font-size:13px">${esc(c.log || '')}</pre></details></div>` : '';
   $('check-out').innerHTML = (note ? `<div class="msg">${note}</div>` : '') + unexplained +
     (dup ? '' : `<div class="sum">${card('projectMetadata', 'pm')}${card('sampleMetadata', 'sm')}</div>`) +
-    (issues.length ? `<p class="note">Errors must be corrected before GBIF, OBIS, NCBI or ENA will take the data. Warnings are worth a look. Notes mark columns kept under your own headings, which don't map to FAIRe or MIxS: check you want to include each, as some repositories will not accept extra terms.${fixable ? ' Type a correction beside a problem, then apply your corrections: the page changes the workbook and checks it again.' : ''}</p>
+    (issues.length ? `<p class="note">Errors must be corrected before GBIF, OBIS, NCBI or ENA will take the data. Warnings are worth a look. Notes mark columns kept under your own headings, which don't map to FAIRe or MIxS: check you want to include each, as some repositories will not accept extra terms. To drop one, choose Leave out for it in step 2 and build again.${fixable ? ' Type a correction beside a problem, then apply your corrections: the page changes the workbook and checks it again.' : ''}</p>
     <div class="scroll" style="max-height:560px;overflow-y:auto"><table class="iss stack"><thead><tr><th>Level</th><th>Where</th><th>FAIRe term</th><th>What was found</th><th>Your correction</th></tr></thead><tbody>${
       issues.map((x, i) => `<tr class="${S.fixes[fixKey(x)] ? 'fixed' : ''}"><td><span class="pill ${esc(x.level)}">${esc(x.level)}</span></td><td>${brk(x.worksheet)}<div class="why">${where(x)}</div></td><td>${x.terms ? x.terms.map((t) => `<span class="term">${brk(t)}</span>`).join(', ') : termHtml(x.term)}</td><td>${esc(problem(x))}${x.why ? `<div class="why">${esc(x.why)}</div>` : ''}<div class="why">Found by ${esc(x.source || 'FAIRe-fier')}</div></td><td>${fixCell(x, i)}</td></tr>`).join('')}</tbody></table></div>` +
       (fixable ? `<div class="row"><button id="apply-fixes">Apply my corrections and check again</button><span id="fix-work"></span></div>

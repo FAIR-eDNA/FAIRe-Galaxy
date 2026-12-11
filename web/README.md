@@ -14,8 +14,9 @@ The page follows the FAIRe mapper's steps, then checks and exports the workbook:
 
 1. **Your files.** It works out what each file is (*Prepare files*). *Preview* shows the first rows
    of a table, or lines of a text, so you can check its layout.
-2. **Map sample information.** You review the proposed matches on the page, and each decision says
-   what it will do to the column; it writes the same review sheet as Galaxy, which you can download.
+2. **Map sample information.** You review the proposed matches on the page: Accept, Change, Reject
+   (kept under your own heading) or Leave out (dropped from the workbook). *What the decisions do*
+   explains each, and each decision says what it will do to the column; it writes the same review sheet as Galaxy, which you can download.
    An earlier review sheet, from the page, Galaxy or the Shiny app, carries its decisions over.
 3. **Methods and project**, in three parts in order: *Find primers* and choose the pairs, then
    *Find method details* and choose the values (the reliable ones are ticked), then the values for
