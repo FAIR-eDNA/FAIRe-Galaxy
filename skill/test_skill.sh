@@ -171,12 +171,20 @@ $S --work "$W" table set Date --value "2023-06/2023-10" --where "Code~^(ASB|CHB|
 $S --work "$W" table add-column "Sample type" --value sample > /dev/null
 $S --work "$W" map --dictionary "$E/Dryad_README.md" > /dev/null
 $S --work "$W" decide Code reject > /dev/null
-$S --work "$W" decide Replicate reject > /dev/null
+$S --work "$W" decide Replicate leave-out > /dev/null
 $S --work "$W" decide "Site name" change geo_loc_name > /dev/null
 $S --work "$W" set pcr_0_1 1 > /dev/null
 $S --work "$W" build --otu "$E/Final_ASVTable_withTaxonomy_Filtered.csv" run=run_unknown stage=final > /dev/null
 $S --work "$W" check > /dev/null || true
 $S --work "$W" summary > /dev/null
 check_pass "$W" eelgrass ran
+# Replicate, left out in the review, is not in the workbook; Code, rejected, is kept under its own name
+"$py" - "$W" <<'PY' || { echo "FAIL eelgrass: leave-out"; fail=1; }
+import glob, sys
+from openpyxl import load_workbook
+ws = load_workbook(glob.glob(sys.argv[1] + '/build/*_FAIRe.xlsx')[0], read_only=True)['sampleMetadata']
+heads = {str(v).strip() for row in ws.iter_rows(max_row=6, values_only=True) for v in row if v}
+sys.exit(0 if 'Replicate' not in heads and 'Code' in heads else 1)
+PY
 
 [ $fail = 0 ] && echo "All passed. Outputs in $out" || { echo "Some tests failed. Outputs in $out"; exit 1; }

@@ -26,8 +26,8 @@ Find method details, values for the whole project, Add DNA results and build the
    the review sheet it writes (or paste its Review sheet). Go through it with them:
    - the rows the mapper accepted: a short list, asking if any look wrong;
    - the rows to review, one at a time: what the column holds, what the proposed term means, the
-     question for commonly confused terms (`faire-rules.md`), and the decision (Accept, Reject or
-     Change with the replacement term). The researcher enters each decision in the sheet's
+     question for commonly confused terms (`faire-rules.md`), and the decision (Accept, Reject,
+     Change with the replacement term, or Leave out to drop the column from the workbook). The researcher enters each decision in the sheet's
      *Reviewer's decision* and *Replacement FAIRe term* columns;
    - the *Additional checks to make* sheet: the corrections to make in their table, after which they
      run Map sample information again and give the earlier review sheet so their decisions carry over.
