@@ -104,6 +104,7 @@ TESTED = 'Python 3.10, 3.12 and 3.13; pandas 2.2.2, 2.2.3 and 3.0; numpy 1.26 an
 
 VALUES_HEAD = ['term', 'value', 'assay', 'status', 'source']
 DECISIONS = ('Accept', 'Reject', 'Change')
+COLUMN_DECISIONS = DECISIONS + ('Leave out',)   # a column can also be left out of the workbook
 CALL, DEC, WHY = "Mapper's call", "Reviewer's decision", "Mapper's reasoning"
 
 
@@ -583,9 +584,10 @@ def cmd_decide(args):
     w = work_dir(args)
     load_state(w)
     wb, ws, at = open_review(w)
-    decision = args.decision.capitalize()
-    if decision not in DECISIONS:
-        raise Stop('The decision is accept, reject or change.')
+    decision = re.sub(r'[\s_-]+', ' ', args.decision.strip()).capitalize()
+    decision = 'Leave out' if decision == 'Leave' else decision
+    if decision not in COLUMN_DECISIONS:
+        raise Stop('The decision is accept, reject, change or leave-out.')
     term = (args.term or '').strip()
     if decision == 'Change' and not term:
         raise Stop('Change needs the replacement term, for example: decide "Volume (L)" change samp_vol_we_dna_ext')
@@ -631,6 +633,7 @@ def cmd_decide(args):
     proposed = ws.cell(row, at['Proposed FAIRe term'] + 1).value or ''
     what = {'Accept': f'accepted {proposed}' if proposed else 'accepted',
             'Reject': f"rejected; kept as its own term '{args.column}'",
+            'Leave out': 'left out of the workbook',
             'Change': f'changed to {replacement}'}[decision]
     print(f"{args.column}: {what}. {left} column(s) still to decide.")
     return 0
@@ -1763,6 +1766,8 @@ def cmd_check(args):
         run_tool(MAPPER / 'faire_workbook_cells.py',
                  ['readme-checked', wbk, summ, '--by', 'the AI assistant (FAIRe dataset skill)',
                   '--fix', 'with the assistant (build the workbook again), and check it again'], d, quiet=True)
+        # The README's lines are not a new build: the check still stands, so convert must not ask for another
+        os.utime(summ)
     print('FAIRe-fier ran on ' + wbk.name + '.')
     print(json.dumps(j, indent=1, ensure_ascii=False)[:2500])
     issues = d / 'fairefier_issues.tsv'
@@ -2411,7 +2416,7 @@ def main(argv=None):
 
     p = sub.add_parser('decide', help="record the researcher's decision on a column")
     p.add_argument('column', help='the column heading, as in the table')
-    p.add_argument('decision', help='accept, reject (keep as its own term) or change')
+    p.add_argument('decision', help='accept, reject (keep as its own term), change or leave-out (drop the column)')
     p.add_argument('term', nargs='?', help='for change: the right FAIRe term (or a MIxS term as listed)')
     p.add_argument('--by-model', dest='by_model', action='store_true',
                    help='the researcher agreed with a term the assistant suggested (recorded as such)')

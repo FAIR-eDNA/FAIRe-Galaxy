@@ -170,7 +170,8 @@ terms (`items` flags them), always ask the question given. Record each answer wi
 
 - `decide "Volume (L)" accept`
 - `decide "Volume (L)" change samp_vol_we_dna_ext`
-- `decide "Voyage" reject` (kept under its own name, as a user-defined field)
+- `decide "Voyage" reject` (kept under its own name)
+- `decide "Location" leave-out` (dropped from the workbook)
 
 If a column has no FAIRe term but a MIxS or Darwin Core term is offered, explain it and let the
 researcher choose. If the researcher would rather fill in the review sheet in Excel, give them
