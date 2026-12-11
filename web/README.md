@@ -21,9 +21,13 @@ The page follows the FAIRe mapper's steps, then checks and exports the workbook:
    *Find method details* and choose the values (the reliable ones are ticked), then the values for
    the whole project.
 4. **Add DNA results and build the workbook.**
-5. **Check and download.** The workbook is shown first, with its download button. FAIRe-fier checks
-   it, and you can correct its errors and warnings on the page: the page changes the workbook's cells
-   and checks it again. The corrections are made again if you build the workbook again.
+5. **Check and download.** The workbook is shown first, with its download button. FAIRe-fier's
+   findings and the warnings from building the workbook are in one list, each with a box to correct
+   it where it is shown. The page changes the workbook's cells and checks it again. A value for the
+   project, or for every sample or library, also joins the project values in step 3; a value for one
+   sample is made again each time the workbook is built; a UTC offset for the dates builds it again.
+   Where several samples lack a value for a term that can credibly share one (the other samples share
+   a value, or none has one), they get one box, with the shared value offered.
 
 Hovering over a FAIRe term (or tabbing to it) shows its definition from the checklist. The next step
 is always a violet button, at the end of the step you finish and in the step list beside the page.

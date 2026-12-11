@@ -394,6 +394,30 @@ def apply_fixes(fixes_json):
     return json.dumps({'ok': True, 'made': made, 'not_made': not_made})
 
 
+def sample_values(terms_json):
+    """The values of some terms in the built workbook's sampleMetadata, by sample: {term: {samp_name: value}},
+    so the page can tell whether one value is credible for several samples with none."""
+    from openpyxl import load_workbook
+    terms = json.loads(terms_json)
+    wb = load_workbook(_workbook(), read_only=True)
+    out = {t: {} for t in terms}
+    if 'sampleMetadata' in wb.sheetnames:
+        rows = [list(r) for r in wb['sampleMetadata'].iter_rows(values_only=True)]
+        hr = next((i for i, r in enumerate(rows[:6]) if 'samp_name' in [str(v).strip() for v in r if v is not None]), None)
+        if hr is not None:
+            head = [str(v).strip() if v is not None else '' for v in rows[hr]]
+            k = head.index('samp_name')
+            for r in rows[hr + 1:]:
+                name = '' if len(r) <= k or r[k] is None else str(r[k]).strip()
+                if not name:
+                    continue
+                for t in terms:
+                    if t in head:
+                        v = r[head.index(t)] if head.index(t) < len(r) else None
+                        out[t][name] = '' if v is None else str(v).strip()
+    wb.close()
+    return json.dumps({'ok': True, 'values': out})
+
 # ---------------------------------------------------------------- 6. Export (the converters written in Python)
 
 def _script(script, argv, folder):
