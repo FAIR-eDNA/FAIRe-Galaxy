@@ -351,7 +351,7 @@ def apply_fixes(fixes_json):
             not_made.append({**f, 'why': f'there is no {sheet} sheet'})
             continue
         rows = [list(r) for r in wb[sheet].iter_rows(values_only=True)]
-        key = 'samp_name' if sheet == 'sampleMetadata' else 'term_name'
+        key = {'sampleMetadata': 'samp_name', 'experimentRunMetadata': 'samp_name'}.get(sheet, 'term_name')
         hr = next((i for i, r in enumerate(rows[:6]) if key in [str(v).strip() for v in r if v is not None]), None)
         if hr is None:
             not_made.append({**f, 'why': f'no {key} heading in {sheet}'})
@@ -359,16 +359,19 @@ def apply_fixes(fixes_json):
         head = [str(v).strip() if v is not None else '' for v in rows[hr]]
         text = (lambda v: '' if v is None else str(v).strip())
         cells = []
-        if sheet == 'sampleMetadata':
+        if sheet in ('sampleMetadata', 'experimentRunMetadata'):
             if term not in head:
-                not_made.append({**f, 'why': f'{term} is not a column of sampleMetadata'})
+                not_made.append({**f, 'why': f'{term} is not a column of {sheet}'})
                 continue
-            c, k = head.index(term), head.index('samp_name')
+            # a row of experimentRunMetadata is a library: named by lib_id, or by its sample
+            k = head.index('lib_id') if sheet == 'experimentRunMetadata' and 'lib_id' in head else head.index('samp_name')
+            c = head.index(term)
             for i, r in enumerate(rows[hr + 1:], hr + 2):
                 if len(r) <= k or text(r[k]) == '':
                     continue
                 v = text(r[c]) if c < len(r) else ''
-                if (record == 'ALL' and v == old) or text(r[k]) == record:
+                if (record == 'ALL' and v == old) or text(r[k]) == record or \
+                        (sheet == 'experimentRunMetadata' and text(r[head.index('samp_name')]) == record):
                     cells.append((i, c + 1))
         else:
             k = head.index('term_name')

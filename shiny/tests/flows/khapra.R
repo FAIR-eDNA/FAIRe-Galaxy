@@ -70,7 +70,8 @@ testServer(app, {
   session$setInputs(ap_utc_offset = "", ap_date_order = "dmy", ap_include_review = FALSE,
                     ap_req_lev = c("HR", "R", "O"), ap_drop_unmapped = FALSE, run_apply = 1)
   res <- rv$res$apply
-  next_is(journey_now(), "Check the workbook")
+  # checked as soon as it is written
+  next_is(journey_now(), if (isTRUE(rv$checked$valid)) "Convert it, if you need to" else "Correct the errors and check again")
   cat("apply ok:", res$ok, "\n"); cat(grep("^WARNING|^INFO: wrote", strsplit(res$log, "\n")[[1]], value = TRUE), sep = "\n")
   session$setInputs(ck_wb = "__current__", ck_version = "auto", run_fairefier = 1)
   fr <- rv$res$fairefier

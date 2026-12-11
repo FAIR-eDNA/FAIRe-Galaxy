@@ -57,7 +57,12 @@ testServer(app, {
   wb <- rv$checked$path
   session$setInputs(ck_apply_fixes = 1)
   cat("corrections made:", paste(vapply(rv$fixes, function(m) sprintf("%s|%s -> %s (%d)", m$record, m$term, m$new, m$cells), ""), collapse = "; "), "\n")
-  expect(setequal(vapply(rv$fixes, `[[`, "", "term"), names(val)), "fix boxes: both corrections made")
+  pv_has <- function(term, value) any(rv$pv$term == term & rv$pv$value == value)
+  expect(pv_has("ampliconSize", "180-230") && pv_has("targetTaxonomicAssay", val[["targetTaxonomicAssay"]]),
+         "fix boxes: both corrections go to the project values (d.), for the next build")
+  expect(sum(rv$pv$term == "ampliconSize") == 1, "fix boxes: the amplicon size given for Fish16S is replaced, not given twice")
+  expect(!length(rv$fixes), "fix boxes: no correction left to make again by hand")
+  expect(!wb_stale(), "fix boxes: the corrected workbook is not out of date")
   expect(identical(rv$checked$path, wb), "fix boxes: the same workbook is checked again")
   d2 <- read_tsv(rv$res$fairefier$outputs$issues)
   cat("errors after correcting:", paste(d2$term[d2$level == "error"], collapse = ", "), "\n")

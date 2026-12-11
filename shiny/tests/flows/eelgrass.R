@@ -60,7 +60,8 @@ testServer(app, {
   res <- rv$res$apply
   cat("apply ok:", res$ok, "\n")
   expect(project_value(workbook_facts(rv$workbook), "pcr_0_1") == "1", "metabarcoding: the workbook has pcr_0_1 = 1")
-  next_is(journey_now(), "Check the workbook")
+  # checked as soon as it is written
+  next_is(journey_now(), if (isTRUE(rv$checked$valid)) "Convert it, if you need to" else "Correct the errors and check again")
   cat(grep("^WARNING|^INFO: wrote", strsplit(res$log, "\n")[[1]], value = TRUE), sep = "\n")
   session$setInputs(ck_wb = "__current__", ck_version = "auto", run_fairefier = 1)
   cat(grep("Success|Error", strsplit(rv$res$fairefier$log, "\n")[[1]], value = TRUE), sep = "\n")

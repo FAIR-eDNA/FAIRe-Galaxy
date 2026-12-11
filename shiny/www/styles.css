@@ -470,3 +470,9 @@ h6.group-head { margin: 0.6rem 0 0.1rem; font-weight: 600; color: var(--faire-na
   padding: 0.6rem 0.9rem; margin: 0.6rem 0; font-size: 0.88rem; }
 .example-decisions p { margin-bottom: 0.3rem; }
 .example-decisions ul { margin-bottom: 0; padding-left: 1.2rem; }
+
+/* Check page: the findings table, with a box for each correction */
+#fairefier_issues input.ck-fix { min-width: 13rem; }
+#fairefier_issues td.ck-msg { min-width: 16rem; }
+#fairefier_issues td.ck-term { white-space: nowrap; }
+#fairefier_issues .ck-now { font-size: 0.85rem; color: #555; }
