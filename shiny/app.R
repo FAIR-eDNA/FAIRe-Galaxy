@@ -25,7 +25,7 @@ local({
   shiny::onStop(function() compiler::enableJIT(jit))
 })
 
-APP_VERSION <- "0.11.2"
+APP_VERSION <- "0.12.0"
 
 # Colours from the logo: petrol, teal, navy, red, orange and yellow (darkened where white text sits
 # on them, to keep it readable).
@@ -95,7 +95,11 @@ server <- function(input, output, session) {
                        pv = data.frame(term = character(), value = character(), assay = character()),
                        md_prov = data.frame(term = character(), assay = character(), value = character(),
                                             proposed = character(), tier = character()),
-                       otu_n = 1, lib_n = 1, amp_n = 0, block_version = 0, demo = "", eo_mapping = NULL, eo_changes = NULL)
+                       otu_n = 1, lib_n = 1, amp_n = 0, block_version = 0, demo = "", eo_mapping = NULL, eo_changes = NULL,
+                       fixes = list())
+  # What has been typed in the Check page's correction boxes and not yet applied, by sheet|record|term: kept
+  # outside rv, so that typing does not draw the table again
+  fix_drafts <- new.env()
 
   # ------------------------------------------------------------ shared helpers
   file_href <- function(path) {
@@ -263,6 +267,7 @@ server <- function(input, output, session) {
       rv$files <- c(rv$files[names(rv$files) != basename(f)], add_to_library(file.path(sd, "files"), basename(f), f))
     }
     rv$demo <- id; rv$demo_examples <- FALSE
+    rv$fixes <- list(); rm(list = ls(fix_drafts), envir = fix_drafts)   # corrections were for the earlier data
     # The values for the whole project start empty: the person finds them in the demonstration's files
     # with find primers and find method details, and types the rest, as with their own data.
     rv$pv <- rv$pv[0, , drop = FALSE]
@@ -2090,6 +2095,13 @@ server <- function(input, output, session) {
     if (res$ok && file.exists(res$outputs$workbook)) {
       set_workbook(res$outputs$workbook, "written by the FAIRe mapper")
       rv$written <- Sys.time()
+      # The corrections made on the Check page, made again in the new workbook
+      if (length(rv$fixes)) {
+        ans <- apply_fixes_to(res$outputs$workbook, lapply(rv$fixes, function(m) m[c("sheet", "record", "term", "old", "new")]))
+        n <- length(ans$made)
+        if (!is.null(ans) && n) notify_info(sprintf("Your %d correction%s from the Check page %s made again in the new workbook.",
+                                                    n, if (n == 1) "" else "s", if (n == 1) "was" else "were"), duration = 10)
+      }
     }
   }
   observeEvent(input$run_apply, apply_clicked())
@@ -2138,7 +2150,10 @@ server <- function(input, output, session) {
   observeEvent(input$run_fairefier, {
     wb <- picked_workbook("ck_wb")
     if (is.null(wb)) return(notify_error("Choose a workbook.", "ck_wb"))
-    res <- with_run("Checking the workbook", run_fairefier(sd, wb, input$ck_version))
+    do_check(wb)
+  })
+  do_check <- function(wb) {
+    res <- with_run("Checking the workbook", run_fairefier(sd, wb, input$ck_version %||% "auto"))
     rv$res$fairefier <- res
     # Which workbook was checked, when, and with what result: the journey's check stage reads it
     s <- if (file.exists(res$outputs$summary %||% "")) tryCatch(jsonlite::fromJSON(res$outputs$summary), error = function(e) NULL)
@@ -2148,7 +2163,7 @@ server <- function(input, output, session) {
         identical(normalizePath(wb, winslash = "/", mustWork = FALSE), normalizePath(rv$workbook, winslash = "/", mustWork = FALSE)))
       run_python(tool_path("faire_mapper", "faire_workbook_cells.py"),
                  c("readme-checked", wb, res$outputs$summary, "--by", "the FAIRe tools app",
-                   "--fix", "in the app (the Check page links each one to where it is set), then build the workbook again and check it"),
+                   "--fix", "on the Check page of the app, where each has a box for its correction, or where its value is set, then check it again"),
                  dirname(wb), timeout = 120)
     dup <- regmatches(res$log %||% "", regexec("Duplicate samp_name in sampleMetadata worksheet: '([^']+)'", res$log %||% ""))[[1]]
     rv$checked <- if (length(dup)) list(path = wb, time = Sys.time(), valid = FALSE, errors = NA, repeated_name = dup[2])
@@ -2156,7 +2171,8 @@ server <- function(input, output, session) {
       path = wb, time = Sys.time(), valid = isTRUE(s$valid),
       errors = sum(vapply(intersect(c("projectMetadata", "sampleMetadata", "experimentRunMetadata"), names(s)),
                           function(sh) as.numeric(s[[sh]]$errors %||% 0), numeric(1))))
-  })
+    invisible(res)
+  }
   # Repositories refuse a dataset without every mandatory term: said on the Convert page, more strongly
   # when the last FAIRe-fier check in this session did not pass
   output$cv_mandatory_warning <- renderUI({
@@ -2203,7 +2219,13 @@ server <- function(input, output, session) {
                   "accept extra terms. fairefier_highlighted.xlsx, below, is your workbook with each problem cell",
                   "filled yellow (warning), red (error) or blue (an extra column, kept under your own heading)",
                   "and a note on the cell giving the message."),
-        DTOutput("fairefier_issues")),
+        DTOutput("fairefier_issues"),
+        if ("fix" %in% names(tryCatch(issues_to_fix(), error = function(e) NULL))) tagList(
+          div(class = "mt-2", actionButton("ck_apply_fixes", "Apply my corrections and check again",
+                                           class = "btn-primary", icon = icon("pen"))),
+          help_text("Type a correction in the box beside a problem, or use the value FAIRe-fier suggests, then apply.",
+                    "The corrections change the workbook here, and are made again when you write the workbook again",
+                    "in the FAIRe mapper. To have them next time too, correct your sample table or project values as well."))),
       result_ui(res))
   })
   # The column of the sample table a FAIRe term was written from, by the review as it stands: an accepted
@@ -2258,16 +2280,98 @@ server <- function(input, output, session) {
                "build again, and give the project value in d. ", link)
       else paste0("From your column <b>", e(from[i]), "</b>. If the match is wrong: ", link)
     }, character(1))
+    # The box for a correction, typed here: for one sample (or the project), the value to write; for every
+    # sample, the value for the empty cells, or the value to replace the one shown in every sample. None for
+    # a note, or for a project term written from a column of the table (there the match is the mistake).
+    now <- trimws(if ("input" %in% names(d)) ifelse(is.na(d$input), "", as.character(d$input)) else rep("", nrow(d)))
+    sug <- trimws(if ("suggested" %in% names(d)) ifelse(is.na(d$suggested), "", as.character(d$suggested)) else rep("", nrow(d)))
+    made <- isolate(rv$fixes)
+    d$fix <- vapply(seq_len(nrow(d)), function(i) {
+      if (identical(d$level[i], "note") || (nzchar(from[i]) && identical(d$worksheet[i], "projectMetadata"))) return("")
+      key <- fix_key(d, i)
+      all <- identical(d$record[i], "ALL") && identical(d$worksheet[i], "sampleMetadata")
+      label <- if (all) { if (nzchar(now[i])) paste("Replace", now[i], "in every sample with") else "Value for every sample" } else "Correct value"
+      had <- if (exists(key, envir = fix_drafts, inherits = FALSE)) get(key, envir = fix_drafts) else made[[key]]$new %||% ""
+      paste0(
+        sprintf(paste0("<input type='text' class='form-control form-control-sm ck-fix' data-i='%d' value='%s' placeholder='%s' ",
+                       "aria-label='%s: %s' oninput=\"Shiny.setInputValue('ck_fix_edit', {i: %d, value: this.value}, {priority: 'event'})\">"),
+                i, e(had, attribute = TRUE), e(label, attribute = TRUE), e(label, attribute = TRUE), e(d$term[i], attribute = TRUE), i),
+        if (nzchar(sug[i]))
+          sprintf(paste0("<button type='button' class='btn btn-link btn-sm p-0 ck-use' onclick=\"var el = this.parentNode.querySelector('input.ck-fix'); ",
+                         "el.value = %s; el.dispatchEvent(new Event('input'));\">Use %s</button>"),
+                  e(jsonlite::toJSON(sug[i], auto_unbox = TRUE), attribute = TRUE), e(sug[i])),
+        if (nzchar(now[i]) && !all) sprintf("<div class='ck-now'>Now: %s</div>", e(now[i])))
+    }, character(1))
+    if (!any(nzchar(d$fix))) d$fix <- NULL
     if (!any(nzchar(d$correct))) d$correct <- NULL
     d
   })
+  # A problem's key, sheet|record|term: the same problem keeps its typed correction when the table is drawn again
+  fix_key <- function(d, i) paste(d$worksheet[i], d$record[i], d$term[i], sep = "|")
   output$fairefier_issues <- renderDT({
     d <- issues_to_fix()
-    datatable(d, rownames = FALSE, class = "compact stripe", escape = setdiff(names(d), "correct"),
+    # The box for a correction straight after the term, so it is in view without scrolling the table sideways
+    first <- intersect(c("level", "worksheet", "record", "term", "fix"), names(d))
+    d <- d[, c(first, setdiff(setdiff(names(d), "correct"), first), intersect("correct", names(d))), drop = FALSE]
+    heads <- c("Your correction" = "fix", "Or correct it where it is set" = "correct")
+    datatable(d, rownames = FALSE, class = "compact stripe", escape = setdiff(names(d), c("correct", "fix")),
+              colnames = heads[heads %in% names(d)],
               options = list(scrollX = TRUE, pageLength = 10, autoWidth = TRUE,
-                             columnDefs = list(list(width = "320px", targets = which(names(d) == "message") - 1)))) |>
+                             columnDefs = list(list(width = "320px", targets = which(names(d) == "message") - 1),
+                                               list(width = "220px", targets = which(names(d) == "fix") - 1)))) |>
       formatStyle("level", target = "row",
                   backgroundColor = styleEqual(c("error", "warning", "note"), c("#fde2e1", "#fff4d6", "#e3eefa")))
+  })
+
+  # A correction typed in a box on the Check page, kept until it is applied
+  observeEvent(input$ck_fix_edit, {
+    d <- tryCatch(issues_to_fix(), error = function(e) NULL)
+    i <- as.integer(input$ck_fix_edit$i %||% NA)
+    if (is.null(d) || is.na(i) || i < 1 || i > nrow(d)) return()
+    assign(fix_key(d, i), as.character(input$ck_fix_edit$value %||% ""), envir = fix_drafts)
+  })
+  # Correct cells of a workbook (python/apply_fixes.py, as the web page does); the result, or NULL
+  apply_fixes_to <- function(wb, fixes) {
+    fj <- tempfile("fixes_", tmpdir = dirname(wb), fileext = ".json")
+    oj <- tempfile("fixed_", tmpdir = dirname(wb), fileext = ".json")
+    on.exit(unlink(c(fj, oj)), add = TRUE)
+    writeLines(jsonlite::toJSON(unname(fixes), auto_unbox = TRUE), fj, useBytes = TRUE)
+    r <- run_python(file.path(app_dir(), "python", "apply_fixes.py"), c(tool_path("faire_mapper"), wb, fj, oj),
+                    dirname(wb), timeout = 120)
+    if (!identical(as.numeric(r$status), 0) || !file.exists(oj)) {
+      notify_error(paste("The corrections could not be made:", tail(strsplit(r$output %||% "", "\n")[[1]], 1)))
+      return(NULL)
+    }
+    jsonlite::fromJSON(oj, simplifyVector = FALSE)
+  }
+  observeEvent(input$ck_apply_fixes, {
+    wb <- rv$checked$path %||% ""
+    if (!file.exists(wb)) return(notify_error("Check the workbook first."))
+    d <- issues_to_fix()
+    if (!"fix" %in% names(d)) return()
+    asked <- list()
+    for (i in which(nzchar(d$fix))) {
+      key <- fix_key(d, i)
+      v <- if (exists(key, envir = fix_drafts, inherits = FALSE)) trimws(get(key, envir = fix_drafts)) else ""
+      if (!nzchar(v)) next
+      old <- if (identical(d$record[i], "ALL") && "input" %in% names(d) && !is.na(d$input[i])) trimws(as.character(d$input[i])) else ""
+      asked[[key]] <- list(sheet = d$worksheet[i], record = d$record[i], term = d$term[i], old = old, new = v)
+    }
+    if (!length(asked)) return(notify_warning("Type a correction in a box first."))
+    ans <- withProgress(message = "Correcting the workbook", value = 0.5, apply_fixes_to(wb, asked))
+    if (is.null(ans)) return()
+    fixes <- rv$fixes
+    for (m in ans$made) {
+      key <- paste(m$sheet, m$record, m$term, sep = "|")
+      fixes[[key]] <- m
+      if (exists(key, envir = fix_drafts, inherits = FALSE)) rm(list = key, envir = fix_drafts)
+    }
+    rv$fixes <- fixes
+    cells <- sum(vapply(ans$made, function(m) as.numeric(m$cells), numeric(1)))
+    not <- vapply(ans$not_made, function(m) sprintf("%s (%s)", m$term, m$why), character(1))
+    do_check(wb)
+    notify_info(paste0(sprintf("Corrected %d cell%s, and checked again.", cells, if (cells == 1) "" else "s"),
+                       if (length(not)) paste0(" Not made: ", paste(not, collapse = "; "), ".") else ""), duration = 10)
   })
 
   # From a problem on the Check page to the review row of the column it came from, in c.: brought into
@@ -2837,7 +2941,8 @@ server <- function(input, output, session) {
     unlink(file.path(sd, c("runs", "files", "edna2obis_tables", "project_values.tsv")), recursive = TRUE)
     rv$files <- character(); rv$workbook <- NULL; rv$res <- list(); rv$runs <- list(); rv$identify <- NULL
     rv$map <- NULL; rv$map_args <- NULL; rv$table_replaced <- NULL; rv$profile <- NULL; rv$crosswalk <- NULL; rv$review_saved <- NULL
-    rv$review_saved_d <- NULL; rv$changed <- NULL; rv$written <- NULL
+    rv$review_saved_d <- NULL; rv$changed <- NULL; rv$written <- NULL; rv$fixes <- list()
+    rm(list = ls(fix_drafts), envir = fix_drafts)
     rv$model <- NULL; rv$model_used <- character(); rv$primers <- NULL; rv$demo <- ""; rv$demo_examples <- FALSE; rv$eo_mapping <- NULL; rv$eo_changes <- NULL
     rv$pv <- data.frame(term = character(), value = character(), assay = character())
     rv$md_prov <- rv$md_prov[0, , drop = FALSE]

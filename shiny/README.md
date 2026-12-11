@@ -13,7 +13,7 @@ sheet, to the one the same steps give from the command line (`dev/faire_mapper_s
 the same files and the same values for the whole project.
 
 This version is a demonstration that runs on one computer. It is written so that it can later be
-hosted on a server (see *Hosting later*, below). The current version is 0.11.2 (9 December 2026).
+hosted on a server (see *Hosting later*, below). The current version is 0.12.0 (11 December 2026).
 
 <details>
 <summary><b>Version history</b> (oldest first)</summary>
@@ -170,6 +170,15 @@ page. QIIME 2 is no longer said to need a target_subfragment for each assay on t
 it converts each on its own and names its files by assay, as `tests/conversions.R` now checks on
 FAIRe2QIIME's own test workbook. The Galaxy converters' help says what each needs from the workbook,
 and the assistant's `convert check` reports the same for its conversions.
+
+Version 0.12.0 (11 December 2026), from a trial of the app. On the Check page, each of FAIRe-fier's
+errors and warnings has a box for its correction, beside the term, as on the web page: type the value
+(or use the one FAIRe-fier suggests) and *Apply my corrections and check again* changes the workbook and
+checks it again. For a term missing from every sample, the box takes a value for all of them. The
+corrections are made again when the workbook is written again in *e*. The links to where each value is
+set stay beside the boxes, for corrections that belong in your sample table, the review or the project
+values. A project term written from a column of your table has no box: the match is the mistake, and
+its link goes to the review. `python/apply_fixes.py` makes the corrections, as `web/engine.py` does.
 
 Version 0.11.2 (9 December 2026), from a trial of the app. A sample name used twice is shown in *b*
 with the rows of your table it is in. If FAIRe-fier will not check the workbook for that reason, the
