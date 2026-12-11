@@ -73,7 +73,7 @@ python '$__tool_directory__/faire_mapper_apply.py'
     <inputs>
         <expand macro="table_input"/>
         <param name="crosswalk" type="data" format="tabular,csv,xlsx,txt" label="Review sheet or crosswalk"
-            help="The review workbook from Combine review sheets, or the review sheet (Excel) from Map sample information, with your decisions: Accept, Reject or Change for each column. A review workbook also holds the primers and method values you chose, so you need not give them again below. Or the crosswalk (SSSOM), after review; edited in a spreadsheet and saved as Excel, CSV or tab-separated text is fine. In the crosswalk, rows marked skos:exactMatch are applied: accepted and confirmed matches. A language model's match waits for review, like the matches for review. To confirm a match for review, change its skos:closeMatch to skos:exactMatch. To stop a column being matched, delete its row; the column is then kept as a user-defined field unless you tick the option below to leave such columns out."/>
+            help="The review workbook from Combine review sheets, or the review sheet (Excel) from Map sample information, with your decisions: Accept, Reject, Change or Leave out for each column. A review workbook also holds the primers and method values you chose, so you need not give them again below. Or the crosswalk (SSSOM), after review; edited in a spreadsheet and saved as Excel, CSV or tab-separated text is fine. In the crosswalk, rows marked skos:exactMatch are applied: accepted and confirmed matches. A language model's match waits for review, like the matches for review. To confirm a match for review, change its skos:closeMatch to skos:exactMatch. To stop a column being matched, delete its row; the column is then kept as a user-defined field unless you tick the option below to leave such columns out."/>
         <section name="study" title="Study details" expanded="true" help="What the study is: the assay type, the sample types and the identifiers FAIRe needs.">
             <param name="assay_type" type="select" label="Assay type">
                 <option value="metabarcoding" selected="true">Metabarcoding</option>
@@ -398,6 +398,32 @@ python '$__tool_directory__/faire_mapper_apply.py'
                     <has_text text="pcr_0_1 = 1 (projectMetadata)"/>
                     <has_text text="project values with status review, not applied: pcr_primer_forward, sterilise_method, samp_collect_device"/>
                     <not_has_text text="samp_store_temp = 4"/>
+                </assert_contents>
+            </output>
+        </test>
+        <!-- Leave out: a column the reviewer left out is not in the workbook, while a rejected one is kept
+             under its own heading -->
+        <test expect_num_outputs="2">
+            <param name="table" value="map_round2.csv"/>
+            <param name="crosswalk" value="apply_round2_leave_out.xlsx" ftype="xlsx"/>
+            <section name="study">
+                <param name="sample_types" value="Water"/>
+                <param name="project_id" value="reef_round2"/>
+            </section>
+            <section name="dates">
+                <param name="date_order" value="dmy"/>
+            </section>
+            <output name="log">
+                <assert_contents>
+                    <has_text text="column mapping: 10 accepted, 1 changed, 1 rejected and 1 left out by the reviewer"/>
+                    <has_text text="1 column left out of the workbook, as the reviewer decided: 'Site'"/>
+                </assert_contents>
+            </output>
+            <output name="workbook" ftype="xlsx">
+                <assert_contents>
+                    <has_archive_member path="xl/worksheets/sheet1.xml">
+                        <has_text text="Review applied: 10 accepted, 1 changed, 1 rejected, 1 left out"/>
+                    </has_archive_member>
                 </assert_contents>
             </output>
         </test>
@@ -1693,8 +1719,9 @@ neg_cont_type extraction negative). Columns with no match are kept as user-defin
 **Filling in the form**
 
 1. **Your table and review sheet.** Give the sample sheet you gave to *Map sample information*, and
-   its review sheet with your decisions (Accept, Reject or Change). A column with no decision is
-   applied as the mapper called it. You can give the SSSOM crosswalk instead: its rows marked
+   its review sheet with your decisions (Accept, Reject, Change or Leave out). Reject keeps a column
+   under its own heading, as a user-defined field; Leave out drops it from the workbook. A column with
+   no decision is applied as the mapper called it. You can give the SSSOM crosswalk instead: its rows marked
    skos:exactMatch are applied.
 2. **Study details.** The assay type, the sample types, a project ID (letters, digits, _ or -) and the
    assay names, as in FAIRe-ator. For a targeted assay, leave _ out of the assay names.

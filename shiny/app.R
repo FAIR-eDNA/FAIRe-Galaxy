@@ -25,7 +25,7 @@ local({
   shiny::onStop(function() compiler::enableJIT(jit))
 })
 
-APP_VERSION <- "0.13.0"
+APP_VERSION <- "0.14.0"
 
 # Colours from the logo: petrol, teal, navy, red, orange and yellow (darkened where white text sits
 # on them, to keep it readable).
@@ -950,7 +950,8 @@ server <- function(input, output, session) {
     row_ui <- function(i) {
       x <- r[i, ]
       has_term <- nzchar(x$proposed)
-      dec_choices <- c("No decision" = "", if (has_term) c("Accept" = "Accept"), "Reject" = "Reject", "Change" = "Change")
+      dec_choices <- c("No decision" = "", if (has_term) c("Accept" = "Accept"), "Reject" = "Reject", "Change" = "Change",
+                       "Leave out" = "Leave out")
       dsel <- isolate(input[[dec_id(i)]]) %||% init_choice(r, i, "decision")
       rsel <- isolate(input[[rep_id(i)]]) %||% init_choice(r, i, "replacement")
       lists <- s$choices[[x$input]] %||% list(best = character(), rest = character())
@@ -1051,7 +1052,7 @@ server <- function(input, output, session) {
     rv$crosswalk <- out; rv$crosswalk_from <- from
     rv$review_saved_d <- d[, c("input", "decision", "replacement")]; rv$changed <- Sys.time()
     rv$review_saved <- list(accept = sum(d$decision == "Accept"), reject = sum(d$decision == "Reject"),
-                            change = sum(d$decision == "Change"),
+                            change = sum(d$decision == "Change"), leave_out = sum(d$decision == "Leave out"),
                             open = sum(d$decision == "" & k == "review", na.rm = TRUE),
                             bad = d$input[d$decision == "Change" & !nzchar(d$replacement)],
                             model = sum(d$chosen_by == "model"), time = format(Sys.time(), "%H:%M:%S"))
@@ -1164,7 +1165,8 @@ server <- function(input, output, session) {
     s <- rv$review_saved
     if (is.null(s)) return(NULL)
     div(class = "res-ok", icon("circle-check"),
-        sprintf("Review saved at %s: %d accepted, %d rejected, %d changed.", s$time, s$accept, s$reject, s$change),
+        sprintf("Review saved at %s: %d accepted, %d rejected, %d changed%s.", s$time, s$accept, s$reject, s$change,
+                if (isTRUE(s$leave_out > 0)) sprintf(", %d left out", s$leave_out) else ""),
         if (isTRUE(s$model > 0)) sprintf(" %d of these follow%s the model's suggestions, which the review sheet records.",
                                         s$model, if (s$model == 1) "s" else ""),
         if (s$open) tags$span(sprintf(" %s for review %s no decision, so %s kept as %s own term%s, unless you tick 'Also write the matches still for review' in step e.",
@@ -2231,7 +2233,8 @@ server <- function(input, output, session) {
         tags$h6("Errors, warnings and notes"),
         help_text("Errors must be fixed. Warnings are worth a look. Notes mark columns kept under your own headings,",
                   "which don't map to FAIRe or MIxS: check you want to include each, as some repositories will not",
-                  "accept extra terms. fairefier_highlighted.xlsx, below, is your workbook with each problem cell",
+                  "accept extra terms. To drop one, choose Leave out for it when you review the matches, then",
+                  "write the workbook again. fairefier_highlighted.xlsx, below, is your workbook with each problem cell",
                   "filled yellow (warning), red (error) or blue (an extra column, kept under your own heading)",
                   "and a note on the cell giving the message."),
         div(style = "overflow-x: auto", DTOutput("fairefier_issues")),

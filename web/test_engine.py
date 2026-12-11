@@ -22,7 +22,7 @@ import engine as E  # noqa: E402  (FAIRE_TOOLS and FAIRE_WORK must be set first)
 
 DEMO = ROOT / 'shiny' / 'demo' / 'seames'
 DECISIONS = {'Control_Neg': 'Accept', '*depth': 'Accept', 'samp_vol_we_dna_ext': 'Accept', 'sample_title': 'Reject',
-             'replicate': 'Reject', 'bioproject_accession': 'Reject', 'Location': 'Reject'}
+             'replicate': 'Reject', 'bioproject_accession': 'Reject', 'Location': 'Leave out'}
 VALUES = [('targetTaxonomicAssay', 'Fish (teleosts and elasmobranchs)'), ('recordedBy', 'missing: not provided'),
           ('project_contact', 'Bruce Deagle'), ('institution', 'CSIRO'),
           ('license', 'https://creativecommons.org/licenses/by/4.0/legalcode'), ('samp_vol_we_dna_ext_unit', 'mL')]
@@ -64,7 +64,11 @@ shutil.copy(Path(work) / 'review' / 'review_sheet_reviewed.xlsx', E.IN / 'earlie
 
 def carried_over(r):
     undecided = [x for x in r['review'] if x["Mapper's call"].startswith('review') and not x["Reviewer's decision"]]
-    return None if 'carried over' in r['log'] and not undecided else 'decisions not carried over'
+    if 'carried over' not in r['log'] or undecided:
+        return 'decisions not carried over'
+    loc = next((x for x in r['review'] if x['Input term'] == 'Location'), {})
+    if loc.get("Reviewer's decision") != 'Leave out':
+        return 'Location\'s Leave out not carried over (now ' + repr(loc.get("Reviewer's decision")) + ')'
 
 
 step('Map sample information, with an earlier review',
@@ -89,7 +93,20 @@ settings = {'table': 'SEA-MES_10L_samples.csv', 'header_row': 1, 'assay_type': '
                     {'file': '5_SEA_MES_Fish16S_Tax_Feb_27_2025.csv', 'assay': 'Fish16S', 'run': 'AGRF_2024-12',
                      'stage': 'final'}],
             'library': [{'file': 'filereport_read_run_PRJNA1263580.tsv', 'assay': 'Fish16S', 'filter': '16SFish'}]}
-step('Add DNA results and build the workbook', E.build(json.dumps(settings)))
+def left_out(r):
+    from openpyxl import load_workbook
+    wb = load_workbook(r['workbook'], read_only=True)
+    heads = {str(v).strip() for row in wb['sampleMetadata'].iter_rows(max_row=6, values_only=True) for v in row if v}
+    wb.close()
+    if 'Location' in heads:
+        return 'Location, left out in the review, is in sampleMetadata'
+    if "left out of the workbook, as the reviewer decided: 'Location'" not in r['build_log']:
+        return 'the log does not list Location as left out'
+    if 'replicate' not in heads:
+        return 'replicate, rejected in the review, is not kept as a user-defined field'
+
+
+step('Add DNA results and build the workbook', E.build(json.dumps(settings)), left_out)
 step('FAIRe-fier', E.check(), lambda r: None if all(r['summary'].get(s, {}).get('valid')
                                                     for s in ('projectMetadata', 'sampleMetadata'))
      else 'the workbook fails')

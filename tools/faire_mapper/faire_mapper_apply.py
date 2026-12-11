@@ -95,6 +95,7 @@ class Log:
                          'Mandatory terms with no value': []}
 
         self.review_columns = None    # what the reviewer did with the column mapping's review sheet
+        self.leave_out = []           # the columns the reviewer left out of the workbook
         self.review_details = Counter()   # and with find method details' review sheets: {(tier, outcome): n}
         self.draft_applied = []   # matches for review applied without a decision (include_review)
         self.draft_held = []      # matches for review not applied all the same: Mandatory or commonly confused terms
@@ -134,8 +135,9 @@ def review_lines(log):
     r = log.review_columns
     if r:
         d, u, fr = r['decisions'], r['undecided'], r['for_review']
-        line = (f"column mapping: {d['Accept']} accepted, {d['Change']} changed and {d['Reject']} rejected by the "
-                f"reviewer")
+        line = (f"column mapping: {d['Accept']} accepted, {d['Change']} changed" +
+                (f", {d['Reject']} rejected and {d.get('Leave out', 0)} left out" if d.get('Leave out') else
+                 f" and {d['Reject']} rejected") + " by the reviewer")
         if d['']:
             line += (f"; {d['']} with no decision ({_n(u['accept'], 'strong match', 'strong matches')} applied as proposed, "
                      f"{_n(u['applied'], 'match', 'matches')} for review applied without a decision, "
@@ -194,7 +196,8 @@ def progress(facts, log):
     if left:
         review = ('todo', f"{_n(left, 'match', 'matches')} for review not decided, so kept as your own terms")
     elif d:
-        review = ('done', f"Review applied: {d['Accept']} accepted, {d['Change']} changed, {d['Reject']} rejected")
+        review = ('done', f"Review applied: {d['Accept']} accepted, {d['Change']} changed, {d['Reject']} rejected"
+                          + (f", {d['Leave out']} left out" if d.get('Leave out') else ''))
     else:
         review = ('done', 'Mapped with a crosswalk')
     stages = [
@@ -511,7 +514,7 @@ def write_readme(ws, readme, log, warnings, project_id, stamp, facts):
     r = log.review_columns
     if r:
         d = r['decisions']
-        table.append(['Column mapping', d['Accept'], d['Change'], d['Reject'], d['']])
+        table.append(['Column mapping', d['Accept'], d['Change'], d['Reject'] + d.get('Leave out', 0), d['']])
     m = log.review_details
     for tier, label in (('reliable', 'Method values found reliably'), ('check', 'Method values to check'),
                         ('', 'Method values')):
@@ -521,7 +524,7 @@ def write_readme(ws, readme, log, warnings, project_id, stamp, facts):
     if table:
         ws.append([])
         heading('Decisions on the mapping')
-        top = table_head(['', 'Accepted', 'Changed', 'Rejected', 'Not decided'])
+        top = table_head(['', 'Accepted', 'Changed', 'Rejected or left out', 'Not decided'])
         for row in table:
             ws.append(row)
         if r and r.get('carried'):
@@ -1568,8 +1571,13 @@ def build_workbook(args, df, rows, terms, by_name, log, others=()):
             named[r['column']] = r
     user_fields, empty_cols, renamed, units = [], [], [], {}
     names = set(sample_terms) | set(by_name)
+    gone = set(log.leave_out) | {str(x).strip() for x in log.leave_out}
+    left = [str(c) for c in df.columns if c not in mapped_cols and (c in gone or str(c).strip() in gone)]
+    if left:
+        log.add('Left out', f"{_n(len(left), 'column', 'columns')} left out of the workbook, as the reviewer decided: "
+                            + ', '.join(f"'{c}'" for c in left))
     for c in df.columns:
-        if c in mapped_cols or (args.drop_unmapped and c not in named):
+        if c in mapped_cols or (args.drop_unmapped and c not in named) or str(c) in left:
             continue
         if all(_blank(v) for v in df[c]):
             empty_cols.append(str(c))
@@ -2862,6 +2870,7 @@ def main(argv=None):
                 cw, problems = fr.read_review_sheet(args.crosswalk, by_name, other_terms,
                                                     lambda m: log.add('Inputs', m), args.include_review, hold)
                 log.review_columns = cw.attrs.get('review')
+                log.leave_out = list(cw.attrs.get('leave_out', []))
             except (ValueError, KeyError) as e:
                 raise StopError(f'the review sheet could not be read: {e}')
             for x in problems:

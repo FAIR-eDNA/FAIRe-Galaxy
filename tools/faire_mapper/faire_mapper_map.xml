@@ -414,7 +414,7 @@ python '$__tool_directory__/faire_mapper.py' map
             </output>
         </test>
         <!-- The review sheet: one row per column with example values, the proposed term, score, reasoning,
-             a decision drop-down (Accept, Reject or Change), the mapper's call, a replacement drop-down (best
+             a decision drop-down (Accept, Reject, Change or Leave out), the mapper's call, a replacement drop-down (best
              candidates first, a blank line, then every FAIRe term), and a FAIRe match for review whose
              column has a MIxS term too, which comes first in the replacement list. The mapper's call is
              coloured as in the Shiny app (review yellow, no match grey, accept green), and rows are not
@@ -555,7 +555,7 @@ whole project, go straight to *Add DNA results and build the workbook*.
 
 **Next step: review the matches**
 
-Open the **review sheet** in Excel. Choose Accept, Reject or Change in *Reviewer's decision* wherever
+Open the **review sheet** in Excel. Choose Accept, Reject, Change or Leave out in *Reviewer's decision* wherever
 it is highlighted in orange, and check the rows the mapper accepted too. The *How to review* sheet
 explains each column, and *Additional checks to make* lists what only you can decide, such as
 duplicated sample names or commonly confused terms. Then give the review sheet to **Add DNA results
