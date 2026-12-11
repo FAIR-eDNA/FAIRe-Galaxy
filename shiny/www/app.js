@@ -316,3 +316,62 @@ window.faireToggleGroup = function (id) {
     }
   });
 })();
+
+// The values a FAIRe term allows (R/vocab.R). A box for env_broad_scale, env_local_scale or env_medium
+// searches ENVO as the person types: the server sends back the closest classes, and picking one writes it
+// as "label [ENVO:id]". A FAIRe term's name in the Check page's table, or a link to a term, opens the FAIRe
+// terms panel at that term. The project value box follows the term chosen for it.
+(function () {
+  var ENVO = ['env_broad_scale', 'env_local_scale', 'env_medium'], timer, nextId = 1;
+  function hitsBox(input) {
+    var box = input.nextElementSibling;
+    if (!box || !box.classList.contains('envo-hits')) {
+      box = document.createElement('div'); box.className = 'envo-hits'; input.parentNode.insertBefore(box, input.nextSibling);
+    }
+    return box;
+  }
+  function search(input) {
+    var q = input.value.trim();
+    if (!input.dataset.envoId) input.dataset.envoId = 'envo' + (nextId++);
+    // a value already in "label [ENVO:id]" form, a missing-value term, or too short a wording: no search
+    if (q.length < 2 || /\[ENVO:\d{7,8}\]$/.test(q) || /^(missing|not applicable)/i.test(q)) { hitsBox(input).innerHTML = ''; return; }
+    Shiny.setInputValue('envo_q', { id: input.dataset.envoId, term: input.dataset.envo, q: q, n: Math.random() }, { priority: 'event' });
+  }
+  document.addEventListener('input', function (e) {
+    var el = e.target;
+    if (el && el.matches && el.matches('input[data-envo]')) { clearTimeout(timer); timer = setTimeout(function () { search(el); }, 250); }
+  });
+  document.addEventListener('click', function (e) {
+    var hit = e.target.closest && e.target.closest('.envo-hits button.hit');
+    if (hit) {
+      var box = hit.closest('.envo-hits'), input = box.previousElementSibling;
+      input.value = hit.dataset.value; box.innerHTML = ''; input.focus();
+      input.dispatchEvent(new Event('input', { bubbles: true }));   // the box's own oninput records the value
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+      return;
+    }
+    var t = e.target.closest && e.target.closest('.faire-term, #fairefier_issues td.ck-term');
+    if (t && window.Shiny) {
+      e.preventDefault();
+      var term = t.dataset.term || t.textContent.split(/,| \+ /)[0].trim();
+      Shiny.setInputValue('open_terms', { term: term, n: Math.random() }, { priority: 'event' });
+    }
+  });
+  document.addEventListener('DOMContentLoaded', function () {
+    if (!(window.Shiny && Shiny.addCustomMessageHandler)) return;
+    Shiny.addCustomMessageHandler('envo_hits', function (m) {
+      var input = document.querySelector('input[data-envo-id="' + m.id + '"]');
+      if (input && input.value.trim() === m.q) hitsBox(input).innerHTML = m.html;   // not if typed on meanwhile
+    });
+  });
+  // The project value box (d): FAIRe's values for the chosen term, or a search of ENVO
+  if (window.jQuery) jQuery(document).on('shiny:inputchanged', function (e) {
+    if (e.name === 'pv_add') { var h = document.querySelector('#pv_value + .envo-hits'); if (h) h.innerHTML = ''; return; }
+    if (e.name !== 'pv_term') return;
+    var v = document.getElementById('pv_value'), t = String(e.value || '');
+    if (!v) return;
+    v.setAttribute('list', 'vl-' + t.replace(/[^A-Za-z0-9_-]/g, '_')); v.setAttribute('autocomplete', 'off');
+    if (ENVO.indexOf(t) >= 0) v.dataset.envo = t; else delete v.dataset.envo;
+    v.placeholder = ENVO.indexOf(t) >= 0 ? 'a word to search ENVO, such as sea' : '';
+  });
+})();

@@ -500,11 +500,13 @@ model is used, as agreed; the tools are built so one can be added later (see bel
 | `primers/faire_primers.tsv` | The bundled primer table (553 pairs) and its sources and update steps (`primers/README.md`). Most rows come from Takahashi et al. 2023 and keep its CC BY-NC 4.0 licence |
 | `faire_mapper_identify.xml`, `faire_mapper_profile.xml`, `faire_mapper_map.xml`, `faire_mapper_apply.xml`, `faire_mapper_model.xml`, `faire_method_details.xml`, `macros.xml` | Galaxy tool definitions |
 | `checklist/FAIRe_checklist_v1.0.2.xlsx` | FAIRe checklist, copied unchanged from FAIR-eDNA/FAIRe_checklist |
+| `faire_vocab.py` | The values a FAIRe term allows, for the correction boxes of the Shiny app and the web page: a controlled vocabulary's options from the checklist, FAIRe's missing-value terms, and a search of ENVO for env_broad_scale, env_local_scale and env_medium (not used by the Galaxy tools yet) |
+| `envo/envo-terms.tsv` | Every current class of the Environment Ontology (ENVO, release 2026-10-23, CC0): identifier, label, branch, parents, synonyms and definition, made by `dev/envo/make_envo_terms.py`; searched by `faire_vocab.py` and the AI assistant's `envo` command |
 | `mixs_dwc_terms.tsv` | The MIxS (v7.0.1, CC0) and Darwin Core (CC BY 4.0) terms that FAIRe lacks, suggested for columns with no FAIRe term; built by `dev/faire_mapper_other_terms/build_terms.py`, with each standard's attribution at its top |
 | `checklist/FAIRe_checklist_v1.0.2_FULLtemplate.xlsx` | FAIRe full template, as bundled with FAIRe-ator (the layout apply mapping writes) |
 | `test-data/` | Test files (see below) |
 | `faire_guide.xml` | The guide shown at the end of every FAIRe tool's help (`@HELP_FAIRE_GUIDE@`); a copy of `dev/faire_guide/faire_guide.xml`, updated by `dev/faire_guide/sync.py` |
-| `LICENSE` | MIT licence for the code in this folder. Bundled data keep their own licences: the checklist and full template are CC BY 4.0 (`checklist/LICENSE`), the primer table's sources are listed in `primers/README.md`, and `mixs_dwc_terms.tsv` names its sources and licences (MIxS CC0, Darwin Core CC BY 4.0) at its top |
+| `LICENSE` | MIT licence for the code in this folder. Bundled data keep their own licences: the checklist and full template are CC BY 4.0 (`checklist/LICENSE`), the primer table's sources are listed in `primers/README.md`, `mixs_dwc_terms.tsv` names its sources and licences (MIxS CC0, Darwin Core CC BY 4.0) at its top, and `envo/envo-terms.tsv` is from ENVO (CC0) |
 | `checklist/LICENSE` | The FAIRe checklist's CC BY 4.0 licence |
 | `.shed.yml` | ToolShed metadata (owner `fair-edna`) |
 

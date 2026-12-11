@@ -42,6 +42,14 @@ def step(name, result, check=None):
 
 
 E.reset()
+# The values each term allows, and the ENVO search the correction boxes and the FAIRe terms panel use
+step('Terms, with the values each allows', json.dumps({'ok': True, 'rows': json.loads(E.terms())}),
+     lambda r: None if next(x for x in r['rows'] if x['term'] == 'samp_category')['options'][:2] == ['sample', 'negative control']
+     and next(x for x in r['rows'] if x['term'] == 'env_medium')['options'] == [] else 'options wrong')
+step('Missing-value terms and the ENVO release', E.vocab(),
+     lambda r: None if 'missing: not collected' in r['missing'] and r['envo_release'].startswith('ENVO') else 'vocab wrong')
+step('ENVO search', E.envo_search('env_broad_scale', 'estuary', 5),
+     lambda r: None if r['rows'][0]['value'] == 'estuarine biome [ENVO:01000020]' else f"first hit {r['rows'][0]['value']}")
 for f in ('SEA-MES_10L_samples.csv', '4_SEA-MES_16S_ASV_level_output_with_seq.csv', '5_SEA_MES_Fish16S_Tax_Feb_27_2025.csv',
           'methods.txt', 'SEA-MES_notes.md', 'filereport_read_run_PRJNA1263580.tsv'):
     shutil.copy(DEMO / f, E.IN / f)

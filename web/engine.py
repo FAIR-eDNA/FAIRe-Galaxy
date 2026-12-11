@@ -181,12 +181,34 @@ def _read_review(path):
 
 
 def terms():
-    """Every FAIRe term, for the drop-downs: term, sheet (data_type), section, requirement level, description."""
+    """Every FAIRe term, for the drop-downs and the FAIRe terms panel: term, sheet (data_type), section,
+    requirement level and its condition, description, type, format, unit, the checklist's vocabulary (a list
+    or an ontology's address), the values to offer (options), an example, the source and its URI."""
+    import faire_vocab as fv
     import pandas as pd
     t = pd.read_excel(CHECKLIST, sheet_name='checklist', dtype=str).fillna('')
     return json.dumps([{'term': r['term_name'], 'sheet': r['data_type'], 'section': r['section'],
-                        'level': r['requirement_level_code'], 'description': r['description']}
+                        'level': r['requirement_level_code'], 'condition': r['requirement_level_condition'],
+                        'description': r['description'], 'type': r['term_type'], 'format': r['fixed_format'],
+                        'unit': r['unit'], 'vocab': r['controlled_vocabulary_options'],
+                        'options': fv.options(r['controlled_vocabulary_options']), 'example': r['example'],
+                        'source': r['source'], 'uri': r['URI']}
                        for _, r in t.iterrows() if r['term_name']])
+
+
+def vocab():
+    """FAIRe's missing-value terms, the ENVO release bundled and where each env_ term's classes are in ENVO."""
+    import faire_vocab as fv
+    return json.dumps({'ok': True, 'missing': fv.MISSING, 'envo_release': fv.envo()['release'],
+                       'envo_roots': fv.ENVO_ROOTS})
+
+
+def envo_search(term, query, limit=8):
+    """ENVO classes for a wording, those that suit the term first (faire_vocab.search)."""
+    import faire_vocab as fv
+    rows, n = fv.search(query, term, int(limit))
+    keep = ('id', 'label', 'value', 'fits', 'definition', 'synonyms', 'parents')
+    return json.dumps({'ok': True, 'found': n, 'rows': [{k: r[k] for k in keep} for r in rows]})
 
 
 def save_review(decisions_json):
@@ -417,6 +439,7 @@ def sample_values(terms_json):
                         out[t][name] = '' if v is None else str(v).strip()
     wb.close()
     return json.dumps({'ok': True, 'values': out})
+
 
 # ---------------------------------------------------------------- 6. Export (the converters written in Python)
 

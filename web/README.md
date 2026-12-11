@@ -28,7 +28,15 @@ The page follows the FAIRe mapper's steps, then checks and exports the workbook:
    project, or for every sample or library, also joins the project values in step 3; a value for one
    sample is made again each time the workbook is built; a UTC offset for the dates builds it again.
    Where several samples lack a value for a term that can credibly share one (the other samples share
-   a value, or none has one), they get one box, with the shared value offered.
+   a value, or none has one), they get one box, with the shared value offered. A box for a term with a
+   list of values offers FAIRe's values and the missing-value terms, and the boxes for env_broad_scale,
+   env_local_scale and env_medium search ENVO as you type (the tools' `faire_vocab.py`, with the ENVO
+   release in `tools/faire_mapper/envo/`).
+
+*FAIRe terms and resources*, in the header, opens every term of the checklist, searchable, with its
+definition, whether it is needed, its format and allowed values (with an ENVO search for the env_
+terms), and links to the FAIRe guidelines and other resources. Clicking a term's name anywhere on the
+page opens it there.
 
 Hovering over a FAIRe term (or tabbing to it) shows its definition from the checklist. The next step
 is always a violet button, at the end of the step you finish and in the step list beside the page.
