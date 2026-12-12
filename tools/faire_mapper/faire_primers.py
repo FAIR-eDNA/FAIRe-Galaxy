@@ -894,6 +894,18 @@ def read_review_sheet(path):
 OUT_COLUMNS = ['query', 'matched_by', 'candidates_for_query'] + COLUMNS
 
 
+SPECIES = re.compile(r'\b[A-Z][a-z]+ [a-z]{3,}\b')
+
+
+def assay_target(row):
+    """targetTaxonomicAssay to propose for a pair found in the methods. FAIRe means the taxa the primers
+    target (Chordata, Metazoa). A metabarcoding pair whose record names species (Sabella spallanzanii for the
+    COI pair mlCOIintF/jgHCO2198) took them from a targeted study that used the pair, so none is proposed and
+    the person gives it; a targeted assay's species, and a group name, are kept."""
+    v = row.get('targetTaxonomicAssay') or ''
+    return '' if row.get('assay_type') == 'metabarcoding' and SPECIES.search(v) else v
+
+
 def write_candidates(path, rows):
     # pairs found in a methods text also say how likely each is (the last column)
     extra = ['how_likely'] if any('how_likely' in r for r in rows) else []
@@ -971,6 +983,7 @@ def main(argv=None):
         text = '\n\n'.join(parts)
         found = how_likely(text_candidates(t, text))
         for e in found:
+            e['targetTaxonomicAssay'] = assay_target(e)
             # evidence as one line each, whatever line breaks the text (a PDF, say) had inside it
             e['evidence'] = [' '.join(str(x).split()) for x in e['evidence']]
             print(f"{e['assay_name'] or '-'} {e['pcr_primer_name_forward']}/{e['pcr_primer_name_reverse']} "

@@ -12,15 +12,21 @@ visits. To try it first, press *Use the SEA-MES example*.
 
 The page follows the FAIRe mapper's steps, then checks and exports the workbook:
 
-1. **Your files.** It works out what each file is (*Prepare files*). *Preview* shows the first rows
-   of a table, or lines of a text, so you can check its layout.
+1. **Your files.** It works out what each file is (*Prepare files*), and *Use it as* lets you change it,
+   which changes where the file is offered. *Preview* shows the first rows of a table, or lines of a
+   text, so you can check its layout.
 2. **Map sample information.** You review the proposed matches on the page: Accept, Change, Reject
    (kept under your own heading) or Leave out (dropped from the workbook). *What the decisions do*
    explains each, and each decision says what it will do to the column; it writes the same review sheet as Galaxy, which you can download.
+   The mapper's calls are counted and coloured above the table: review (coral), no match (grey) and accept (green).
    An earlier review sheet, from the page, Galaxy or the Shiny app, carries its decisions over.
 3. **Methods and project**, in three parts in order: *Find primers* and choose the pairs, then
-   *Find method details* and choose the values (the reliable ones are ticked), then the values for
-   the whole project.
+   *Find method details* and choose the values (those marked *accept* are ticked; each env_ term's
+   options are one choice, with *None of these*), then the values for the whole project. There, the
+   mandatory terms still missing are listed first, for each assay where a term is an assay's; boxes
+   for terms with a list offer FAIRe's values; and values for a sample term are in their own group,
+   *For every sample*, each with a choice of rows: every sample including controls, the samples only,
+   or none (you give it in your sample sheet).
 4. **Add DNA results and build the workbook.**
 5. **Check and download.** The workbook is shown first, with its download button. FAIRe-fier's
    findings and the warnings from building the workbook are in one list, each with a box to correct

@@ -54,7 +54,8 @@ installers, ask your IT support before the workshop.
    primers* on `Dryad_README.md` alone first. It names only "the Leray et al. (2013) primer set": how
    many published pairs fit that? Then run it on the README and `eelgrass_notes.md`, which gives the
    sequences in the authors' QIIME 2 script. Add the exact match, renaming its assay *LerayCOI*, and
-   check what it adds in the table on the right: is Sabella spallanzanii the right target taxon?
+   check what it adds in the table on the right: it proposes no target taxon for this pair. What do
+   these primers target (targetTaxonomicAssay)? Give it for *LerayCOI* in step 3.
    Then go on to *2. Find the other method details*: the reliable values come ticked. Check sequencing_location against the
    notes, and add them. In step 3, give the mandatory terms still missing in their fields.
 6. **e. DNA results and the workbook**: the species table is filled in as otuFinal. Build the workbook and read

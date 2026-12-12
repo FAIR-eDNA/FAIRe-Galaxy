@@ -13,7 +13,7 @@ sheet, to the one the same steps give from the command line (`dev/faire_mapper_s
 the same files and the same values for the whole project.
 
 This version is a demonstration that runs on one computer. It is written so that it can later be
-hosted on a server (see *Hosting later*, below). The current version is 0.17.0 (12 December 2026).
+hosted on a server (see *Hosting later*, below). The current version is 0.18.0 (13 December 2026).
 
 <details>
 <summary><b>Version history</b> (oldest first)</summary>
@@ -170,6 +170,11 @@ page. QIIME 2 is no longer said to need a target_subfragment for each assay on t
 it converts each on its own and names its files by assay, as `tests/conversions.R` now checks on
 FAIRe2QIIME's own test workbook. The Galaxy converters' help says what each needs from the workbook,
 and the assistant's `convert check` reports the same for its conversions.
+
+Version 0.18.0 (13 December 2026) goes with FAIRe mapper 0.22.0: a value for every assay reaches each
+assay without its own, and *Find primers* no longer proposes a species as a metabarcoding pair's
+targetTaxonomicAssay, so the eelgrass demonstration asks you to give *Metazoa* for LerayCOI. The Darwin
+Core form offers GBIF or OBIS (whose checks include GBIF's), without GBIF and OBIS.
 
 Version 0.17.0 (12 December 2026) goes with FAIRe mapper 0.21.0, which also offers the ENVO classes the
 methods name (peatland, seamount, waterhole). In d., each env_ term's options are one choice, with *None of

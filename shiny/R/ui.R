@@ -868,7 +868,7 @@ convert_page <- function() {
               uiOutput("dw_taxa_ui")),
             layout_columns(
               col_widths = c(4, 4, 4),
-              selectInput("dw_target", "Publishing to", c("GBIF" = "gbif", "OBIS" = "obis", "GBIF and OBIS" = "both")),
+              selectInput("dw_target", "Publishing to", c("GBIF" = "gbif", "OBIS (its checks include GBIF's)" = "obis")),
               textInput("dw_country_code", "Country code (optional)", placeholder = "for example AU"),
               checkboxInput("dw_absences", term_label("Write absences (targeted assays)", "absences"), TRUE)),
             help_text("The country code is worked out from geo_loc_name for most countries; give it if the report says",

@@ -182,7 +182,9 @@ table.raw td:first-child{color:var(--mute);text-align:right;position:sticky;left
 @container (max-width:660px){.rv thead{display:none}.rv tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.rv td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;min-width:0!important}.rv td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-size:12px}.rv td:empty{display:none}}
 .rv tr.need{background:var(--coralbg)}
 .call{font-size:13px;padding:2px 8px;border-radius:10px;background:var(--sea2);white-space:nowrap}
-.call.review{background:var(--coral);color:#fff}
+.call.review{background:var(--coral);color:#fff}.call.accept{background:var(--okbg);color:var(--ok)}.call.nomatch{background:var(--sea2);color:var(--mute)}
+.pv input.pvv,.pv select.pvs{width:100%}
+.calls{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 10px}.calls .call{font-size:14px;padding:3px 10px}
 .ex{color:var(--mute);font-size:14px;max-width:26ch;overflow-wrap:anywhere}
 .why{font-size:13px;color:var(--mute);margin-top:4px}
 #count{font-weight:600}
@@ -196,7 +198,7 @@ table.raw td:first-child{color:var(--mute);text-align:right;position:sticky;left
 </style>
 <section class="step" id="map">
   <h2>2. Map sample information</h2>
-  <p class="lead">The mapper matches each column of your sample sheet to a FAIRe term. Check every match. Those marked <span class="call review">review</span> need your decision. Matches the mapper accepted are used as proposed unless you decide otherwise. Hover over a term, or tab to it, to read its FAIRe definition.</p>
+  <p class="lead">The mapper matches each column of your sample sheet to a FAIRe term. Check every match. Those marked <span class="call review">review</span> need your decision. Matches the mapper accepted are used as proposed unless you decide otherwise. Hover over a FAIRe term, or tab to it, to read its definition.</p>
   <dl class="legend">
     <div><dt>Accept</dt><dd>Your column is written under the proposed FAIRe term.</dd></div>
     <div><dt>Reject</dt><dd>Your column keeps its own heading, at the right of sampleMetadata. FAIRe-fier notes it as an extra column, and some repositories will not accept extra terms.</dd></div>
@@ -213,6 +215,7 @@ table.raw td:first-child{color:var(--mute);text-align:right;position:sticky;left
   <p class="note" style="margin-top:-6px">An earlier review sheet, from this page, Galaxy or the FAIRe tools app, carries its decisions over: only new columns, and those whose proposed term has changed, are left for you.</p>
   <div class="f note" style="margin-bottom:6px">Sample types</div>
   <div class="chips" id="m-st"></div>
+  <p class="note" style="margin-top:4px">Other includes all the sample-type-specific fields in the workbook.</p>
   <div class="row"><button id="run-map" disabled>Map sample information</button><span id="map-work"></span></div>
   <div id="map-out"></div>
 </section>
@@ -265,13 +268,14 @@ input.missing{border:2px solid var(--coral);box-shadow:0 0 0 3px var(--coralbg)}
   </li>
   <li class="part later" id="p-details"><span class="no">3b</span>
     <h3>Find method details, and choose the values to keep</h3>
-    <p class="note">Then the search reads your methods for the other FAIRe terms: filters, extraction kits, volumes and the like.</p>
+    <p class="note">Then the search reads your methods for the other FAIRe terms, such as filters, extraction kits and volumes, and proposes a value for each.</p>
     <div class="row" style="margin:0"><button id="run-details" disabled>Find method details</button><span id="details-work"></span></div>
     <div id="details-out"></div>
   </li>
   <li class="part later" id="p-values"><span class="no">3c</span>
   <h3>Values for the whole project <small class="note" id="pv-n"></small></h3>
   <p class="note">The pairs and values you added are here, with any others you type. Check them, and give the mandatory terms still missing.</p>
+  <div id="pv-missing"></div>
   <div class="scroll" style="max-height:440px;overflow-y:auto;border:1px solid var(--line);border-radius:8px"><table class="pv stack"><thead><tr><th>FAIRe term</th><th>Value</th><th></th></tr></thead><tbody id="pv-body"></tbody></table></div>
   <div class="row">
     <label class="f">FAIRe term<input type="text" id="pv-term" list="proj-terms" placeholder="e.g. project_contact"></label>
@@ -279,7 +283,6 @@ input.missing{border:2px solid var(--coral);box-shadow:0 0 0 3px var(--coralbg)}
     <label class="f">Assay (if for one)<input type="text" id="pv-assay" style="width:9em"></label>
     <button class="quiet" id="pv-add">Add</button>
   </div>
-  <div id="pv-missing" class="note"></div>
   </li></ol>
   <div id="methods-next"></div>
   <datalist id="proj-terms"></datalist><datalist id="samp-terms"></datalist>
@@ -330,7 +333,7 @@ details.more{margin:8px 0 12px}details.more summary{cursor:pointer;font-weight:6
   <p class="lead">FAIRe-fier checks the workbook against the FAIRe checklist as soon as it is built. A pass means the format is right; it does not check that the values are true.</p>
   <div id="final" hidden></div>
   <div id="check-out" class="note">Build the workbook first.</div>
-  <div class="also"><span class="note">Also:</span><button class="quiet" id="dl-hl" disabled>FAIRe-fier's marked copy</button><button class="quiet" id="dl-rv" disabled>The review sheet</button></div>
+  <div class="also"><span class="note">Also:</span><button class="quiet" id="dl-hl" hidden>FAIRe-fier's marked copy, with its findings coloured</button><button class="quiet" id="dl-rv" disabled>Your step 2 review sheet, to reuse your decisions</button></div>
   <div id="check-next"></div>
   <p class="note" id="about">The same tools run in Galaxy and the FAIRe tools app, from <a href="https://github.com/FAIR-eDNA/FAIRe-Galaxy">FAIR-eDNA/FAIRe-Galaxy</a>.</p>
 </section>
@@ -375,7 +378,7 @@ details.more{margin:8px 0 12px}details.more summary{cursor:pointer;font-weight:6
     <div class="card" data-ex="dwc"><h3>Darwin Core for GBIF or OBIS</h3>
       <p class="note">A Darwin Core Archive of occurrences with their DNA data, and a report of what to check before you publish.</p>
       <div class="fields">
-        <label class="f">Check for<select id="x-d-target"><option value="gbif">GBIF</option><option value="obis">OBIS</option><option value="both">Both</option></select></label>
+        <label class="f">Check for<select id="x-d-target"><option value="gbif">GBIF</option><option value="obis">OBIS (its checks include GBIF's)</option></select></label>
         <label class="f">Country code (if not clear from geo_loc_name)<input type="text" id="x-d-cc" placeholder="e.g. AU"></label>
         <label class="f">Dataset title<input type="text" id="x-d-title"></label>
         <label class="f">Contact given name<input type="text" id="x-d-given"></label>
@@ -649,12 +652,36 @@ async function addFiles(list) {
   clearInterval(timers['files-out']);
   S.kinds = Object.fromEntries(r.rows.map((x) => [x.file, x.kind]));
   $('files-out').innerHTML = `<div class="scroll"><table class="stack"><thead><tr><th>File</th><th>What it looks like</th><th>Use it as</th><th></th></tr></thead><tbody>${
-    r.rows.map((x, i) => `<tr><td>${esc(x.file)}</td><td><span class="kind">${esc(x.kind)}</span><div class="why">${esc(x['looks like'])}</div></td><td>${esc(x['give it as'])}</td>
+    r.rows.map((x, i) => `<tr><td>${esc(x.file)}</td><td><span class="kind">${esc(x.kind)}</span><div class="why">${esc(x['looks like'])}</div></td><td>${kindChoice(x.file, x.kind)}</td>
     <td><button class="quiet small" data-peek="${esc(x.file)}" data-out="fp${i}" aria-label="Preview ${esc(x.file)}">Preview</button></td></tr><tr class="peekrow"><td colspan="4" id="fp${i}"></td></tr>`).join('')}</tbody></table></div><p class="note">Worked out in ${r.seconds} s.</p>` +
     nextButton('map');
   fillFileChoices(); done('files'); setNext('map');
   if (S.tableReplaced) { $('m-table').value = S.mapTable; drawReview(); }
 }
+// What each file is used as, with the step it goes to: the search's guess, which the person can change
+const KIND_USE = [['sample table', 'Sample table', 'step 2, the table to map'], ['OTU or ASV table', 'OTU or ASV table', 'step 4'],
+  ['taxonomy table', 'Taxonomy table', 'step 4, beside its OTU table'], ['library table', 'Library table', 'step 4'],
+  ['text', 'Methods text', 'step 3'], ['crosswalk', 'Earlier review sheet', 'step 2'], ['not recognised', 'Not used', '']];
+function kindChoice(file, kind) {
+  const known = KIND_USE.some(([k]) => k === kind);
+  const opts = (known ? [] : [[kind, kind, '']]).concat(KIND_USE);
+  const place = (opts.find(([k]) => k === kind) || [])[2];
+  return `<select data-kind="${esc(file)}" aria-label="Use ${esc(file)} as">${opts.map(([k, label]) =>
+    `<option value="${esc(k)}"${k === kind ? ' selected' : ''}>${esc(label)}</option>`).join('')}</select>` +
+    (place ? `<div class="why">In ${esc(place)}</div>` : '');
+}
+document.addEventListener('change', (e) => {
+  const sel = e.target.closest?.('select[data-kind]');
+  if (!sel) return;
+  const f = sel.dataset.kind, k = sel.value;
+  S.kinds[f] = k;
+  S.otus = S.otus.filter((o) => o.file !== f || k === 'OTU or ASV table');
+  if (k === 'OTU or ASV table' && !S.otus.some((o) => o.file === f)) S.otus.push({ file: f, stage: 'final', run: '', taxa: '', sequences: '' });
+  const place = (KIND_USE.find(([x]) => x === k) || [])[2];
+  sel.nextElementSibling?.classList.contains('why') ? (sel.nextElementSibling.textContent = place ? `In ${place}` : '')
+    : place && sel.insertAdjacentHTML('afterend', `<div class="why">In ${esc(place)}</div>`);
+  fillFileChoices();
+});
 function fillFileChoices() {
   const opt = (kinds, blank) => (blank ? '<option value="">None</option>' : '') + S.files.filter((f) => !kinds || kinds.includes(S.kinds?.[f])).map((f) => `<option>${esc(f)}</option>`).join('');
   $('m-table').innerHTML = opt(['sample table']) || opt();
@@ -683,7 +710,9 @@ const DEMO = { dir: 'demo/seames/', files: ['SEA-MES_10L_samples.csv', '4_SEA-ME
     replicate: ['Reject', 'It repeats sample_title. It is not a count of replicates, so it is not biological_rep.'],
     bioproject_accession: ['Reject', 'The BioProject reaches associatedSequences from the sequencing run report, so this column is not needed.'],
     Location: ['Reject', 'Station names (N33.2, S3.1), not where the samples were sequenced.'] },
-  values: [['targetTaxonomicAssay', 'Fish (teleosts and elasmobranchs)'], ['recordedBy', 'missing: not provided'], ['project_contact', 'Bruce Deagle'], ['institution', 'CSIRO'], ['license', 'https://creativecommons.org/licenses/by/4.0/legalcode'], ['samp_vol_we_dna_ext_unit', 'mL']] };
+  // recordedBy is left out: no file says who collected the water, so it shows as missing, for you to give a name
+  // or a missing-value term. targetTaxonomicAssay is the Fish16S assay's (the third item, for one assay).
+  values: [['targetTaxonomicAssay', 'Fish (teleosts and elasmobranchs)', 'Fish16S'], ['project_contact', 'Bruce Deagle'], ['institution', 'CSIRO'], ['license', 'https://creativecommons.org/licenses/by/4.0/legalcode'], ['samp_vol_we_dna_ext_unit', 'mL']] };
 $('demo').onclick = async () => {
   S.demo = true; $('demo').disabled = true;
   // a copy whose host does not serve .tsv keeps the file as .tsv.txt
@@ -748,6 +777,15 @@ function consequence(x) {
   if (x["Mapper's call"].startsWith('review')) return `Not decided yet: ${kept}, until you decide.`;
   return `Written as ${termHtml(term)}, as the mapper proposes.`;
 }
+// The mapper's call on each column, coloured the same way everywhere: review (coral), accept (green), no match (grey)
+const callClass = (c) => String(c || '').startsWith('review') ? 'review' : c === 'no match' ? 'nomatch' : 'accept';
+function callCounts() {
+  const n = { review: 0, nomatch: 0, accept: 0 };
+  for (const x of S.review) n[callClass(x["Mapper's call"])]++;
+  return `<div class="calls" aria-label="The mapper's calls">${n.review ? `<span class="call review">${n.review} for review</span>` : ''}` +
+    `${n.nomatch ? `<span class="call nomatch">${n.nomatch} with no match</span>` : ''}` +
+    `${n.accept ? `<span class="call accept">${n.accept} accepted by the mapper</span>` : ''}</div>`;
+}
 function drawReview(secs) {
   const n = S.review.filter(needs).length;
   const rep = (S.checks || []).find((c) => c.check === 'repeated sample names');
@@ -760,10 +798,10 @@ function drawReview(secs) {
     <li><b>Reject</b> keeps the column under your own heading, as a user-defined field. FAIRe-fier notes it as an extra column.</li>
     <li><b>Leave out</b> drops the column from the workbook: use it for a column you don't want to share, as a FAIRe term or under its own heading.</li>
     <li><b>No decision</b> follows the mapper's call: a strong match is written as the proposed term, and a column for review or with no match is kept under your own heading, as for Reject.</li></ul></details>
-  <div class="scroll rvbox"><table class="rv stack"><thead><tr><th>Your column</th><th>Examples</th><th>Proposed FAIRe term</th><th>Mapper's call</th><th>Your decision</th></tr></thead><tbody>${
+  ${callCounts()}<div class="scroll rvbox"><table class="rv stack"><thead><tr><th>Your column</th><th>Examples</th><th>Proposed FAIRe term</th><th>Mapper's call</th><th>Your decision</th></tr></thead><tbody>${
     S.review.map((x, i) => `<tr id="rv${i}" class="${needs(x) ? 'need' : ''}"><td class="term">${brk(x['Input term'])}</td><td class="ex">${esc(x['Example values'])}</td>
     <td>${termHtml(x['Proposed FAIRe term'])}<details class="why"><summary>Why</summary>${esc(x["Mapper's reasoning"])}${x['Also check'] ? '<br>' + esc(x['Also check']) : ''}</details></td>
-    <td><span class="call ${x["Mapper's call"].startsWith('review') ? 'review' : ''}">${esc(x["Mapper's call"])}</span></td>
+    <td><span class="call ${callClass(x["Mapper's call"])}">${esc(x["Mapper's call"])}</span></td>
     <td><select data-i="${i}" class="dec" aria-label="Decision for ${esc(x['Input term'])}"><option value="">No decision</option>${(x['Proposed FAIRe term'] ? ['Accept', 'Reject', 'Change', 'Leave out'] : ['Reject', 'Change', 'Leave out']).map((d) => `<option${x.decision === d ? ' selected' : ''}>${d}</option>`).join('')}</select>${x.decision === 'Change' ? `<input type="text" data-i="${i}" class="rep${unknownTerm(x.replacement) ? ' bad' : ''}" list="samp-terms" value="${esc(x.replacement)}" placeholder="FAIRe term" aria-label="Replacement for ${esc(x['Input term'])}" style="margin-top:6px;width:100%">` : ''}
     <div class="then">${consequence(x)}</div>${projectWarning(x)}${x.example ? `<div class="example"><b>Example: ${esc(x.example[0])}.</b> ${esc(x.example[1])}</div>` : ''}</td></tr>`).join('')}</tbody></table></div>` +
     nextButton('methods');
@@ -816,13 +854,13 @@ $('run-details').onclick = async () => {
   const lastOf = {};
   S.details.forEach((x, i) => { if (ENVO_TERMS[x.term]) lastOf[x.term] = i; });
   const envNote = Object.keys(lastOf).length ? ` For ${Object.keys(lastOf).join(', ')}, the search offers a few ENVO classes from the setting your methods describe: choose the one that best describes your samples, or None of these and choose your own later in 3c or on the Check page.` : '';
-  $('details-out').innerHTML = `<div class="msg">${S.details.length} values found. The <span class="pill reliable">reliable</span> ones (${nr}) are ticked, ready to add: the search found them in a clear statement, such as a kit's name. Check the others, marked <span class="pill check">check</span>, against the sentence they came from, shown below each value, and tick those you want.${envNote} Hover over a term to read its FAIRe definition.</div>
-  <div class="scroll" style="max-height:520px;overflow-y:auto"><table class="md stack"><thead><tr><th><span class="note">Keep</span></th><th>FAIRe term</th><th>Value found</th><th>How reliable</th></tr></thead><tbody>${
+  $('details-out').innerHTML = `<div class="msg">${S.details.length} values found. Those marked <span class="call accept">accept</span> (${nr}) are ticked, ready to add: the search found each in a clear statement, so it proposes them with confidence. Check the others, marked <span class="call review">review</span>, against the sentence they came from, shown below each value, and tick those you want.${envNote} Hover over a FAIRe term to read its definition.</div>
+  <div class="scroll" style="max-height:520px;overflow-y:auto"><table class="md stack"><thead><tr><th><span class="note">Keep</span></th><th>FAIRe term</th><th>Value found</th><th>Mapper's call</th></tr></thead><tbody>${
     S.details.map((x, i) => {
       const env = ENVO_TERMS[x.term];
       const pick = env ? `<input type="radio" name="md-env-${esc(x.term)}" id="md${i}" aria-label="Choose ${esc(x.value)} for ${esc(x.term)}">`
         : `<input type="checkbox" id="md${i}" ${x.confidence === 'reliable' ? 'checked' : ''} aria-label="Keep ${esc(x.term)}">`;
-      const row = `<tr><td>${pick}</td><td>${termHtml(x.term)}${x.assay ? `<div class="why">${esc(x.assay)}</div>` : ''}</td><td>${esc(x.value)}<div class="why">${esc((x.evidence || '').slice(0, 200))}</div></td><td><span class="pill ${esc(x.confidence)}">${esc(x.confidence || 'unknown')}</span></td></tr>`;
+      const row = `<tr><td>${pick}</td><td>${termHtml(x.term)}${x.assay ? `<div class="why">${esc(x.assay)}</div>` : ''}</td><td>${esc(x.value)}<div class="why">${esc((x.evidence || '').slice(0, 200))}</div></td><td><span class="call ${x.confidence === 'reliable' ? 'accept' : 'review'}">${x.confidence === 'reliable' ? 'accept' : 'review'}</span></td></tr>`;
       return row + (env && lastOf[x.term] === i ? `<tr><td><input type="radio" name="md-env-${esc(x.term)}" id="md-none-${esc(x.term)}" checked aria-label="None of these for ${esc(x.term)}"></td><td>${termHtml(x.term)}</td><td><label for="md-none-${esc(x.term)}">None of these</label><div class="why">Leave ${esc(x.term)} for now, and give your own ENVO class in 3c or on the Check page, where you can search ENVO.</div></td><td></td></tr>` : '');
     }).join('')}</tbody></table></div>
   <div class="row"><button class="quiet" id="add-md">Add the ticked values to the project values</button><span id="md-added"></span></div>`;
@@ -847,10 +885,21 @@ const PV_GROUPS = [
   ['Lab methods: sample preparation, extraction, PCR and detection', ['Sample preparation', 'Nucleic acid extraction', 'PCR', 'Targeted assay detection']],
   ['Library preparation and sequencing', ['Library preparation sequencing']],
   ['Bioinformatics', ['Bioinformatics', 'OTU/ASV']],
-  ['Other terms', []]];
+  ['Other terms', []],
+  ['For every sample', []]];
+// A value for a sampleMetadata term goes to every row of the sample sheet: its group comes second, and each value
+// says which rows take it (FAIRe's rule by default: the samples only where FAIRe asks only the samples)
+const SAMPLE_GROUP = PV_GROUPS.length - 1, GROUP_ORDER = [0, SAMPLE_GROUP, 1, 2, 3, 4, 5, 6];
+const isSampleTerm = (term) => !isPrimerTerm(term) && S.terms.find((t) => t.term === term)?.sheet === 'sampleMetadata';
+const faireSamplesOnly = (term) => { const c = String(S.terms.find((t) => t.term === term)?.condition || '').toLowerCase();
+  return c.includes('unless') && c.includes('negative control'); };
+const appliesTo = (p) => p.applies_to || (faireSamplesOnly(p.term) ? 'samples' : 'all');
+const APPLIES = [['all', 'Every sample, including controls'], ['samples', 'Samples only, not controls'],
+  ['none', "None: I'll give the values in my sample sheet"]];
 const isPrimerTerm = (t) => /^(pcr_primer_|target)/.test(t) || t === 'ampliconSize';
 function pvGroup(term) {
   if (isPrimerTerm(term)) return 2;
+  if (isSampleTerm(term)) return SAMPLE_GROUP;
   const sec = S.terms.find((t) => t.term === term)?.section;
   const g = PV_GROUPS.findIndex(([, secs]) => secs.includes(sec));
   return g < 0 ? PV_GROUPS.length - 1 : g;
@@ -858,21 +907,25 @@ function pvGroup(term) {
 function pvRows() {
   const order = (term) => { const k = S.terms.findIndex((t) => t.term === term); return k < 0 ? 1e6 : k; };
   const rows = S.pv.map((p, i) => ({ ...p, i, g: pvGroup(p.term) }));
-  rows.sort((a, b) => a.g - b.g || (a.g === 2 ? a.assay.localeCompare(b.assay) : 0) || order(a.term) - order(b.term)
+  const rank = (g) => GROUP_ORDER.indexOf(g);
+  rows.sort((a, b) => rank(a.g) - rank(b.g) || (a.g === 2 ? a.assay.localeCompare(b.assay) : 0) || order(a.term) - order(b.term)
     || a.assay.localeCompare(b.assay));
   let html = '', g = -1, assay = null, band = 0;
   for (const p of rows) {
     if (p.g !== g) {
       g = p.g; assay = null; band = 0;
       const n = rows.filter((r) => r.g === g).length;
-      html += `<tr class="pv-grp"><th colspan="3">${esc(PV_GROUPS[g][0])} <span class="note">${n} value${n === 1 ? '' : 's'}</span></th></tr>`;
+      html += `<tr class="pv-grp"><th colspan="3">${esc(PV_GROUPS[g][0])} <span class="note">${n} value${n === 1 ? '' : 's'}</span>${g === SAMPLE_GROUP
+        ? '<div class="note" style="font-weight:400">Each is written to the rows of your sample sheet that you choose, where a column of the sheet does not give it.</div>' : ''}</th></tr>`;
     }
     if (g === 2 && p.assay !== assay) {   // each assay's primers and targets, set apart from the next
       if (assay !== null) band = 1 - band;
       assay = p.assay;
       html += `<tr class="pv-assay band${band}"><td colspan="3">${p.assay ? `Assay <strong>${esc(p.assay)}</strong>` : 'Every assay'}</td></tr>`;
     }
-    html += `<tr class="${g === 2 ? `in-assay band${band}` : ''}"><td>${termHtml(p.term)}${p.assay ? `<div class="why">for ${esc(p.assay)}</div>` : ''}</td><td><textarea rows="1" data-i="${p.i}" class="pvv" aria-label="Value of ${esc(p.term)}${p.assay ? ` for ${esc(p.assay)}` : ''}">${esc(p.value)}</textarea></td><td><button class="quiet small" data-i="${p.i}" aria-label="Remove ${esc(p.term)}${p.assay ? ` for ${esc(p.assay)}` : ''}">Remove</button></td></tr>`;
+    html += `<tr class="${g === 2 ? `in-assay band${band}` : ''}"><td>${termHtml(p.term)}${p.assay ? `<div class="why">for ${esc(p.assay)}</div>` : ''}</td><td>${vocabAttrs(p.term) ? `<input type="text" data-i="${p.i}" class="pvv"${vocabAttrs(p.term)} value="${esc(p.value)}" aria-label="Value of ${esc(p.term)}${p.assay ? ` for ${esc(p.assay)}` : ''}">`
+      : `<textarea rows="1" data-i="${p.i}" class="pvv" aria-label="Value of ${esc(p.term)}${p.assay ? ` for ${esc(p.assay)}` : ''}">${esc(p.value)}</textarea>`}${g === SAMPLE_GROUP
+      ? `<select data-i="${p.i}" class="pvs" aria-label="Rows that take ${esc(p.term)}" style="margin-top:6px">${APPLIES.map(([k, l]) => `<option value="${k}"${appliesTo(p) === k ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>` : ''}</td><td><button class="quiet small" data-i="${p.i}" aria-label="Remove ${esc(p.term)}${p.assay ? ` for ${esc(p.assay)}` : ''}">Remove</button></td></tr>`;
   }
   return html;
 }
@@ -884,19 +937,38 @@ function drawPv() {
   const fit = (el) => { el.style.height = 'auto'; el.style.height = `${el.scrollHeight + 2}px`; };
   for (const el of document.querySelectorAll('.pvv')) {
     el.onchange = () => { S.pv[el.dataset.i].value = el.value; };
+    if (el.tagName !== 'TEXTAREA') continue;
     el.oninput = () => fit(el);
     requestAnimationFrame(() => fit(el));
   }
   for (const el of $('pv-body').querySelectorAll('button')) el.onclick = () => { S.pv.splice(el.dataset.i, 1); drawPv(); };
+  for (const el of $('pv-body').querySelectorAll('.pvs')) el.onchange = () => { S.pv[el.dataset.i].applies_to = el.value; changed(); };
   const have = new Set(S.pv.map((p) => p.term)), skip = new Set(['project_id', 'assay_name', 'assay_type', 'checkls_ver']);
   const mb = $('m-type').value === 'metabarcoding';
   if (mb) skip.add('pcr_0_1');   // the build gives 1 for a metabarcoding study
-  const miss = S.terms.filter((t) => t.sheet === 'projectMetadata' && t.level === 'M' && !have.has(t.term) && !skip.has(t.term)
-    && !(mb && t.section === 'Targeted assay detection')).map((t) => t.term);
-  $('pv-missing').innerHTML = (miss.length ? `Mandatory project terms with no value yet: ${miss.map(termHtml).join(', ')}` : 'Every mandatory project term has a value.') +
+  // a term of an assay (primers and targets) is missing for each assay with no value of its own, unless one is
+  // given for every assay
+  const assays = [...new Set(S.pv.map((p) => p.assay).filter(Boolean))];
+  const miss = [];
+  for (const t of S.terms.filter((t) => t.sheet === 'projectMetadata' && t.level === 'M' && !skip.has(t.term)
+    && !(mb && t.section === 'Targeted assay detection'))) {
+    if (pvGroup(t.term) === 2 && assays.length > 1 && !S.pv.some((p) => p.term === t.term && !p.assay)) {
+      for (const a of assays) if (!S.pv.some((p) => p.term === t.term && p.assay === a)) miss.push([t.term, a]);
+    } else if (!have.has(t.term)) miss.push([t.term, '']);
+  }
+  $('pv-missing').innerHTML = (miss.length ? `<div class="msg bad"><strong>Mandatory terms with no value yet (${miss.length}).</strong> Give each below,
+    or a missing-value term such as <em>missing: not collected</em> if it was not recorded:<div class="row" style="margin:8px 0 0;gap:6px">${
+      miss.map(([t, a]) => `<button type="button" class="quiet small" data-miss="${esc(t)}" data-miss-assay="${esc(a)}">${esc(t)}${a ? ` for ${esc(a)}` : ''}</button>`).join('')}</div></div>`
+      : '<div class="msg">Every mandatory project term has a value.</div>') +
     (S.demo ? ' <button class="quiet" id="demo-pv">Add the example values</button>' : '');
+  for (const b of $('pv-missing').querySelectorAll('[data-miss]')) b.onclick = () => {
+    $('pv-term').value = b.dataset.miss; $('pv-assay').value = b.dataset.missAssay;
+    $('pv-term').dispatchEvent(new Event('change')); $('pv-value').focus();
+  };
   if ($('demo-pv')) $('demo-pv').onclick = () => {
-    for (const [t, v] of DEMO.values) setPv(t, v, '');
+    // a value for one assay goes to it when that assay is in use, else to every assay
+    const inUse = new Set(S.pv.map((p) => p.assay).filter(Boolean));
+    for (const [t, v, a] of DEMO.values) setPv(t, v, a && inUse.has(a) ? a : '');
     for (const p of S.pv) if (p.term === 'ampliconSize' && p.value.startsWith('~')) p.value = '180-230';
     drawPv();
   };
@@ -1220,7 +1292,8 @@ function drawCheck(c, note, vals) {
       await $('run-build').onclick();
     } else await runCheck(said);
   };
-  $('dl-hl').disabled = !c.highlighted;
+  // the marked copy only differs from the workbook when FAIRe-fier marked an error or a warning
+  $('dl-hl').hidden = !(c.highlighted && (c.issues || []).some((x) => ['error', 'warning'].includes(String(x.level).toLowerCase())));
   $('check-next').innerHTML = nextButton('export', 'Next, if you are submitting: export the workbook');
   setNext(c.summary?.valid ? 'export' : dup ? 'files' : 'check',
     c.summary?.valid ? 'Export (optional)' : dup ? 'Add the corrected sample sheet' : 'Correct the errors');
