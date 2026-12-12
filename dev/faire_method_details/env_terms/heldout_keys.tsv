@@ -52,3 +52,13 @@ savanna_waterholes	schenekar_savanna	env_medium	fresh water [ENVO:00002011]|pond
 madagascar_air	smith_madagascar_air	env_broad_scale	tropical moist broadleaf forest biome [ENVO:01000228]|terrestrial biome [ENVO:00000446]	draft
 madagascar_air	smith_madagascar_air	env_local_scale	rainforest [ENVO:01001949]|tropical forest [ENVO:01001803]|forest [ENVO:01001243]|tropical lower montane forest [ENVO:01000393]|tropical upper montane forest [ENVO:01000392]	draft
 madagascar_air	smith_madagascar_air	env_medium	air [ENVO:00002005]	draft
+liu	liu	env_local_scale	ocean floor [ENVO:00000426]	added after the first run: a sibling of sea floor
+yee	yee	env_broad_scale	marine biome [ENVO:00000447]|freshwater river biome [ENVO:01000253]	added after the first run: two sites each in the sea water and fresh water zones
+guiana_soil	mbmg_188340	env_broad_scale	forest biome [ENVO:01000174]|savanna biome [ENVO:01000178]	added after the first run: missed when writing the key
+schistosomes	mbmg_197780	env_local_scale	water body [ENVO:00000063]	added after the first run: the sites are ponds, lakes and reservoirs together
+jarrah_soil	brace_2026_jarrah_soil	env_broad_scale	forest biome [ENVO:01000174]	added after the first run: missed when writing the key
+jarrah_soil	brace_2026_jarrah_soil	env_medium	surface soil [ENVO:02000059]	added after the first run: the top 10 cm was sampled
+nordic_deepsea	hestetun	env_local_scale	canyon [ENVO:00000169]|submarine canyon [ENVO:00000267]	added after the first run: one dive sampled a canyon on the seamount
+svalbard	heuvel_svalbard	env_local_scale	sea floor [ENVO:00000482]|ocean floor [ENVO:00000426]	added after the first run: sediment was sampled
+savanna_waterholes	schenekar_savanna	env_broad_scale	woodland biome [ENVO:01000175]	added after the first run: the reserve is savanna and woodland
+madagascar_air	smith_madagascar_air	env_broad_scale	forest biome [ENVO:01000174]	added after the first run: missed when writing the key

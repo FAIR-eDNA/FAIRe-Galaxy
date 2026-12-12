@@ -1,7 +1,8 @@
 """The values a FAIRe term allows, for the boxes where a person corrects a workbook: the options of a
 controlled vocabulary or Boolean term (from the FAIRe checklist), FAIRe's missing-value terms, and a search
 of the Environment Ontology (ENVO) for env_broad_scale, env_local_scale and env_medium, whose values are
-ENVO classes written as "label [ENVO:id]".
+ENVO classes written as "label [ENVO:id]". It also finds the ENVO classes a sentence names, which find method
+details offers for those terms (named_classes).
 
 The ENVO table (envo/envo-terms.tsv) is made from an ENVO release by dev/envo/make_envo_terms.py, so the
 search needs no internet. The ranking is the AI assistant's (skill/faire-dataset/scripts/faire_session.py,
@@ -121,3 +122,123 @@ def search(query, term=None, limit=12):
     rows = [dict(e['rows'][i], fits=fits(e['rows'][i]['branch'], term) if term else '',
                  value=f"{e['rows'][i]['label']} [{i}]") for i in order[:limit]]
     return rows, len(order)
+
+
+# ------------------------------------------------------------------ ENVO classes a text names
+# Find method details offers, for the env_ terms, the ENVO classes whose labels or synonyms the methods use
+# (peatland, seamount, waterhole, taiga). Labels count over synonyms; a synonym shared by more than two
+# classes, a one-word synonym that is an everyday word, and the classes below are not used.
+
+# Classes that are things, not settings (a table, a tote bag, a television set)
+NAME_SKIP_ANCESTORS = {'manufactured product', 'piece of furniture', 'paper product', 'toilet fixture', 'vehicle',
+                       'planetary structural layer', 'swimming pool', 'organic material', 'anthropogenic litter'}
+# Materials of the laboratory, and classes too general or too administrative to describe a setting
+NAME_SKIP_LABELS = {
+    'distilled water', 'sterile water', 'tap water', 'gel', 'plastic', 'paint', 'gasoline', 'oil', 'concrete',
+    'metallic material', 'outer space', 'liquid water', 'astrogeological ice', 'astrogeological gas', 'water ice',
+    'gaseous environmental material', 'stagnant water', 'planetary landmass', 'habitat', 'undersea feature',
+    'cultivated environment', 'environmental system', 'ecosystem', 'ecoregion', 'biota', 'litter',
+    'anthropogenic litter', 'national geopolitical entity', 'administrative region', 'populated place',
+    'human settlement', 'construction', 'layer', 'particle', 'room', 'house', 'building', 'school building', 'road',
+    'star', 'research station', 'water intake', 'power plant', 'elevated landform', 'marine environment',
+    'dioxygen dissolved in marine water', 'buffer zone', 'protected area', 'IUCN national park',
+    'area designated as a nature reserve', 'game reserve', 'area of protected biodiversity', 'park',
+    'woodland area', 'city', 'concrete exterior wall'}
+# Everyday words that are also ENVO labels or synonyms: never enough alone
+NAME_SKIP_WORDS = set("""table well field core cores tube tubes bag bags run runs range ranges side current currents
+den source tissue tissues pump vacuum facility bottle bottles track trail trails space spaces branch branches course
+reach fork ice wet gas oil metal biomass human humans village deep point points land ground bar cage cages pool pools
+platform gaps channel slope summit peak plateau hollow hollows burrow burrows clearing water waters island islands
+islet cycle cycles spoon spoons tile tiles pellet pellets cork snow trough basin basins drainage watershed catchment
+reserve preserve canopy reef reefs wood farm farms rock rocks sand boulder boulders cobble silt clay gravel
+tributary tributaries sea seas ocean mountain mountains hill hills coast sound inlet lock cut cuts state states key
+star house road building layer room bank banks litter""".split())
+NAME_COMMON = set("""broad stand stands down falls bluff flat drop bottom bottoms embayment intersection mount
+benches bench environment environments ecosystem ecosystems silva burn scrub shrub elevation prefecture particles
+terrace settlement settlements bahia""".split())
+NAME_SHORT = {'bog', 'fen'}   # short synonyms worth using
+ENV_TERMS = ('env_broad_scale', 'env_local_scale', 'env_medium')
+_NAMES = {}
+
+
+def _ancestors(i, rows, by_label):
+    seen, todo = set(), [i]
+    while todo:
+        for p in rows[todo.pop()]['parents'].split('; '):
+            if p and p not in seen:
+                seen.add(p)
+                if p in by_label:
+                    todo.append(by_label[p])
+    return seen
+
+
+def _plurals(ws):
+    """The wording, and with its last word plural, so 'stream' also finds 'streams'."""
+    *head, last = ws
+    out = [tuple(ws)]
+    if len(last) > 2 and not last.endswith('s'):
+        out.append(tuple(head + [last[:-1] + 'ies' if last.endswith('y') and last[-2] not in 'aeiou' else last + 's']))
+        if last.endswith(('sh', 'ch', 'x')):
+            out.append(tuple(head + [last + 'es']))
+    return out
+
+
+def name_index():
+    """{tuple of words: {(term, ENVO id)}}: the labels and usable synonyms of the classes that suit each env_ term
+    (a biome also without the word 'biome', so 'tundra' finds the tundra biome)."""
+    if not _NAMES:
+        rows = envo()['rows']
+        by_label = {r['label']: i for i, r in rows.items()}
+        labels, synonyms = {}, {}
+        for i, r in rows.items():
+            if r['label'] in NAME_SKIP_LABELS or NAME_SKIP_ANCESTORS & _ancestors(i, rows, by_label):
+                continue
+            for term in ENV_TERMS:
+                if fits(r['branch'], term) != 'fits':
+                    continue
+                if term == 'env_local_scale' and 'environmental material' in r['branch']:
+                    continue   # a material (seawater, soil) is a medium
+                names = [(r['label'], labels)] + [
+                    (x, synonyms) for x in r['synonyms'].split(' | ') if ' ' in x.strip()
+                    or ((len(x) >= 4 or x.lower() in NAME_SHORT) and x.lower() not in NAME_COMMON)]
+                if term == 'env_broad_scale':
+                    names += [(n[:-len(' biome')], d) for n, d in names if n.endswith(' biome')]
+                for n, d in names:
+                    ws = _words(n)
+                    if ws and ' '.join(ws) not in NAME_SKIP_WORDS:
+                        for p in _plurals(ws):
+                            d.setdefault(p, set()).add((term, i))
+        _NAMES.update(labels)
+        for k, v in synonyms.items():
+            if k not in _NAMES and len({i for _, i in v}) <= 2:
+                _NAMES[k] = v
+    return _NAMES
+
+
+def named_classes(text, longest=6):
+    """The ENVO classes a sentence names, longest wording first: [(term, id, (start, end), in a place name)].
+    A wording is in a place name when a word of it is capitalised (not the sentence's first word) outside a
+    quoted title: 'Kissoski Beach', 'Bay of Palma'."""
+    idx = name_index()
+    toks = list(re.finditer(r'[A-Za-z0-9]+', text))
+    ws = [t.group(0).lower() for t in toks]
+    out, k = [], 0
+    while k < len(ws):
+        for n in range(min(longest, len(ws) - k), 0, -1):
+            hit = idx.get(tuple(ws[k:k + n]))
+            if hit:
+                span = (toks[k].start(), toks[k + n - 1].end())
+                place = (any(t.group(0)[0].isupper() and t.start() > 0 for t in toks[k:k + n])
+                         and not in_quotes(text, span[0]))
+                out += [(term, i, span, place) for term, i in sorted(hit)]
+                k += n
+                break
+        else:
+            k += 1
+    return out
+
+
+def in_quotes(text, at):
+    """Whether the last quote mark before position at opens a quotation (a quoted title, say)."""
+    marks = list(re.finditer('[\'"‘’“”]', text[:at]))
+    return bool(marks) and (marks[-1].start() == 0 or text[marks[-1].start() - 1] in ' (')

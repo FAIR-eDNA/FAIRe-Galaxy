@@ -1,6 +1,8 @@
 """Score find method details' options for env_broad_scale, env_local_scale and env_medium.
 
     python dev/faire_method_details/env_terms/env_terms.py
+    python dev/faire_method_details/env_terms/env_terms.py heldout_keys.tsv /path/to/held-out/texts
+    python dev/faire_method_details/env_terms/env_terms.py --strict heldout_keys.tsv /path/to/texts   (keys as first written)
 
 First checks every value in tools/faire_mapper/method_details/environments.tsv (and in keys.tsv) against the
 bundled ENVO release: the identifier exists, the label is ENVO's, and the class suits the term. Then runs the
@@ -39,27 +41,43 @@ def check_value(value, term):
 
 
 problems = [f"environments.tsv, {r['term']}: {p}" for r in fmd.load_environments() for p in [check_value(r['value'], r['term'])] if p]
-keys = rows(HERE / 'keys.tsv')
-problems += [f"keys.tsv, {k['study']} {k['term']}: {p}" for k in keys for v in k['relevant'].split('|')
+STRICT = '--strict' in sys.argv    # leave out key rows added after the first run
+args = [a for a in sys.argv[1:] if not a.startswith('--')]
+KEYS = Path(args[0]) if args else HERE / 'keys.tsv'
+TEXTS = Path(args[1]) if len(args) > 1 else None
+keys = rows(KEYS if KEYS.is_absolute() or KEYS.exists() else HERE / KEYS)
+if STRICT:
+    keys = [k for k in keys if not k['status'].startswith('added')]
+# Rows for the same study and term (a key and later additions) are one key
+problems += [f"{KEYS.name}, {k['study']} {k['term']}: {p}" for k in keys for v in k['relevant'].split('|')
              for p in [check_value(v, k['term'])] if p]
 print('\n'.join(problems) if problems else 'Every value is a current ENVO class with its ENVO label.')
 
 vocab = fmd.load_vocabulary()
 total = {'terms': 0, 'covered': 0, 'offered': 0, 'relevant': 0}
-print(f"\n{'study':12s} {'term':16s} covered  relevant/offered  options")
+print(f"\n{'study':18s} {'term':16s} covered  relevant/offered  options")
 for study in dict.fromkeys(k['study'] for k in keys):
-    mine = [k for k in keys if k['study'] == study]
-    text = (REPO / mine[0]['text']).read_text(encoding='utf-8')
+    mine = {}
+    for k in keys:
+        if k['study'] == study:
+            if k['term'] in mine:
+                mine[k['term']]['relevant'] += '|' + k['relevant']
+            else:
+                mine[k['term']] = dict(k)
+    mine = list(mine.values())
+    name = mine[0]['text']
+    text = ((TEXTS / f'{name}.txt') if TEXTS else REPO / name).read_text(encoding='utf-8')
     props, _, _ = fmd.find([(study, text)], vocab)
+    opts = {t: list(dict.fromkeys(p.value for p in props if p.term == t)) for t in fmd.ENV_TERMS}
     for k in mine:
-        offered = list(dict.fromkeys(p.value for p in props if p.term == k['term']))
+        offered = opts[k['term']]
         good = set(k['relevant'].split('|'))
         rel = [v for v in offered if v in good]
         total['terms'] += 1
         total['covered'] += bool(rel)
         total['offered'] += len(offered)
         total['relevant'] += len(rel)
-        print(f"{study:12s} {k['term']:16s} {'yes' if rel else 'NO ':7s}  {len(rel)}/{len(offered)}{'':14s}"
+        print(f"{study:18s} {k['term']:16s} {'yes' if rel else 'NO ':7s}  {len(rel)}/{len(offered)}{'':14s}"
               + '; '.join(v + ('' if v in good else ' (not relevant)') for v in offered))
 print(f"\nCovered: {total['covered']} of {total['terms']} study-terms have at least one relevant option. "
       f"Relevant: {total['relevant']} of {total['offered']} options offered.")
