@@ -31,6 +31,7 @@ other parts of a paper name tools and kits that other studies used.
 
 import argparse
 import csv
+import math
 import re
 import sys
 from collections import OrderedDict
@@ -38,6 +39,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import faire_mapper_text as ft
+import faire_vocab as fv
 
 __version__ = '0.20.0'
 
@@ -1161,7 +1163,26 @@ WHOLE_FILTER = re.compile(r'(?:whole|entire|complete|full)\s+(?:\w+\s+)?(?:filte
 # ------------------------------------------------------------------ the setting: env_ terms
 
 ENV_TERMS = ('env_broad_scale', 'env_local_scale', 'env_medium')
-ENV_OPTIONS = 4   # at most this many options for each env_ term
+ENV_OPTIONS = 4     # at most this many options for each env_ term
+# How the options are scored. A mention counts 1 in a sentence about the site or sampling, 0.3 elsewhere, and
+# half that in a place name (Kissoski Beach); a material counts fully only where the sentence says it was
+# sampled (a granite reef is not a granite sample). An option needs a score of at least ENV_MIN, then the
+# scores are damped (log2 of 1 + score) and an option is kept with at least ENV_SHARE of the best option's.
+# Tested in dev/faire_method_details/env_terms.
+ENV_SITE = re.compile(r'sampl|collect|site|station|locat|situated|\blies\b|\barea\b|habitat|survey|transect|plot|'
+                      r'filtered|depth|catchment|basin|reserve|region|island|coast|vegetation|dominat|climate|'
+                      r'landscape', re.I)
+ENV_LAB = re.compile(r'\bPCR\b|extract|librar|sequenc|primer|amplif|laborator|bleach|hypochlorite|distilled|Milli-?Q|'
+                     r'ultrapure|deioni[sz]ed|ethanol|buffer|negative control|blank|centrifug|pipett|freez|-20 ?°C', re.I)
+ENV_TAKEN = re.compile(r'sampl|collect|filter|\bcor(?:e|es|ed|er|ers|ing)\b|grabs?\b|scrap|\btook\b|\btaken\b|pumped',
+                       re.I)
+ENV_WATER = re.compile(r'\bwater\s+samples?\b|\b(?:litres?|liters?|L|mL)\s+of\s+(?:\w+\s+)?water\b|'
+                       r'\bfilter(?:ed|ing)\s+(?:\w+\s+)?water\b', re.I)
+ENV_SALT = re.compile(r'\b(?:marine|sea|seawater|ocean|oceanic|coastal|estuar\w*|brackish|saline|salt)\b', re.I)
+ENV_PLACE = 0.5     # a mention in a place name
+ENV_RULE = 0.5      # a bonus for an option the rules in environments.tsv give
+ENV_MIN = 1
+ENV_SHARE = 0.4
 
 
 def load_environments(path=ENVIRONMENTS):
@@ -1175,17 +1196,23 @@ def load_environments(path=ENVIRONMENTS):
     return rows
 
 
+def env_weight(text):
+    """How much a mention in this sentence counts: 1 about the site or sampling, 0 about the laboratory, else 0.3."""
+    return 1.0 if ENV_SITE.search(text) else 0.0 if ENV_LAB.search(text) else 0.3
+
+
 def rule_environment(f, table=None):
-    """Options for env_broad_scale, env_local_scale and env_medium, from the settings the methods name (a
-    coastal temperate reef, seawater, a river). FAIRe leaves the choice of ENVO class to the scientist, so
-    these narrow it down: a few options for each term, all to check. Settings of a realm the methods barely
-    mention (a river in a reef study) are left out: a realm is kept when at least half as many sentences
+    """Options for env_broad_scale, env_local_scale and env_medium: the settings the rules in environments.tsv
+    find (a coastal temperate reef, seawater, a river), and the ENVO classes whose labels or synonyms the methods
+    use (peatland, seamount, taiga). FAIRe leaves the choice of ENVO class to the scientist, so these narrow it
+    down: a few options for each term, best first, all to check. The rules' settings of a realm the methods
+    barely mention (a river in a reef study) are left out: a realm is kept when at least half as many sentences
     name it as name the realm most named."""
     table = load_environments() if table is None else table
-    sents = f.lab()
+    sents = [(s, env_weight(s.text)) for s in f.lab()]
     hits = []
     for k, r in enumerate(table):
-        found = [(s, m) for s in sents for m in [r['re'].search(s.text)]
+        found = [(s, m) for s, _ in sents for m in [r['re'].search(s.text)]
                  if m and (r['re_with'] is None or r['re_with'].search(s.text))
                  and (r['re_without'] is None or not r['re_without'].search(s.text))]
         if found:
@@ -1203,15 +1230,58 @@ def rule_environment(f, table=None):
     if 'saline' in keep:
         keep.discard('freshwater')
     keep |= {k + '?' for k in keep}
+    weight = {s.index: w for s, w in sents}
+    rows = fv.envo()['rows']
+    score, why = {t: {} for t in ENV_TERMS}, {t: {} for t in ENV_TERMS}
+
+    def note(term, value, s, span, said, w):
+        if value not in why[term] or w > why[term][value][3]:
+            why[term][value] = (s, span, said, w)
+
+    # The ENVO classes the methods name
+    for s, w in sents:
+        if not w:
+            continue
+        for term, i, span, place in fv.named_classes(s.text):
+            m = 1 if term != 'env_medium' or ENV_TAKEN.search(s.text) else 0.3
+            value = f"{rows[i]['label']} [{i}]"
+            x = w * m * (ENV_PLACE if place else 1)
+            score[term][value] = score[term].get(value, 0) + x
+            note(term, value, s, span, f"the methods name it ('{s.text[span[0]:span[1]]}')", x)
+    # The rules' settings, in the realms kept
     for term in ENV_TERMS:
-        mine = [(k, r, found) for k, r, found in hits if r['term'] == term and r['realm'] in keep]
-        mine = list({r['value']: (k, r, found) for k, r, found in reversed(mine)}.values())[::-1][:ENV_OPTIONS]
-        for _, r, found in mine:
-            s, m = found[0]
-            f.add(term, r['value'], s, f"an option for the setting the methods name ('{m.group(0)}')",
+        named = dict(score[term])
+        n = {}
+        for _, r, found in hits:
+            if r['term'] != term or r['realm'] not in keep:
+                continue
+            for s, m in found:
+                place = m.start() > 0 and m.group(0)[:1].isupper() and not fv.in_quotes(s.text, m.start())
+                x = weight[s.index] * (ENV_PLACE if place else 1)
+                n[r['value']] = n.get(r['value'], 0) + x
+                said = (f"samples of a {r['realm'].rstrip('?')} study ('{m.group(0)}')" if r['realm'].endswith('?')
+                        else f"the methods name the setting ('{m.group(0)}')")
+                note(term, r['value'], s, m.span(), said, x)
+        for value, v in n.items():
+            if max(named.get(value, 0), v) >= ENV_MIN:
+                score[term][value] = max(named.get(value, 0), v) + ENV_RULE
+    # Water samples from a study that never names the sea or salt water: fresh water
+    water = [s for s, w in sents if w and ENV_WATER.search(s.text)]
+    if water and not any(ENV_SALT.search(s.text) for s, _ in sents):
+        for term, value in (('env_broad_scale', 'aquatic biome [ENVO:00002030]'),
+                            ('env_medium', 'fresh water [ENVO:00002011]')):
+            score[term][value] = score[term].get(value, 0) + 1 + sum(weight[s.index] for s in water)
+            note(term, value, water[0], ENV_WATER.search(water[0].text).span(),
+                 'water samples, and the methods never name the sea or salt water', 0)
+    for term in ENV_TERMS:
+        damped = {v: math.log2(1 + x) for v, x in score[term].items() if x >= ENV_MIN}
+        best = max(damped.values(), default=0)
+        kept = sorted((v for v, x in damped.items() if x >= ENV_SHARE * best), key=lambda v: -damped[v])
+        for value in kept[:ENV_OPTIONS]:
+            s, span, said, _ = why[term][value]
+            f.add(term, value, s, f'an option for the setting: {said}',
                   'One option among those listed for this term: FAIRe leaves the choice of ENVO class to you, so '
-                  'accept the one that best describes your samples, or give another in Your value.',
-                  span=m.span(), extra=[x for x, _ in found[1:3]])
+                  'accept the one that best describes your samples, or give another in Your value.', span=span)
 
 
 def rule_samples(f):

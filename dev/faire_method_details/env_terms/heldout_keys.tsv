@@ -1,0 +1,64 @@
+# Held-out test of the options for env_broad_scale, env_local_scale and env_medium: 16 field studies published in 2023-2026
+# (ten chosen from the latest issues of Environmental DNA and Metabarcoding and Metagenomics, and six polar and land
+# studies), none seen while the rules were written. Each key lists every class a scientist could reasonably choose, from
+# the study's methods, and was written on 12 December 2026 before any rule ran on the paper (status: draft, to be
+# checked by a person). The texts are not in the repository (copyright): text names the file each was saved as.
+study	text	term	relevant	status
+curtis	curtis	env_broad_scale	freshwater river biome [ENVO:01000253]|aquatic biome [ENVO:00002030]|freshwater biome [ENVO:00000873]	draft
+curtis	curtis	env_local_scale	stream [ENVO:00000023]|river [ENVO:00000022]	draft
+curtis	curtis	env_medium	fresh water [ENVO:00002011]|river water [ENVO:01000599]|stream water [ENVO:03605006]	draft
+liu	liu	env_broad_scale	estuarine biome [ENVO:01000020]|marine biome [ENVO:00000447]|marine reef biome [ENVO:01000029]|neritic pelagic zone biome [ENVO:01000032]|marine neritic benthic zone biome [ENVO:01000025]	draft
+liu	liu	env_local_scale	estuary [ENVO:00000045]|rocky reef [ENVO:00000130]|marine reef [ENVO:01000143]|coastal water body [ENVO:02000049]|aquaculture farm [ENVO:03600074]|sea floor [ENVO:00000482]	draft
+liu	liu	env_medium	estuarine water [ENVO:01000301]|coastal sea water [ENVO:00002150]|ocean water [ENVO:00002149]|seawater [ENVO:01001964]|brackish water [ENVO:00002019]	draft
+mendes	mendes	env_broad_scale	freshwater lake biome [ENVO:01000252]|aquatic biome [ENVO:00002030]|freshwater biome [ENVO:00000873]	draft
+mendes	mendes	env_local_scale	reservoir [ENVO:00000025]|lake [ENVO:00000020]|freshwater lake [ENVO:00000021]	draft
+mendes	mendes	env_medium	fresh water [ENVO:00002011]|lake water [ENVO:04000007]	draft
+sofer	sofer	env_broad_scale	marine coral reef biome [ENVO:01000049]|tropical marine coral reef biome [ENVO:01000854]|marine reef biome [ENVO:01000029]|marine biome [ENVO:00000447]|marine benthic biome [ENVO:01000024]|ocean biome [ENVO:01000048]	draft
+sofer	sofer	env_local_scale	coral reef [ENVO:00000150]|marine reef [ENVO:01000143]|marine photic zone [ENVO:00000209]	draft
+sofer	sofer	env_medium	ocean water [ENVO:00002149]|seawater [ENVO:01001964]|coastal sea water [ENVO:00002150]	draft
+yee	yee	env_broad_scale	estuarine biome [ENVO:01000020]|mangrove biome [ENVO:01000181]	draft
+yee	yee	env_local_scale	estuary [ENVO:00000045]|mangrove swamp [ENVO:00000057]|river [ENVO:00000022]	draft
+yee	yee	env_medium	estuarine water [ENVO:01000301]|brackish water [ENVO:00002019]|coastal sea water [ENVO:00002150]|fresh water [ENVO:00002011]|river water [ENVO:01000599]|ocean water [ENVO:00002149]|seawater [ENVO:01001964]	draft
+guiana_soil	mbmg_188340	env_broad_scale	tropical moist broadleaf forest biome [ENVO:01000228]|terrestrial biome [ENVO:00000446]|tropical savanna biome [ENVO:01000188]|tropical grassland biome [ENVO:01000192]|urban biome [ENVO:01000249]|anthropogenic terrestrial biome [ENVO:01000219]	draft
+guiana_soil	mbmg_188340	env_local_scale	forest [ENVO:01001243]|tropical forest [ENVO:01001803]|rainforest [ENVO:01001949]|cloud forest [ENVO:01001457]|savanna [ENVO:00000261]|pasture [ENVO:00000266]|garden [ENVO:00000011]	draft
+guiana_soil	mbmg_188340	env_medium	soil [ENVO:00001998]|forest soil [ENVO:00002261]|pasture soil [ENVO:00005773]|savanna soil [ENVO:00005746]	draft
+mukhrino_bog	mbmg_189142	env_broad_scale	subpolar coniferous forest biome [ENVO:01000250]|terrestrial biome [ENVO:00000446]	draft
+mukhrino_bog	mbmg_189142	env_local_scale	peatland [ENVO:00000044]|wetland ecosystem [ENVO:01001209]	draft
+mukhrino_bog	mbmg_189142	env_medium	peat soil [ENVO:00005774]|plant litter [ENVO:01000628]|wood [ENVO:00002040]|soil [ENVO:00001998]	draft
+schistosomes	mbmg_197780	env_broad_scale	freshwater lake biome [ENVO:01000252]|aquatic biome [ENVO:00002030]|freshwater biome [ENVO:00000873]	draft
+schistosomes	mbmg_197780	env_local_scale	pond [ENVO:00000033]|fishpond [ENVO:00000056]|lake [ENVO:00000020]|freshwater lake [ENVO:00000021]|littoral zone [ENVO:01000407]|reservoir [ENVO:00000025]	draft
+schistosomes	mbmg_197780	env_medium	fresh water [ENVO:00002011]|pond water [ENVO:00002228]|lake water [ENVO:04000007]	draft
+palma_annelids	mbmg_198347	env_broad_scale	marine biome [ENVO:00000447]|marine benthic biome [ENVO:01000024]|marine neritic benthic zone biome [ENVO:01000025]|ocean biome [ENVO:01000048]	draft
+palma_annelids	mbmg_198347	env_local_scale	harbour [ENVO:00000463]|bay [ENVO:00000032]|sea grass bed [ENVO:01000059]|coastal water body [ENVO:02000049]|sea floor [ENVO:00000482]|area of rocky shore [ENVO:01000428]	draft
+palma_annelids	mbmg_198347	env_medium	marine sediment [ENVO:03000033]|sediment [ENVO:00002007]|ocean water [ENVO:00002149]|seawater [ENVO:01001964]|coastal sea water [ENVO:00002150]	draft
+kume_deepsea	mbmg_200199	env_broad_scale	marine biome [ENVO:00000447]|marine pelagic biome [ENVO:01000023]|oceanic pelagic zone biome [ENVO:01000033]|oceanic mesopelagic zone biome [ENVO:01000036]|ocean biome [ENVO:01000048]	draft
+kume_deepsea	mbmg_200199	env_local_scale	marine mesopelagic zone [ENVO:00000213]|marine aphotic zone [ENVO:00000210]|marine pelagic zone [ENVO:00000208]|continental slope [ENVO:00000273]|marine photic zone [ENVO:00000209]	draft
+kume_deepsea	mbmg_200199	env_medium	ocean water [ENVO:00002149]|seawater [ENVO:01001964]	draft
+jarrah_soil	brace_2026_jarrah_soil	env_broad_scale	mediterranean woodland biome [ENVO:01000208]|terrestrial biome [ENVO:00000446]|temperate broadleaf forest biome [ENVO:01000202]	draft
+jarrah_soil	brace_2026_jarrah_soil	env_local_scale	forest [ENVO:01001243]|forest floor [ENVO:01001582]	draft
+jarrah_soil	brace_2026_jarrah_soil	env_medium	soil [ENVO:00001998]|forest soil [ENVO:00002261]	draft
+nordic_deepsea	hestetun	env_broad_scale	marine benthic biome [ENVO:01000024]|marine biome [ENVO:00000447]|ocean biome [ENVO:01000048]|marine abyssal zone biome [ENVO:01000027]|marine bathyal zone biome [ENVO:01000026]|polar biome [ENVO:01000339]	draft
+nordic_deepsea	hestetun	env_local_scale	seamount [ENVO:00000264]|continental slope [ENVO:00000273]|abyssal plain [ENVO:00000244]|continental shelf [ENVO:00000223]|mid-ocean ridge [ENVO:00000406]|sea floor [ENVO:00000482]	draft
+nordic_deepsea	hestetun	env_medium	marine sediment [ENVO:03000033]|deep marine sediment [ENVO:00002113]|sediment [ENVO:00002007]	draft
+svalbard	heuvel_svalbard	env_broad_scale	marine biome [ENVO:00000447]|polar biome [ENVO:01000339]|ocean biome [ENVO:01000048]|neritic pelagic zone biome [ENVO:01000032]|marine neritic benthic zone biome [ENVO:01000025]	draft
+svalbard	heuvel_svalbard	env_local_scale	coastal water body [ENVO:02000049]|fjord [ENVO:00000039]|harbour [ENVO:00000463]|bay [ENVO:00000032]|continental shelf [ENVO:00000223]|marine photic zone [ENVO:00000209]	draft
+svalbard	heuvel_svalbard	env_medium	ocean water [ENVO:00002149]|coastal sea water [ENVO:00002150]|seawater [ENVO:01001964]|marine sediment [ENVO:03000033]|sediment [ENVO:00002007]	draft
+zackenberg	parisy_zackenberg	env_broad_scale	tundra biome [ENVO:01000180]|polar biome [ENVO:01000339]|terrestrial biome [ENVO:00000446]	draft
+zackenberg	parisy_zackenberg	env_local_scale	tundra ecosystem [ENVO:01001370]|valley [ENVO:00000100]	draft
+zackenberg	parisy_zackenberg	env_medium	soil [ENVO:00001998]	draft
+savanna_waterholes	schenekar_savanna	env_broad_scale	savanna biome [ENVO:01000178]|tropical savanna biome [ENVO:01000188]|terrestrial biome [ENVO:00000446]|aquatic biome [ENVO:00002030]|freshwater biome [ENVO:00000873]	draft
+savanna_waterholes	schenekar_savanna	env_local_scale	waterhole [ENVO:00000547]|pond [ENVO:00000033]|reservoir [ENVO:00000025]|dam [ENVO:00000074]|savanna [ENVO:00000261]	draft
+savanna_waterholes	schenekar_savanna	env_medium	fresh water [ENVO:00002011]|pond water [ENVO:00002228]|sediment [ENVO:00002007]|lake sediment [ENVO:00000546]|soil [ENVO:00001998]|savanna soil [ENVO:00005746]	draft
+madagascar_air	smith_madagascar_air	env_broad_scale	tropical moist broadleaf forest biome [ENVO:01000228]|terrestrial biome [ENVO:00000446]	draft
+madagascar_air	smith_madagascar_air	env_local_scale	rainforest [ENVO:01001949]|tropical forest [ENVO:01001803]|forest [ENVO:01001243]|tropical lower montane forest [ENVO:01000393]|tropical upper montane forest [ENVO:01000392]	draft
+madagascar_air	smith_madagascar_air	env_medium	air [ENVO:00002005]	draft
+liu	liu	env_local_scale	ocean floor [ENVO:00000426]	added after the first run: a sibling of sea floor
+yee	yee	env_broad_scale	marine biome [ENVO:00000447]|freshwater river biome [ENVO:01000253]	added after the first run: two sites each in the sea water and fresh water zones
+guiana_soil	mbmg_188340	env_broad_scale	forest biome [ENVO:01000174]|savanna biome [ENVO:01000178]	added after the first run: missed when writing the key
+schistosomes	mbmg_197780	env_local_scale	water body [ENVO:00000063]	added after the first run: the sites are ponds, lakes and reservoirs together
+jarrah_soil	brace_2026_jarrah_soil	env_broad_scale	forest biome [ENVO:01000174]	added after the first run: missed when writing the key
+jarrah_soil	brace_2026_jarrah_soil	env_medium	surface soil [ENVO:02000059]	added after the first run: the top 10 cm was sampled
+nordic_deepsea	hestetun	env_local_scale	canyon [ENVO:00000169]|submarine canyon [ENVO:00000267]	added after the first run: one dive sampled a canyon on the seamount
+svalbard	heuvel_svalbard	env_local_scale	sea floor [ENVO:00000482]|ocean floor [ENVO:00000426]	added after the first run: sediment was sampled
+savanna_waterholes	schenekar_savanna	env_broad_scale	woodland biome [ENVO:01000175]	added after the first run: the reserve is savanna and woodland
+madagascar_air	smith_madagascar_air	env_broad_scale	forest biome [ENVO:01000174]	added after the first run: missed when writing the key

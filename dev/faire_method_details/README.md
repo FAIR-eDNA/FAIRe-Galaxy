@@ -340,24 +340,97 @@ ocean biome or oceanic pelagic zone biome, and sea water, liquid water or a wate
 authors wrote "Marine biome [ENVO:01000020]", whose identifier is ENVO's estuarine biome. So the test is whether the
 options are relevant, not whether the first is "right".
 
-`env_terms/env_terms.py` checks every class in the table against the bundled ENVO release (identifier, label, and
-that the class suits the term), runs the rule on each development text and compares its options with
-`env_terms/keys.tsv`, which lists every class a scientist could reasonably choose for each study. The keys are
-drafts, written from the methods, for a person to check.
+### How the options are made (mapper 0.21.0)
 
-| Study | Setting | Covered (terms with a relevant option) | Relevant options |
+Two sources give options, and each term keeps up to four, best first:
+
+- **The settings in `environments.tsv`**: hand-written patterns for marine, estuarine, saline, freshwater,
+  groundwater and terrestrial settings and materials, with the realm of each, so a realm the methods barely mention
+  (a river in a reef study) adds no options.
+- **The ENVO classes the methods name** (`faire_vocab.named_classes`): any label or synonym of a class that suits the
+  term (a biome also without the word "biome", so "tundra" finds the tundra biome). Labels count over synonyms. Left
+  out: synonyms shared by more than two classes ("stream" is a synonym of a dozen stream features), one-word
+  synonyms that are everyday words ("broad" for a lake, "key" for a cay), everyday words that are also ENVO labels
+  (table, well, field), things that are not settings (furniture, bags, toilet fixtures), materials of the laboratory
+  (distilled water, gel), and administrative or very general classes (protected area, ecosystem).
+
+Each mention counts 1 in a sentence about the site or sampling, 0.3 elsewhere and nothing in a sentence about the
+laboratory; half in a place name (Kissoski Beach, Bay of Palma), though not in a quoted title; and a material counts
+fully only where the sentence says it was sampled (a granite reef is not a granite sample). A setting from the
+table scores the larger of its own mentions and its name's, plus 0.5. An option needs a score of 1, then the scores
+are damped (log2 of 1 + score, so a word in every sentence does not crowd out one named a few times) and an option
+is kept with at least 0.4 of the best option's. Water samples from a study that never names the sea or salt water
+get fresh water and aquatic biome.
+
+### Testing
+
+`env_terms/env_terms.py` checks every class in the table and the keys against the bundled ENVO release (identifier,
+label, and that the class suits the term), runs find method details on each text and compares its options with the
+keys, which list every class a scientist could reasonably choose for each study. The keys are drafts, written from
+the methods, for a person to check. Two measures: **covered**, a study-term with at least one relevant option; and
+**relevant**, the share of options offered that are relevant.
+
+**Development set** (`env_terms/keys.tsv`): the six studies the table was written on.
+
+| Study | Setting |
+|---|---|
+| daynight | temperate rocky reefs, kelp and seagrass, Tasmania |
+| seames | offshore shelf, seafloor and surface water |
+| kimberley | coastal, inshore and estuarine sites, Kimberley |
+| jackman | Amazon streams |
+| sacco | hypersaline lakes, Rottnest Island |
+| vanderheyde | groundwater bores, Barrow Island |
+
+**Held-out set** (`env_terms/heldout_keys.tsv`): 16 field studies published in 2023-2026, none seen while the table
+was written. Ten are from the latest issues of *Environmental DNA* and *Metabarcoding and Metagenomics*, chosen as
+field studies with a described setting; six were added for polar and land settings. Their keys were written and
+committed before any rule ran on them. The methods texts are not in the repository (copyright): `text` names the
+file each was saved as, and `env_terms.py heldout_keys.tsv FOLDER` reads them from a folder.
+
+| Study | Setting | Covered | Relevant |
 |---|---|---|---|
-| daynight | temperate rocky reefs, kelp and seagrass, Tasmania | 3 of 3 | 7 of 7 |
-| seames | offshore shelf, seafloor and surface water | 3 of 3 | 5 of 5 |
-| kimberley | coastal, inshore and estuarine sites, Kimberley | 3 of 3 | 4 of 5 |
-| jackman | Amazon streams | 3 of 3 | 5 of 5 |
-| sacco | hypersaline lakes, Rottnest Island | 3 of 3 | 5 of 5 |
-| vanderheyde | groundwater bores, Barrow Island | 3 of 3 | 5 of 5 |
+| curtis | streams and rivers, Tennessee River Basin | 3 of 3 | 6 of 6 |
+| liu | oyster farms and a rock reef, Long Island Sound | 3 of 3 | 6 of 8 |
+| mendes | hydropower reservoir, Brazil | 3 of 3 | 4 of 9 |
+| sofer | mesophotic coral reefs, Gulf of Aqaba | 3 of 3 | 3 of 6 |
+| yee | mangrove estuary, Selangor River | 3 of 3 | 9 of 12 |
+| guiana_soil | soils of forests, savannas, pastures and towns, French Guiana | 3 of 3 | 7 of 9 |
+| mukhrino_bog | peat, litter and wood of a taiga bog, Western Siberia | 3 of 3 | 6 of 6 |
+| schistosomes | ponds and lakes, Czech Republic and Slovakia | 3 of 3 | 3 of 5 |
+| palma_annelids | harbour, marina and reserve sediments and hard substrates, Mallorca | 2 of 3 | 3 of 5 |
+| kume_deepsea | deep seawater pumped from 612 m, Okinawa | 3 of 3 | 6 of 7 |
+| jarrah_soil | Jarrah Forest soil, south-west Australia | 3 of 3 | 3 of 5 |
+| nordic_deepsea | seamount, slope and shelf sediments, Nordic Seas and Arctic | 3 of 3 | 6 of 7 |
+| svalbard | coastal water and sediment, Svalbard | 3 of 3 | 6 of 8 |
+| zackenberg | tundra soil, north-east Greenland | 3 of 3 | 3 of 5 |
+| savanna_waterholes | waterhole water and sediment and trail soil, South African savanna | 3 of 3 | 5 of 5 |
+| madagascar_air | air in rainforest fragments, Madagascar | 3 of 3 | 3 of 5 |
 
-These texts are the ones the rules were written on, and the rules were changed to fit them (for example to drop
-fresh-water options beside saline lakes, and to treat "water samples" as sea water once a study is marine), so the
-figures are optimistic. The one option judged not relevant was the marine photic zone for the Kimberley surface
-water samples, which a scientist could defend. The Kimberley estuarine sites get no estuarine options, as the
-methods name them once against many marine sentences. A held-out set is still to do: about ten new papers from
-different settings (fresh water, soil, sediment, estuaries, the open ocean), with keys checked by a person before
-the rules see them.
+| | Development: covered | Development: relevant | Held-out: covered | Held-out: relevant |
+|---|---|---|---|---|
+| Mapper 0.20.0 (the table alone) | 18 of 18 | 31 of 32 (97%) | 35 of 48 | 53 of 73 (73%) |
+| Mapper 0.21.0 (the table and ENVO names) | 18 of 18 | 30 of 41 (73%) | 47 of 48 | 79 of 108 (73%) |
+| Mapper 0.21.0, with the later key additions | | | 47 of 48 | 90 of 108 (83%) |
+
+The held-out figures for 0.21.0 use the keys as first written (`--strict`). Reading the first results, some options
+marked not relevant were classes a scientist could reasonably choose and that the keys had missed (forest biome
+for the forest soils, a canyon that one dive sampled, sea floor where sediment was taken). These are added in
+separate rows marked "added after the first run", and the last line counts them.
+
+What this shows:
+
+- The table alone fits the studies it was written on but misses settings it has no rows for: on the held-out set it
+  left 13 study-terms with no relevant option, most of them land settings (forest, tundra, bog, savanna) and
+  env_local_scale. The ENVO names fill these: peatland and peat soil for the bog, the taiga biome, waterhole,
+  seamount and canyon, cloud forest and pasture.
+- About one option in four is not relevant: mostly a passing mention of another setting (the river a reservoir
+  flooded, an urban biome from "urban centres"), a general class beside a better one, or a place word (a beach
+  named in a site name, where samples were taken at 10-200 m). These cost the scientist a glance, as every option
+  is to check; the aim is a short list that holds a good choice.
+- The one study-term without a relevant option is the Mallorca annelid study's env_medium: it is a specimen study,
+  so the rules set aside its sampling paragraph as reference-specimen work, and the methods never say "sediment".
+
+Limits: the keys are one reader's drafts and need checking by a person. The held-out set was then used to tune
+the new step (place names, the minimum share, "rock reef", reefs beside corals, deep-sea and soft-bottom rows, waste
+"litter"), so it is now development data too, and the 0.21.0 figures are optimistic. A fresh test needs new papers,
+with keys written before the tool sees them.

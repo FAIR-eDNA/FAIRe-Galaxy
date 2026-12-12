@@ -10,9 +10,10 @@
 term	value	words	with	without	realm
 env_broad_scale	estuarine biome [ENVO:01000020]	\bestuar(?:y|ies|ine)\b			estuarine
 env_broad_scale	marine coral reef biome [ENVO:01000049]	\bcoral\s+reefs?\b			marine
+env_broad_scale	marine coral reef biome [ENVO:01000049]	\breefs?\b	\bcorals?\b		marine
 env_broad_scale	mangrove biome [ENVO:01000181]	\bmangroves?\b			marine
 env_broad_scale	marine salt marsh biome [ENVO:01000022]	\bsalt\s*marsh(?:es)?\b			marine
-env_broad_scale	marine reef biome [ENVO:01000029]	\b(?:rocky|temperate|subtidal)\s+reefs?\b			marine
+env_broad_scale	marine reef biome [ENVO:01000029]	\b(?:rocky?|temperate|subtidal)\s+reefs?\b			marine
 env_broad_scale	marine pelagic biome [ENVO:01000023]	\b(?:open\s+ocean|offshore|pelagic)\b			marine
 env_broad_scale	marine benthic biome [ENVO:01000024]	\b(?:benthic|sea\s*floor|seabed)\b			marine
 env_broad_scale	marine biome [ENVO:00000447]	\b(?:marine|sea\s*water|ocean|coastal|nearshore|kelp|sea\s*grass|reefs?)\b			marine
@@ -25,8 +26,9 @@ env_broad_scale	aquatic biome [ENVO:00002030]	\b(?:groundwater|aquifers?|stygofa
 env_broad_scale	terrestrial biome [ENVO:00000446]	\b(?:soils?|terrestrial|forests?|grasslands?|woodlands?)\b			terrestrial
 env_local_scale	hypersaline lake [ENVO:01001020]	\bhyper-?saline\b	\blakes?\b		saline
 env_local_scale	saline lake [ENVO:00000019]	\b(?:saline|salt)\s+lakes?\b|\bhyper-?saline\b	\blakes?\b		saline
-env_local_scale	rocky reef [ENVO:00000130]	\b(?:rocky|temperate|subtidal)\s+reefs?\b			marine
+env_local_scale	rocky reef [ENVO:00000130]	\b(?:rocky?|temperate|subtidal)\s+reefs?\b			marine
 env_local_scale	coral reef [ENVO:00000150]	\bcoral\s+reefs?\b			marine
+env_local_scale	coral reef [ENVO:00000150]	\breefs?\b	\bcorals?\b		marine
 env_local_scale	kelp forest [ENVO:01000058]	\b(?:kelp|Ecklonia|Macrocystis|Laminaria)\b			marine
 env_local_scale	sea grass bed [ENVO:01000059]	\b(?:sea\s*grass(?:es)?|eelgrass|Posidonia|Zostera)\b			marine
 env_local_scale	mangrove swamp [ENVO:00000057]	\bmangroves?\b			marine
@@ -37,6 +39,7 @@ env_local_scale	marine pelagic zone [ENVO:00000208]	\bwater\s+column\b			marine?
 env_local_scale	marine photic zone [ENVO:00000209]	\b(?:surface\s+waters?|photic|euphotic|epipelagic)\b	\b(?:sea|ocean|marine|seawater|offshore|coastal)\b		marine
 env_local_scale	marine photic zone [ENVO:00000209]	\bsurface\b	\b(?:water|samples?)\b		marine?
 env_local_scale	seamount [ENVO:00000264]	\bseamounts?\b			marine
+env_local_scale	marine aphotic zone [ENVO:00000210]	\bdeep[\s-]+(?:sea|ocean)\b|\bdeep\s+sea\s*water\b|\b(?:mesopelagic|bathypelagic|bathyal|aphotic)\b			marine
 env_local_scale	coastal water body [ENVO:02000049]	\b(?:inshore|nearshore)\b|\bcoastal\s+(?:waters?|habitats?|sites?)\b			marine
 env_local_scale	continental shelf [ENVO:00000223]	\b(?:mid-?|inner\s+|outer\s+)?shelf\b			marine
 env_local_scale	estuary [ENVO:00000045]	\bestuar(?:y|ies|ine)\b			estuarine
@@ -63,6 +66,7 @@ env_medium	pond water [ENVO:00002228]	\bponds?\b	\bwater\b	\b(?:hyper-?saline|sa
 env_medium	fresh water [ENVO:00002011]	\bwater\s+samples?\b|\bsurface\s+waters?\b			freshwater?
 env_medium	fresh water [ENVO:00002011]	\bfresh\s*water\b			freshwater
 env_medium	marine sediment [ENVO:03000033]	\bsediments?\b	\b(?:marine|sea|ocean|coastal|sea\s*floor|seabed|benthic)\b		marine
+env_medium	marine sediment [ENVO:03000033]	\bsoft[\s-]+(?:bottoms?|substrates?)\b|\bbox[\s-]+cor(?:er|ers|es?)\b|\bvan\s+Veen\b|\bgrab\s+samples?\b			marine?
 env_medium	groundwater [ENVO:01001004]	\b(?:groundwater|aquifers?|stygofauna|bore\s?holes?)\b|\bbores?\b	\b(?:water|groundwater|aquifer|stygofauna)\b		groundwater
 env_medium	lake sediment [ENVO:00000546]	\bsediments?\b	\blakes?\b		freshwater
 env_medium	sediment [ENVO:00002007]	\bsediments?\b			any

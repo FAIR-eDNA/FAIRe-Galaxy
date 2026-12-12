@@ -132,7 +132,8 @@ Add DNA results and build the workbook uses only the values you accept or give, 
 
 For env_broad_scale, env_local_scale and env_medium, the ENVO classes that describe where the samples
 came from, the tool offers a few options from the setting the methods name (a coastal temperate reef, a
-river, seawater samples), up to four for each term, all to check. FAIRe leaves the choice of class to
+river, seawater samples) and from the ENVO classes whose names the methods use (a peat bog, a seamount, a
+waterhole), up to four for each term, best first, all to check. FAIRe leaves the choice of class to
 you: accept the option that best describes your samples, or give another in *Your value*. The settings
 and their ENVO classes are listed in method_details/environments.tsv.
 

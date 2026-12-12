@@ -27,7 +27,7 @@ model is used, as agreed; the tools are built so one can be added later (see bel
 
 ## Status
 
-- Version 0.20.0. `planemo lint`: passes with no warnings. `pyflakes`: clean.
+- Version 0.21.0. `planemo lint`: passes with no warnings. `pyflakes`: clean.
 - Goes to Galaxy Australia as an early version with the wrapped FAIRe tools (decided 6 November
   2026). Each tool's help starts with a note saying so, which asks users to check the results and
   send problems to the Galaxy Australia help desk (to confirm with Galaxy Australia, question 8).
@@ -43,6 +43,16 @@ model is used, as agreed; the tools are built so one can be added later (see bel
 <details>
 <summary><b>Version history</b> (newest first, with the reviews and trials behind each change)</summary>
 
+- New in 0.21.0 (12 December 2026): *Find method details* also offers the ENVO classes whose labels or
+  synonyms the methods use (peatland, seamount, waterhole, taiga, tundra), found with `faire_vocab.py`
+  and the bundled ENVO table, beside the settings in `method_details/environments.tsv`. Each option is
+  scored by the sentences that name it (fully in a sentence about the site or sampling, half in a place
+  name such as Kissoski Beach), and each term keeps up to four of the best. Water samples from a study
+  that never names the sea or salt water get fresh water. On 16 held-out field studies (streams,
+  estuaries, mangroves, coral reefs, the deep sea, Arctic waters and sediments, a reservoir, a peat bog,
+  tropical, Mediterranean and Arctic soils, savanna waterholes and rainforest air), 47 of 48 study-terms
+  had a relevant option, up from 35 with 0.20.0, with the same share of relevant options (73%). See
+  `dev/faire_method_details/README.md`.
 - New in 0.20.0 (11 December 2026), from a trial of the FAIRe tools app, where a workbook's
   env_broad_scale, env_local_scale and env_medium columns were empty. *Find method details* offers up
   to four ENVO classes for each of these terms, from the setting the methods name, all to check: FAIRe
@@ -514,8 +524,8 @@ model is used, as agreed; the tools are built so one can be added later (see bel
 | `primers/faire_primers.tsv` | The bundled primer table (553 pairs) and its sources and update steps (`primers/README.md`). Most rows come from Takahashi et al. 2023 and keep its CC BY-NC 4.0 licence |
 | `faire_mapper_identify.xml`, `faire_mapper_profile.xml`, `faire_mapper_map.xml`, `faire_mapper_apply.xml`, `faire_mapper_model.xml`, `faire_method_details.xml`, `macros.xml` | Galaxy tool definitions |
 | `checklist/FAIRe_checklist_v1.0.2.xlsx` | FAIRe checklist, copied unchanged from FAIR-eDNA/FAIRe_checklist |
-| `faire_vocab.py` | The values a FAIRe term allows, for the correction boxes of the Shiny app and the web page: a controlled vocabulary's options from the checklist, FAIRe's missing-value terms, and a search of ENVO for env_broad_scale, env_local_scale and env_medium (not used by the Galaxy tools yet) |
-| `envo/envo-terms.tsv` | Every current class of the Environment Ontology (ENVO, release 2026-10-23, CC0): identifier, label, branch, parents, synonyms and definition, made by `dev/envo/make_envo_terms.py`; searched by `faire_vocab.py` and the AI assistant's `envo` command |
+| `faire_vocab.py` | The values a FAIRe term allows, for the correction boxes of the Shiny app and the web page: a controlled vocabulary's options from the checklist, FAIRe's missing-value terms, and a search of ENVO for env_broad_scale, env_local_scale and env_medium; and the ENVO classes a sentence names, which find method details offers for these terms |
+| `envo/envo-terms.tsv` | Every current class of the Environment Ontology (ENVO, release 2026-10-23, CC0): identifier, label, branch, parents, synonyms and definition, made by `dev/envo/make_envo_terms.py`; searched by `faire_vocab.py` (and by find method details through it) and the AI assistant's `envo` command |
 | `mixs_dwc_terms.tsv` | The MIxS (v7.0.1, CC0) and Darwin Core (CC BY 4.0) terms that FAIRe lacks, suggested for columns with no FAIRe term; built by `dev/faire_mapper_other_terms/build_terms.py`, with each standard's attribution at its top |
 | `checklist/FAIRe_checklist_v1.0.2_FULLtemplate.xlsx` | FAIRe full template, as bundled with FAIRe-ator (the layout apply mapping writes) |
 | `test-data/` | Test files (see below) |

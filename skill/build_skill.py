@@ -26,9 +26,10 @@ SRC = HERE / 'faire-dataset'
 
 MAPPER_FILES = ['faire_mapper.py', 'faire_mapper_amp.py', 'faire_mapper_apply.py', 'faire_mapper_identify.py',
                 'faire_mapper_kinds.py', 'faire_mapper_library.py', 'faire_mapper_otu.py', 'faire_mapper_review.py',
-                'faire_mapper_text.py', 'faire_method_details.py', 'faire_primers.py', 'faire_workbook_cells.py',
+                'faire_mapper_text.py', 'faire_method_details.py', 'faire_primers.py', 'faire_vocab.py',
+                'faire_workbook_cells.py',
                 'commonly_confused_terms.tsv', 'mixs_dwc_terms.tsv', 'LICENSE']
-MAPPER_DIRS = ['checklist', 'method_details', 'primers']
+MAPPER_DIRS = ['checklist', 'envo', 'method_details', 'primers']
 FAIREFIER_FILES = ['fairefier_cli.py', 'create_validator.py', 'config_data.py', 'LICENSE', 'LICENSE.upstream']
 # The file types Microsoft 365 Copilot accepts in a skill (resource files and scripts)
 COPILOT_TYPES = {'.json', '.xml', '.yaml', '.yml', '.ini', '.config', '.utf8', '.docx', '.doc', '.docm', '.pdf',
@@ -132,7 +133,9 @@ def main(outdir=None):
                 shutil.copytree(src, tools / tool / f, ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))
             else:
                 shutil.copy(src, tools / tool / f)
-    layout, by_hash = {}, {}
+    # the ENVO table the mapper reads (envo/) is the one already in assets/, for the envo command
+    layout, by_hash = {}, {hashlib.sha1((pkg / 'assets' / 'envo-terms.tsv').read_bytes()).hexdigest():
+                           'assets/envo-terms.tsv'}
     for f in sorted(tools.rglob('*')):
         if not f.is_file():
             continue
@@ -208,7 +211,7 @@ def main(outdir=None):
         shutil.rmtree(plug)
     (plug / '.claude-plugin').mkdir(parents=True)
     shutil.copytree(pkg, plug / 'skills' / 'faire-dataset')
-    version = '1.5.7'
+    version = '1.5.8'
     (plug / '.claude-plugin' / 'plugin.json').write_text(json.dumps({
         'name': 'faire-dataset', 'displayName': 'FAIRe dataset assistant', 'version': version,
         'description': 'Helps eDNA researchers turn their sample sheets, methods and OTU or qPCR tables into a FAIRe '
