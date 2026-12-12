@@ -243,6 +243,7 @@ ol.parts{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:0}
 .pair{border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;gap:6px;margin:8px 0}
 /* method details fit the width, so the reliability pill sits beside the value it describes */
 table.md{table-layout:fixed}.md td{overflow-wrap:anywhere}
+.dwc-assays{border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:8px 0}.dwc-assays label{display:inline-flex;gap:6px;margin-right:16px;align-items:center}
 .md th:nth-child(1){width:24%}.md th:nth-child(3){width:118px}.md th:nth-child(4){width:210px}
 .md select,.md .md-ch,.md .md-unit input{width:100%}.md .md-ch{margin-top:6px}.md .md-unit{margin-top:6px;font-size:13px}.md label.pick{display:flex;gap:6px;align-items:center}
 .added{font-weight:600;color:var(--ok)}
@@ -402,6 +403,7 @@ details.more{margin:8px 0 12px}details.more summary{cursor:pointer;font-weight:6
       </div>
       <label class="f">Abstract<textarea id="x-d-abs"></textarea></label>
       <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="x-d-abs0" checked style="width:20px;height:20px">Include absences (targeted assays)</label>
+      <div id="x-d-assays"></div>
       <div class="row" style="margin:0"><button data-run="dwc">Make the Darwin Core Archive</button></div><div class="res"></div></div>
   </div>
 </section>
@@ -1285,6 +1287,7 @@ document.addEventListener('click', (e) => {
 async function runCheck(note) {
   $('check-out').innerHTML = '<span class="work">FAIRe-fier is checking the workbook</span>';
   const c = await call('check'); S.checked = c; done('check');
+  drawDwcAssays();
   const counts = {};
   for (const x of c.issues || []) if (groupable({ ...x, source: 'FAIRe-fier' })) counts[x.term] = (counts[x.term] || 0) + 1;
   const terms = Object.keys(counts).filter((t) => counts[t] > 1);
@@ -1391,8 +1394,17 @@ const EXPORTS = {
   sra: () => ['to_ncbi_sra', v('x-sra-org')],
   ena: () => ['to_ena_samples', v('x-ena-centre'), v('x-ena-taxon')],
   qiime: () => ['to_qiime', v('x-q-col'), v('x-q-dir')],
-  dwc: () => ['to_darwin_core', v('x-d-target'), v('x-d-cc').toUpperCase(), v('x-d-title'), v('x-d-abs'), '', v('x-d-given'), v('x-d-sur'), v('x-d-org'), v('x-d-email'), $('x-d-abs0').checked],
+  dwc: () => ['to_darwin_core', v('x-d-target'), v('x-d-cc').toUpperCase(), v('x-d-title'), v('x-d-abs'), '', v('x-d-given'), v('x-d-sur'), v('x-d-org'), v('x-d-email'), $('x-d-abs0').checked, dwcAssays()],
 };
+// The assays to publish, when the workbook has more than one: all, unless some are unticked
+const dwcAssays = () => { const b = [...$('x-d-assays').querySelectorAll('input')];
+  return b.length && b.some((c) => !c.checked) ? b.filter((c) => c.checked).map((c) => c.value).join(',') : ''; };
+async function drawDwcAssays() {
+  const r = await call('workbook_assays');
+  const a = r.ok ? r.assays : [];
+  $('x-d-assays').innerHTML = a.length > 1 ? `<fieldset class="dwc-assays"><legend>Assays to publish</legend>${a.map((x) =>
+    `<label><input type="checkbox" value="${esc(x)}" checked> ${esc(x)}</label>`).join('')}<p class="note">Each assay's records go in the same archive, with its primers and target in the DNA-derived data. Untick an assay to leave it out, for example to publish it as a dataset of its own.</p></fieldset>` : '';
+}
 const kb = (n) => n < 1024 ? `${n} B` : `${(n / 1024).toFixed(n < 10240 ? 1 : 0)} kB`;
 for (const b of document.querySelectorAll('[data-run]')) b.onclick = async () => {
   const card = b.closest('.card'), res = card.querySelector('.res'), kind = b.dataset.run;

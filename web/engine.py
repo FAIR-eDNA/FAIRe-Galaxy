@@ -524,6 +524,20 @@ def use_workbook(name):
     return json.dumps({'ok': True, 'workbook': str(dest), 'log': '', 'own': True})
 
 
+def workbook_assays():
+    """The assays of the workbook, as FAIRe to Darwin Core reads them from projectMetadata."""
+    import pandas as pd
+    folder = str(TOOLS / 'faire2dwc')
+    if folder not in sys.path:
+        sys.path.insert(0, folder)
+    try:
+        wb = _workbook()
+        _, assays = importlib.import_module('faire2dwc').read_project(wb, pd.ExcelFile(wb).sheet_names)
+    except Exception as e:
+        return json.dumps({'ok': False, 'assays': [], 'log': f'{type(e).__name__}: {e}'})
+    return json.dumps({'ok': True, 'assays': list(assays)})
+
+
 def blank_template():
     """The FAIRe checklist's full template, every term on its sheet, for filling in by hand."""
     return json.dumps({'path': str(TEMPLATE)})
@@ -601,7 +615,7 @@ def to_qiime(sample_name_column='lib_id', sequences_folder='/path/to/sequences')
 
 
 def to_darwin_core(target='gbif', country_code='', title='', abstract='', licence='', given_name='', surname='',
-                   organisation='', email='', absences=True):
+                   organisation='', email='', absences=True, assays=''):
     d = WORK / 'export' / 'dwc'
     wb = _workbook()
     argv = [wb, '--workbook_name', wb.name, '--absences' if absences else '--no-absences',
@@ -609,6 +623,6 @@ def to_darwin_core(target='gbif', country_code='', title='', abstract='', licenc
             '--keywords', ''] + (['--licence', licence] if licence else []) + \
         ['--given_name', given_name, '--surname', surname, '--organisation', organisation, '--email', email,
          '--orcid', '', '--archive', 'dwca.zip', '--occurrence', 'occurrence.txt', '--dna', 'dna_derived_data.txt',
-         '--eml', 'eml.xml', '--report', 'report.md']
+         '--eml', 'eml.xml', '--report', 'report.md'] + (['--assays', assays] if assays else [])
     return _export('DarwinCore', d, *_script(TOOLS / 'faire2dwc' / 'faire2dwc.py', argv, d), main='report.md',
                    keep=('dwca.zip', 'report.md'))
