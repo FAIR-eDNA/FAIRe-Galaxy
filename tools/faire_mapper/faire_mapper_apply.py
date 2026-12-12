@@ -1409,13 +1409,20 @@ def build_workbook(args, df, rows, terms, by_name, log, others=()):
                                f"changed by the reviewer (proposed: {r['proposed'][:60]})"))
             records += pv.to_dict('records')
         held_values, for_samples_only, from_values = {}, [], {}
+        per_assay_terms = set()   # terms given for one assay or more
         given_here = {}
         ctrl = control_rows(sample_out, n)
         for r in records:
             term, value = str(r['term']).strip(), str(r['value']).strip()
             status = str(r.get('status') or '').strip().lower()
             assay = str(r.get('assay') or r.get('assay_name') or '').strip()
+            # for a sample term: 'all' (every sample and control), 'samples' (not the controls) or 'none' (the
+            # person gives it per sample); empty follows FAIRe (samples only where FAIRe asks only the samples)
+            applies = str(r.get('applies_to') or '').strip().lower()
             if not term or not value:
+                continue
+            if applies == 'none':
+                log.add('Left out', f"project value {term} = {value[:60]}: left for the sample table, as the person chose")
                 continue
             if (not status or status in ('supported', 'confirmed')) and (term, assay) in given_here:
                 if given_here[(term, assay)] != value:
@@ -1440,7 +1447,7 @@ def build_workbook(args, df, rows, terms, by_name, log, others=()):
                     continue
                 v, problem = convert_value(value, by_name[term], None)
                 by_assay[assay][term] = v
-                written.add(term)
+                per_assay_terms.add(term)   # not `written`: a value for every assay may still be given
                 from_values.setdefault(term, str(v))
                 log.add('Project values', f'{term} = {str(v)[:80]} (projectMetadata, assay {assay})'
                         + (' (not an allowed value)' if problem else ''))
@@ -1464,7 +1471,8 @@ def build_workbook(args, df, rows, terms, by_name, log, others=()):
                 project[term] = v
             elif term in sample_out:
                 cond = str(t.condition).lower()
-                if any(ctrl) and 'unless' in cond and 'negative control' in cond:
+                samples_only = applies == 'samples' or (applies != 'all' and 'unless' in cond and 'negative control' in cond)
+                if any(ctrl) and samples_only:
                     # FAIRe asks samples, not controls, for this term (env_broad_scale, say)
                     sample_out[term] = [CONTROL_NA if c else v for c in ctrl]
                     for_samples_only.append(term)
@@ -1479,6 +1487,18 @@ def build_workbook(args, df, rows, terms, by_name, log, others=()):
             from_values.setdefault(term, str(v))
             where = 'projectMetadata' if term in project and project[term] == v else 'every sample'
             log.add('Project values', f'{term} = {str(v)[:80]} ({where})' + (' (not an allowed value)' if problem else ''))
+        # A value for every assay of a term that some assays give for themselves: it goes to each assay that
+        # gives none, so that each assay's column has its value (project_level beside assay columns would be
+        # read as the project's, not as the other assays')
+        if len(assays) > 1:
+            for term in sorted(per_assay_terms):
+                if term in project and not _blank(project[term]):
+                    filled = [a for a in assays if _blank(by_assay[a].get(term))]
+                    for a in filled:
+                        by_assay[a][term] = project[term]
+                    log.add('Project values', f"{term} = {str(project[term])[:80]}: given for every assay, and "
+                            f"written for {', '.join(filled) or 'no assay'} (the others give their own)")
+                    del project[term]
         # Terms that people often confuse, given here with no review: the same check as the crosswalk's
         confused = fm.load_confused(args.confused_terms)
         sides = {}
@@ -1492,7 +1512,7 @@ def build_workbook(args, df, rows, terms, by_name, log, others=()):
                         + f' (from the values for the whole project): {note}')
         if for_samples_only:
             log.add('Project values', f"{', '.join(for_samples_only)}: written as '{CONTROL_NA}' for the "
-                    f"{sum(ctrl)} controls, as FAIRe asks only the samples for them")
+                    f"{sum(ctrl)} controls, for the samples only (as FAIRe asks, or as the person chose)")
         for status, counts in held_values.items():
             log.add('Left out', f'project values with status {status}, not applied: '
                     + ', '.join(f'{t} ({k})' if k > 1 else t for t, k in counts.items()))

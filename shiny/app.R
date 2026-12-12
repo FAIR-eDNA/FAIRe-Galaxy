@@ -25,7 +25,7 @@ local({
   shiny::onStop(function() compiler::enableJIT(jit))
 })
 
-APP_VERSION <- "0.17.0"
+APP_VERSION <- "0.18.0"
 
 # Colours from the logo: petrol, teal, navy, red, orange and yellow (darkened where white text sits
 # on them, to keep it readable).

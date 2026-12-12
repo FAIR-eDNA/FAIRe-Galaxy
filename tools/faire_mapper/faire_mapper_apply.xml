@@ -191,7 +191,7 @@ python '$__tool_directory__/faire_mapper_apply.py'
         </section>
         <section name="project" title="Values for the whole project" expanded="false" help="The primers from Find primers, the kits and platforms from Find method details, or a table of your own. Leave this empty when you gave a review workbook above, which holds them.">
             <param name="project_values" type="data" format="tabular,csv,xlsx,txt" multiple="true" optional="true" label="Values for the whole project (optional)"
-                help="Things true of the whole study, such as the primers, extraction kit or sequencing platform. Give one or more tables (Excel, CSV or tab-separated) with the columns term (a FAIRe term name) and value, and optionally status and assay (and source, proposed and tier for values taken from find method details, as the FAIRe tools app writes them), and the review sheets from Find primers and Find method details once you have filled them in. Rows whose status is not supported or confirmed are left out, as are the rows of the review sheet with no decision. A project-level term goes to projectMetadata; a sample-level term is written for every sample. With several assays, a row with an assay name goes to that assay's column of projectMetadata (primers or target gene, say). A column of your sample table takes precedence, and a term given in two tables keeps the value of the first."/>
+                help="Things true of the whole study, such as the primers, extraction kit or sequencing platform. Give one or more tables (Excel, CSV or tab-separated) with the columns term (a FAIRe term name) and value, and optionally status and assay (and source, proposed and tier for values taken from find method details, as the FAIRe tools app writes them, and applies_to for a sample term: all, samples (not the controls) or none), and the review sheets from Find primers and Find method details once you have filled them in. Rows whose status is not supported or confirmed are left out, as are the rows of the review sheet with no decision. A project-level term goes to projectMetadata; a sample-level term is written for every sample. With several assays, a row with an assay name goes to that assay's column of projectMetadata (primers or target gene, say). A column of your sample table takes precedence, and a term given in two tables keeps the value of the first."/>
         </section>
         <section name="options" title="Options" expanded="false" help="Which matches and FAIRe fields to include.">
             <param name="include_review" type="boolean" truevalue="--include_review" falsevalue="" checked="false"
@@ -1740,7 +1740,10 @@ neg_cont_type extraction negative). Columns with no match are kept as user-defin
    first or month first, say which here. Give the UTC offset if your table has times of collection.
 5. **Values for the whole project** (optional). The review sheet from *Find method details*, or a
    table with the columns term and value, for the primers, kits and platforms. A row with an assay
-   name goes to that assay's column of projectMetadata.
+   name goes to that assay's column of projectMetadata; a row with no assay goes to every assay that
+   gives no value of its own. A value for a sample term is written to every sample, or to the samples
+   but not the controls where FAIRe asks only the samples; an applies_to column (all, samples or none)
+   chooses for each value.
 6. **Options.** Apply the matches for review as a first draft, choose the requirement levels to
    include, or leave out the columns with no match.
 

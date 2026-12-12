@@ -27,7 +27,7 @@ model is used, as agreed; the tools are built so one can be added later (see bel
 
 ## Status
 
-- Version 0.21.0+galaxy1. `planemo lint`: passes with no warnings. `pyflakes`: clean.
+- Version 0.22.0. `planemo lint`: passes with no warnings. `pyflakes`: clean.
 - Goes to Galaxy Australia as an early version with the wrapped FAIRe tools (decided 6 November
   2026). Each tool's help starts with a note saying so, which asks users to check the results and
   send problems to the Galaxy Australia help desk (to confirm with Galaxy Australia, question 8).
@@ -43,6 +43,19 @@ model is used, as agreed; the tools are built so one can be added later (see bel
 <details>
 <summary><b>Version history</b> (newest first, with the reviews and trials behind each change)</summary>
 
+- New in 0.22.0 (13 December 2026), from Miwa Takahashi's review of the web page:
+  - **A value for every assay** is no longer dropped when one assay gives its own value for the same term:
+    it goes to each assay that gives none. Before, with two assays and the COI pair's own
+    targetTaxonomicAssay, the other assay was left with none, and the log said wrongly that a column of
+    the table gave the term.
+  - **targetTaxonomicAssay for a metabarcoding pair.** *Find primers* no longer proposes species for a
+    metabarcoding pair (Sabella spallanzanii for mlCOIintF/jgHCO2198), which the reference table took
+    from a targeted study that used the pair. FAIRe means the taxa the primers target, so the person
+    gives it; group names (Bacteria) and a targeted assay's species are kept.
+  - **Which rows take a sample value.** A project value for a sample term can say, in an applies_to
+    column, whether it goes to every row (all), the samples but not the controls (samples), or none
+    (the person gives it per sample). Without it, FAIRe's rule stands: the samples only where FAIRe
+    asks only the samples.
 - New in 0.21.0+galaxy1 (12 December 2026): the review sheet says that none of an env_ term's options may
   fit (reject them all and give your own class), and so does the note on each option. Scores are now against
   keys Olly Berry reviewed (see below and `dev/faire_method_details/README.md`).

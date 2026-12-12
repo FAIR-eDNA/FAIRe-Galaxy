@@ -269,7 +269,7 @@ def method_details(texts, assay_names='', assay_type='metabarcoding'):
 
 def build(settings_json):
     """settings: table, header_row, assay_type, sample_types, project_id, date_order, project_values
-    [{term, value, assay}], otu [{file, assay, run, stage, taxa, sequences, layout}], library [{file, assay,
+    [{term, value, assay, applies_to}], otu [{file, assay, run, stage, taxa, sequences, layout}], library [{file, assay,
     filter, run}]."""
     s = json.loads(settings_json)
     d = WORK / 'build'
@@ -277,10 +277,10 @@ def build(settings_json):
     pv = d / 'project_values.tsv'
     with open(pv, 'w', encoding='utf-8', newline='') as f:
         w = csv.writer(f, delimiter='\t', quoting=csv.QUOTE_MINIMAL)
-        w.writerow(['term', 'value', 'assay'])
+        w.writerow(['term', 'value', 'assay', 'applies_to'])
         for r in s.get('project_values', []):
             if str(r.get('value', '')).strip():
-                w.writerow([r['term'], r['value'], r.get('assay', '')])
+                w.writerow([r['term'], r['value'], r.get('assay', ''), r.get('applies_to', '')])
     crosswalk = WORK / 'review' / 'review_sheet_reviewed.xlsx'
     if not crosswalk.exists():
         crosswalk = WORK / 'map' / 'out' / 'review_sheet.xlsx'

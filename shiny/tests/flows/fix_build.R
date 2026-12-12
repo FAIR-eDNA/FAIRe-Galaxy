@@ -22,10 +22,11 @@ testServer(app, {
   do.call(session$setInputs, a); cat("pv rows after ticking only a hidden pair:", nrow(rv$pv), "\n")
   a <- list(); a[[pr_id("use", 2)]] <- FALSE; a[[pr_id("use", 1)]] <- TRUE; a[[pr_id("name", 1)]] <- "LerayCOI"; a$pr_add <- 2
   do.call(session$setInputs, a); cat("pv assays:", paste(unique(rv$pv$assay), collapse = ", "), "\n")
-  # the reference table's target taxon for this pair is wrong for this study: change it, as the steps say
-  # the table shows the values in groups: its row for this term, and its Value column (the second after Group)
-  k <- match(which(rv$pv$term == "targetTaxonomicAssay"), pv_view()$ord)
-  session$setInputs(pv_table_cell_edit = list(row = k, col = 2, value = "Metazoa"))
+  # the reference table's record for this pair names the species of a targeted study, so no target taxon is
+  # proposed for this metabarcoding pair: given by hand for the assay, as the steps say
+  expect(!any(rv$pv$term == "targetTaxonomicAssay"), "primers: no species proposed as a metabarcoding pair's target")
+  session$setInputs(pv_term = "targetTaxonomicAssay", pv_value = "Metazoa", pv_assay = "LerayCOI", pv_add = 7)
+  expect(any(rv$pv$term == "targetTaxonomicAssay" & rv$pv$assay == "LerayCOI"), "primers: the target added for LerayCOI")
   # other method details: tick the reliable ones, correct sequencing_location
   session$setInputs(md_assay_type = "metabarcoding", run_details = 1)
   d <- rv$details
