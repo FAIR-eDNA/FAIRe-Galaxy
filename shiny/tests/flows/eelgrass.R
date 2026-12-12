@@ -65,7 +65,7 @@ testServer(app, {
   cat(grep("^WARNING|^INFO: wrote", strsplit(res$log, "\n")[[1]], value = TRUE), sep = "\n")
   session$setInputs(ck_wb = "__current__", ck_version = "auto", run_fairefier = 1)
   cat(grep("Success|Error", strsplit(rv$res$fairefier$log, "\n")[[1]], value = TRUE), sep = "\n")
-  next_is(journey_now(), if (isTRUE(rv$checked$valid)) "Convert it, if you need to" else "Fix the errors and check again")
+  next_is(journey_now(), if (isTRUE(rv$checked$valid)) "Convert it, if you need to" else "Correct the errors and check again")
   w <- DEMOS$eelgrass$dwc
   session$setInputs(cv_wb = "__current__", dw_assays = NULL, dw_taxa = "eelgrass_taxa.tsv", dw_target = "gbif", dw_country_code = "",
                     dw_absences = TRUE, dw_title = w$title, dw_abstract = w$abstract, dw_keywords = w$keywords, dw_given = w$given,

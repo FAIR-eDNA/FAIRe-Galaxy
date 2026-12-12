@@ -114,7 +114,7 @@ vocab_attrs <- function(term) {
 vocab_hint <- function(term, found = character()) {
   if (term %in% names(ENVO_TERMS))
     paste0(if (length(found))
-             paste0("<div class='ck-now'>From your methods (pick one, or search):</div><div class='ck-picks'>",
+             paste0("<div class='ck-now'>From your methods (pick one if it fits, or search):</div><div class='ck-picks'>",
                     paste(sprintf(paste0("<button type='button' class='btn btn-outline-secondary btn-sm ck-pick' onclick=\"var el = this.closest('td').",
                                          "querySelector('input.ck-fix'); el.value = this.dataset.value; el.dispatchEvent(new Event('input'));\" ",
                                          "data-value='%s'>%s</button>"), htmltools::htmlEscape(found, attribute = TRUE), htmltools::htmlEscape(found)),

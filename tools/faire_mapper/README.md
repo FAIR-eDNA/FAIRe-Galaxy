@@ -27,7 +27,7 @@ model is used, as agreed; the tools are built so one can be added later (see bel
 
 ## Status
 
-- Version 0.21.0. `planemo lint`: passes with no warnings. `pyflakes`: clean.
+- Version 0.21.0+galaxy1. `planemo lint`: passes with no warnings. `pyflakes`: clean.
 - Goes to Galaxy Australia as an early version with the wrapped FAIRe tools (decided 6 November
   2026). Each tool's help starts with a note saying so, which asks users to check the results and
   send problems to the Galaxy Australia help desk (to confirm with Galaxy Australia, question 8).
@@ -43,6 +43,9 @@ model is used, as agreed; the tools are built so one can be added later (see bel
 <details>
 <summary><b>Version history</b> (newest first, with the reviews and trials behind each change)</summary>
 
+- New in 0.21.0+galaxy1 (12 December 2026): the review sheet says that none of an env_ term's options may
+  fit (reject them all and give your own class), and so does the note on each option. Scores are now against
+  keys Olly Berry reviewed (see below and `dev/faire_method_details/README.md`).
 - New in 0.21.0 (12 December 2026): *Find method details* also offers the ENVO classes whose labels or
   synonyms the methods use (peatland, seamount, waterhole, taiga, tundra), found with `faire_vocab.py`
   and the bundled ENVO table, beside the settings in `method_details/environments.tsv`. Each option is
@@ -51,8 +54,9 @@ model is used, as agreed; the tools are built so one can be added later (see bel
   that never names the sea or salt water get fresh water. On 16 held-out field studies (streams,
   estuaries, mangroves, coral reefs, the deep sea, Arctic waters and sediments, a reservoir, a peat bog,
   tropical, Mediterranean and Arctic soils, savanna waterholes and rainforest air), 47 of 48 study-terms
-  had a relevant option, up from 35 with 0.20.0, with the same share of relevant options (73%). See
-  `dev/faire_method_details/README.md`.
+  had a relevant option, up from 35 with 0.20.0, and 90% of the options offered were relevant (about 77% with
+  0.20.0), judged against keys Olly Berry reviewed. The review sheet says that none of an env_ term's options
+  may fit: reject them all and give your own class. See `dev/faire_method_details/README.md`.
 - New in 0.20.0 (11 December 2026), from a trial of the FAIRe tools app, where a workbook's
   env_broad_scale, env_local_scale and env_medium columns were empty. *Find method details* offers up
   to four ENVO classes for each of these terms, from the setting the methods name, all to check: FAIRe

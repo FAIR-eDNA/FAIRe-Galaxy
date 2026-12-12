@@ -2,7 +2,6 @@
 
     python dev/faire_method_details/env_terms/env_terms.py
     python dev/faire_method_details/env_terms/env_terms.py heldout_keys.tsv /path/to/held-out/texts
-    python dev/faire_method_details/env_terms/env_terms.py --strict heldout_keys.tsv /path/to/texts   (keys as first written)
 
 First checks every value in tools/faire_mapper/method_details/environments.tsv (and in keys.tsv) against the
 bundled ENVO release: the identifier exists, the label is ENVO's, and the class suits the term. Then runs the
@@ -41,20 +40,18 @@ def check_value(value, term):
 
 
 problems = [f"environments.tsv, {r['term']}: {p}" for r in fmd.load_environments() for p in [check_value(r['value'], r['term'])] if p]
-STRICT = '--strict' in sys.argv    # leave out key rows added after the first run
-args = [a for a in sys.argv[1:] if not a.startswith('--')]
+args = sys.argv[1:]
 KEYS = Path(args[0]) if args else HERE / 'keys.tsv'
 TEXTS = Path(args[1]) if len(args) > 1 else None
 keys = rows(KEYS if KEYS.is_absolute() or KEYS.exists() else HERE / KEYS)
-if STRICT:
-    keys = [k for k in keys if not k['status'].startswith('added')]
-# Rows for the same study and term (a key and later additions) are one key
-problems += [f"{KEYS.name}, {k['study']} {k['term']}: {p}" for k in keys for v in k['relevant'].split('|')
+# Rows for the same study and term are one key
+problems += [f"{KEYS.name}, {k['study']} {k['term']}: {p}" for k in keys
+             for v in (k['relevant'] + '|' + (k.get('not_relevant') or '')).split('|') if v
              for p in [check_value(v, k['term'])] if p]
 print('\n'.join(problems) if problems else 'Every value is a current ENVO class with its ENVO label.')
 
 vocab = fmd.load_vocabulary()
-total = {'terms': 0, 'covered': 0, 'offered': 0, 'relevant': 0}
+total = {'terms': 0, 'covered': 0, 'offered': 0, 'relevant': 0, 'unjudged': 0}
 print(f"\n{'study':18s} {'term':16s} covered  relevant/offered  options")
 for study in dict.fromkeys(k['study'] for k in keys):
     mine = {}
@@ -62,6 +59,7 @@ for study in dict.fromkeys(k['study'] for k in keys):
         if k['study'] == study:
             if k['term'] in mine:
                 mine[k['term']]['relevant'] += '|' + k['relevant']
+                mine[k['term']]['not_relevant'] = (mine[k['term']].get('not_relevant') or '') + '|' + (k.get('not_relevant') or '')
             else:
                 mine[k['term']] = dict(k)
     mine = list(mine.values())
@@ -72,13 +70,17 @@ for study in dict.fromkeys(k['study'] for k in keys):
     for k in mine:
         offered = opts[k['term']]
         good = set(k['relevant'].split('|'))
+        bad = set((k.get('not_relevant') or '').split('|'))
         rel = [v for v in offered if v in good]
+        total['unjudged'] += sum(v not in good and v not in bad for v in offered)
         total['terms'] += 1
         total['covered'] += bool(rel)
         total['offered'] += len(offered)
         total['relevant'] += len(rel)
         print(f"{study:18s} {k['term']:16s} {'yes' if rel else 'NO ':7s}  {len(rel)}/{len(offered)}{'':14s}"
-              + '; '.join(v + ('' if v in good else ' (not relevant)') for v in offered))
+              + '; '.join(v + ('' if v in good else ' (not relevant)' if v in bad else ' (not judged)')
+                          for v in offered))
 print(f"\nCovered: {total['covered']} of {total['terms']} study-terms have at least one relevant option. "
-      f"Relevant: {total['relevant']} of {total['offered']} options offered.")
+      f"Relevant: {total['relevant']} of {total['offered']} options offered"
+      + (f", {total['unjudged']} of them not judged in the keys (counted as not relevant)." if total['unjudged'] else '.'))
 sys.exit(1 if problems else 0)
