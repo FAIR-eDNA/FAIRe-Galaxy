@@ -366,9 +366,12 @@ get fresh water and aquatic biome.
 
 `env_terms/env_terms.py` checks every class in the table and the keys against the bundled ENVO release (identifier,
 label, and that the class suits the term), runs find method details on each text and compares its options with the
-keys, which list every class a scientist could reasonably choose for each study. The keys are drafts, written from
-the methods, for a person to check. Two measures: **covered**, a study-term with at least one relevant option; and
-**relevant**, the share of options offered that are relevant.
+keys, which list every class a scientist could reasonably choose for each study (`relevant`) and the classes judged
+not to fit (`not_relevant`). I drafted the keys from the methods; Olly Berry reviewed every class on 12 December
+2026, with the quoted setting and sampling sentences of each paper beside him, keeping 247 and removing 44. An option
+in neither list is reported as not judged and counted as not relevant, so a new version's new options show up for
+review. Two measures: **covered**, a study-term with at least one relevant option; and **relevant**, the share of
+options offered that are relevant.
 
 **Development set** (`env_terms/keys.tsv`): the six studies the table was written on.
 
@@ -384,38 +387,40 @@ the methods, for a person to check. Two measures: **covered**, a study-term with
 **Held-out set** (`env_terms/heldout_keys.tsv`): 16 field studies published in 2023-2026, none seen while the table
 was written. Ten are from the latest issues of *Environmental DNA* and *Metabarcoding and Metagenomics*, chosen as
 field studies with a described setting; six were added for polar and land settings. Their keys were written and
-committed before any rule ran on them. The methods texts are not in the repository (copyright): `text` names the
+committed (9229c8e) before any rule ran on them. The methods texts are not in the repository (copyright): `text` names the
 file each was saved as, and `env_terms.py heldout_keys.tsv FOLDER` reads them from a folder.
 
 | Study | Setting | Covered | Relevant |
 |---|---|---|---|
 | curtis | streams and rivers, Tennessee River Basin | 3 of 3 | 6 of 6 |
-| liu | oyster farms and a rock reef, Long Island Sound | 3 of 3 | 6 of 8 |
-| mendes | hydropower reservoir, Brazil | 3 of 3 | 4 of 9 |
-| sofer | mesophotic coral reefs, Gulf of Aqaba | 3 of 3 | 3 of 6 |
-| yee | mangrove estuary, Selangor River | 3 of 3 | 9 of 12 |
-| guiana_soil | soils of forests, savannas, pastures and towns, French Guiana | 3 of 3 | 7 of 9 |
+| liu | oyster farms and a rock reef, Long Island Sound | 3 of 3 | 8 of 8 |
+| mendes | hydropower reservoir, Brazil | 3 of 3 | 6 of 9 |
+| sofer | mesophotic coral reefs, Gulf of Aqaba | 3 of 3 | 5 of 6 |
+| yee | mangrove estuary, Selangor River | 3 of 3 | 12 of 12 |
+| guiana_soil | soils of forests, savannas, pastures and towns, French Guiana | 3 of 3 | 9 of 9 |
 | mukhrino_bog | peat, litter and wood of a taiga bog, Western Siberia | 3 of 3 | 6 of 6 |
-| schistosomes | ponds and lakes, Czech Republic and Slovakia | 3 of 3 | 3 of 5 |
+| schistosomes | ponds and lakes, Czech Republic and Slovakia | 3 of 3 | 5 of 5 |
 | palma_annelids | harbour, marina and reserve sediments and hard substrates, Mallorca | 2 of 3 | 3 of 5 |
-| kume_deepsea | deep seawater pumped from 612 m, Okinawa | 3 of 3 | 6 of 7 |
-| jarrah_soil | Jarrah Forest soil, south-west Australia | 3 of 3 | 3 of 5 |
-| nordic_deepsea | seamount, slope and shelf sediments, Nordic Seas and Arctic | 3 of 3 | 6 of 7 |
-| svalbard | coastal water and sediment, Svalbard | 3 of 3 | 6 of 8 |
+| kume_deepsea | deep seawater pumped from 612 m, Okinawa | 3 of 3 | 5 of 7 |
+| jarrah_soil | Jarrah Forest soil, south-west Australia | 3 of 3 | 5 of 5 |
+| nordic_deepsea | seamount, slope and shelf sediments, Nordic Seas and Arctic | 3 of 3 | 7 of 7 |
+| svalbard | coastal water and sediment, Svalbard | 3 of 3 | 8 of 8 |
 | zackenberg | tundra soil, north-east Greenland | 3 of 3 | 3 of 5 |
 | savanna_waterholes | waterhole water and sediment and trail soil, South African savanna | 3 of 3 | 5 of 5 |
-| madagascar_air | air in rainforest fragments, Madagascar | 3 of 3 | 3 of 5 |
+| madagascar_air | air in rainforest fragments, Madagascar | 3 of 3 | 4 of 5 |
 
 | | Development: covered | Development: relevant | Held-out: covered | Held-out: relevant |
 |---|---|---|---|---|
-| Mapper 0.20.0 (the table alone) | 18 of 18 | 31 of 32 (97%) | 35 of 48 | 53 of 73 (73%) |
-| Mapper 0.21.0 (the table and ENVO names) | 18 of 18 | 30 of 41 (73%) | 47 of 48 | 79 of 108 (73%) |
-| Mapper 0.21.0, with the later key additions | | | 47 of 48 | 90 of 108 (83%) |
+| Mapper 0.20.0 (the table alone) | 18 of 18 | 29 of 32 (91%) | 35 of 48 | 56 of 73 (77%) |
+| Mapper 0.21.0 (the table and ENVO names) | 18 of 18 | 35 of 41 (85%) | 47 of 48 | 97 of 108 (90%) |
 
-The held-out figures for 0.21.0 use the keys as first written (`--strict`). Reading the first results, some options
-marked not relevant were classes a scientist could reasonably choose and that the keys had missed (forest biome
-for the forest soils, a canyon that one dive sampled, sea floor where sediment was taken). These are added in
-separate rows marked "added after the first run", and the last line counts them.
+Olly saw the options of 0.21.0 while he reviewed, and judged them too, so the keys are no longer blind to this
+version. Eleven options of 0.20.0 that 0.21.0 no longer offers were never judged, and count as not relevant; most
+are plainly wrong (a river for the bog, soil for the snail ponds, a coral reef biome for water from 612 m), but one
+or two could be judged relevant (marine benthic biome where sediment was taken), so 0.20.0's share is 77% to about
+80%. (Against my draft keys alone, 0.21.0 scored 79 of 108 relevant on the held-out set: the review kept most of
+the options I had marked not relevant, such as forest biome for the forest soils, water column and marine pelagic
+zone at the coral reefs, and removed some of my own, such as the lake classes for a reservoir.)
 
 What this shows:
 
@@ -423,14 +428,15 @@ What this shows:
   left 13 study-terms with no relevant option, most of them land settings (forest, tundra, bog, savanna) and
   env_local_scale. The ENVO names fill these: peatland and peat soil for the bog, the taiga biome, waterhole,
   seamount and canyon, cloud forest and pasture.
-- About one option in four is not relevant: mostly a passing mention of another setting (the river a reservoir
-  flooded, an urban biome from "urban centres"), a general class beside a better one, or a place word (a beach
-  named in a site name, where samples were taken at 10-200 m). These cost the scientist a glance, as every option
-  is to check; the aim is a short list that holds a good choice.
+- About one option in ten is not relevant: mostly a word in a place name or a passing mention (a beach named in a
+  site name where samples were taken at 10-200 m, an archipelago, a waterfall, a cutoff, a spring), or a setting of
+  the wrong part of the water (a reservoir's lake classes, sediment in a water study, a pelagic zone for water
+  pumped from 612 m). These cost the scientist a
+  glance, as every option is to check; the aim is a short list that holds a good choice.
 - The one study-term without a relevant option is the Mallorca annelid study's env_medium: it is a specimen study,
   so the rules set aside its sampling paragraph as reference-specimen work, and the methods never say "sediment".
 
-Limits: the keys are one reader's drafts and need checking by a person. The held-out set was then used to tune
+Limits: the keys are one person's review, and choices differ between scientists. The held-out set was used to tune
 the new step (place names, the minimum share, "rock reef", reefs beside corals, deep-sea and soft-bottom rows, waste
 "litter"), so it is now development data too, and the 0.21.0 figures are optimistic. A fresh test needs new papers,
 with keys written before the tool sees them.

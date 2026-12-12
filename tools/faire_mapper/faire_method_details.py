@@ -1280,8 +1280,9 @@ def rule_environment(f, table=None):
         for value in kept[:ENV_OPTIONS]:
             s, span, said, _ = why[term][value]
             f.add(term, value, s, f'an option for the setting: {said}',
-                  'One option among those listed for this term: FAIRe leaves the choice of ENVO class to you, so '
-                  'accept the one that best describes your samples, or give another in Your value.', span=span)
+                  'One option among those listed for this term. Several may fit, and FAIRe leaves the choice of '
+                  'ENVO class to you: accept the one that best describes your samples, or reject them all if none '
+                  'fits and give your own class in Your value.', span=span)
 
 
 def rule_samples(f):
@@ -1813,6 +1814,10 @@ def write_review_sheet(rows, terms, path, read, label, accept_reliable=False):
         'When a term has several values (two storage temperatures, say), keep the one that applies to your eDNA '
         'samples and reject the others. A value that holds for one assay only needs the assay name in Assay, '
         'as it is written in the other files (Fish16S, say).',
+        'For env_broad_scale, env_local_scale and env_medium the tool offers a few ENVO classes from the setting '
+        'your methods describe. Several may fit, and the choice is yours: accept the one that best describes your '
+        'samples and reject the others, or reject them all if none fits and give your own class in Your value of '
+        'one of them.',
         '',
         'The rows after them are FAIRe method terms the tool did not find. If you know a value, write it in Your '
         'value: it is used as given. Leave the others empty.',

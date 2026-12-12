@@ -18,6 +18,8 @@
     document.querySelectorAll('.md-keep').forEach(function (el) {
       if (on === 'reliable') { if (el.dataset.tier === 'reliable') el.checked = true; } else { el.checked = !!on; }
     });
+    // an env_ term with none of its options chosen goes back to None of these
+    if (!on) document.querySelectorAll('.md-none').forEach(function (el) { el.checked = true; });
     report();
   }
   document.addEventListener('DOMContentLoaded', function () {

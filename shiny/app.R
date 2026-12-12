@@ -25,7 +25,7 @@ local({
   shiny::onStop(function() compiler::enableJIT(jit))
 })
 
-APP_VERSION <- "0.16.0"
+APP_VERSION <- "0.17.0"
 
 # Colours from the logo: petrol, teal, navy, red, orange and yellow (darkened where white text sits
 # on them, to keep it readable).
@@ -1546,9 +1546,15 @@ server <- function(input, output, session) {
         desc <- ck$description[match(d$term[i], ck$term)]
         div(class = "md-item",
             div(class = "md-head",
-                # the values found reliably come ticked; the others each need their own tick
-                tags$input(type = "checkbox", id = paste0("md_keep_", i), class = "md-keep", `data-tier` = tier[i],
-                           checked = if (tier[i] == "reliable") NA, `aria-label` = paste("Keep", d$term[i])),
+                # the values found reliably come ticked; the others each need their own tick. An env_ term's
+                # options are one choice, with None of these (below them) chosen until the person picks one
+                if (d$term[i] %in% names(ENVO_TERMS))
+                  tags$input(type = "radio", id = paste0("md_keep_", i), name = paste0("md_env_", d$term[i]),
+                             class = "md-keep", `data-tier` = tier[i],
+                             `aria-label` = paste("Choose", d$value[i], "for", d$term[i]))
+                else
+                  tags$input(type = "checkbox", id = paste0("md_keep_", i), class = "md-keep", `data-tier` = tier[i],
+                             checked = if (tier[i] == "reliable") NA, `aria-label` = paste("Keep", d$term[i])),
                 tags$label(`for` = paste0("md_keep_", i), tags$b(d$term[i])),
                 if ("level" %in% names(d) && nzchar(d$level[i]))
                   tags$span(class = paste("md-level", if (d$level[i] %in% c("Mandatory", "Highly recommended")) "md-level-high"),
@@ -1568,6 +1574,20 @@ server <- function(input, output, session) {
                                                              if (nchar(d$evidence[i]) > 140) "…"),
                          if (nchar(d$evidence[i]) > 140) d$evidence[i]))
       }
+      none_item <- function(term)
+        div(class = "md-item md-none-item",
+            div(class = "md-head",
+                tags$input(type = "radio", id = paste0("md_none_", term), name = paste0("md_env_", term),
+                           class = "md-none", checked = NA, `aria-label` = paste("None of these for", term)),
+                tags$label(`for` = paste0("md_none_", term), tags$b(term), ": None of these")),
+            div(class = "md-note", "Leave ", term, " for now, and give your own ENVO class under Add a value by hand",
+                " or on the Check page, where you can search ENVO."))
+      # the options of each env_ term, then its None of these
+      items <- function(idx) {
+        last <- tapply(idx, d$term[idx], max)
+        lapply(idx, function(i) tagList(item(i), if (d$term[i] %in% names(ENVO_TERMS) && last[[d$term[i]]] == i)
+          none_item(d$term[i])))
+      }
       rel <- which(tier == "reliable")
       chk <- which(tier != "reliable")
       tbl <- tagList(
@@ -1575,14 +1595,18 @@ server <- function(input, output, session) {
                   "all of it) and untick any that do not fit your study. Tick the others you want to keep, after",
                   "checking them. Correct a value in its box if it is nearly right. When a term has several values",
                   "(two storage temperatures, say), keep the one for your eDNA samples. Give the assay only for a",
-                  "value that holds for some assays and not others; separate several with commas (Fish16S, MiFish)."),
+                  "value that holds for some assays and not others; separate several with commas (Fish16S, MiFish).",
+                  if (any(d$term %in% names(ENVO_TERMS)))
+                    paste("For env_broad_scale, env_local_scale and env_medium the tool offers a few ENVO classes from",
+                          "the setting your methods describe. Several may fit, and the choice is yours: choose the one",
+                          "that best describes your samples, or None of these and give your own later.")),
         div(class = "md-list",
             if (length(rel)) tagList(div(class = "md-part md-part-reliable", sprintf(
               "Found %s in your methods that the tool usually finds with high accuracy",
-              count_of(length(rel), "term"))), lapply(rel, item)),
+              count_of(length(rel), "term"))), items(rel)),
             if (length(chk)) tagList(div(class = "md-part md-part-check", sprintf(
               "Please check. Found %s in your methods that the tool finds less accurately, or where it has identified a problem",
-              count_of(length(chk), "term"))), lapply(chk, item))),
+              count_of(length(chk), "term"))), items(chk))),
         div(class = "btn-row",
             actionButton("md_add", "Add the ticked values to the projectMetadata", icon = icon("arrow-right")),
             if (length(rel)) actionLink("md_all", "Tick all reliable values"), actionLink("md_none", "Untick all")),

@@ -51,8 +51,9 @@ model is used, as agreed; the tools are built so one can be added later (see bel
   that never names the sea or salt water get fresh water. On 16 held-out field studies (streams,
   estuaries, mangroves, coral reefs, the deep sea, Arctic waters and sediments, a reservoir, a peat bog,
   tropical, Mediterranean and Arctic soils, savanna waterholes and rainforest air), 47 of 48 study-terms
-  had a relevant option, up from 35 with 0.20.0, with the same share of relevant options (73%). See
-  `dev/faire_method_details/README.md`.
+  had a relevant option, up from 35 with 0.20.0, and 90% of the options offered were relevant (about 77% with
+  0.20.0), judged against keys Olly Berry reviewed. The review sheet says that none of an env_ term's options
+  may fit: reject them all and give your own class. See `dev/faire_method_details/README.md`.
 - New in 0.20.0 (11 December 2026), from a trial of the FAIRe tools app, where a workbook's
   env_broad_scale, env_local_scale and env_medium columns were empty. *Find method details* offers up
   to four ENVO classes for each of these terms, from the setting the methods name, all to check: FAIRe

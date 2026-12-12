@@ -520,7 +520,7 @@ function vocabHint(term) {
   if (ENVO_TERMS[term]) {
     // the options find method details found in the methods (step 3b), one click each
     const found = [...new Set((S.details || []).filter((d) => d.term === term).map((d) => d.value))];
-    return (found.length ? `<div class="now">From your methods (pick one, or search):</div><div class="row" style="margin:4px 0 0;gap:4px">${found.map((v) => `<button type="button" class="quiet small" data-envo-pick="${esc(v)}">${esc(v)}</button>`).join('')}</div>` : '') +
+    return (found.length ? `<div class="now">From your methods (pick one if it fits, or search):</div><div class="row" style="margin:4px 0 0;gap:4px">${found.map((v) => `<button type="button" class="quiet small" data-envo-pick="${esc(v)}">${esc(v)}</button>`).join('')}</div>` : '') +
       `<div class="now">Type a word, such as sea, soil or estuary, to search ENVO's ${ENVO_TERMS[term]}, or <button class="linkish" data-terms="${esc(term)}">see the term</button>.</div>`;
   }
   return listFor(term) ? `<div class="now">FAIRe's values for this term are in the box's list (click it, or start typing).</div>` : '';
@@ -811,9 +811,20 @@ $('run-details').onclick = async () => {
   if (!r.ok) return fail('details-out', r);
   S.details = r.rows;
   const nr = S.details.filter((x) => x.confidence === 'reliable').length;
-  $('details-out').innerHTML = `<div class="msg">${S.details.length} values found. The <span class="pill reliable">reliable</span> ones (${nr}) are ticked, ready to add: the search found them in a clear statement, such as a kit's name. Check the others, marked <span class="pill check">check</span>, against the sentence they came from, shown below each value, and tick those you want. Hover over a term to read its FAIRe definition.</div>
+  // env_broad_scale, env_local_scale and env_medium come as a few options each: one choice per term, with
+  // "None of these" chosen until the person picks one, as several ENVO classes may fit and the choice is theirs
+  const lastOf = {};
+  S.details.forEach((x, i) => { if (ENVO_TERMS[x.term]) lastOf[x.term] = i; });
+  const envNote = Object.keys(lastOf).length ? ` For ${Object.keys(lastOf).join(', ')}, the search offers a few ENVO classes from the setting your methods describe: choose the one that best describes your samples, or None of these and choose your own later in 3c or on the Check page.` : '';
+  $('details-out').innerHTML = `<div class="msg">${S.details.length} values found. The <span class="pill reliable">reliable</span> ones (${nr}) are ticked, ready to add: the search found them in a clear statement, such as a kit's name. Check the others, marked <span class="pill check">check</span>, against the sentence they came from, shown below each value, and tick those you want.${envNote} Hover over a term to read its FAIRe definition.</div>
   <div class="scroll" style="max-height:520px;overflow-y:auto"><table class="md stack"><thead><tr><th><span class="note">Keep</span></th><th>FAIRe term</th><th>Value found</th><th>How reliable</th></tr></thead><tbody>${
-    S.details.map((x, i) => `<tr><td><input type="checkbox" id="md${i}" ${x.confidence === 'reliable' ? 'checked' : ''} aria-label="Keep ${esc(x.term)}"></td><td>${termHtml(x.term)}${x.assay ? `<div class="why">${esc(x.assay)}</div>` : ''}</td><td>${esc(x.value)}<div class="why">${esc((x.evidence || '').slice(0, 200))}</div></td><td><span class="pill ${esc(x.confidence)}">${esc(x.confidence || 'unknown')}</span></td></tr>`).join('')}</tbody></table></div>
+    S.details.map((x, i) => {
+      const env = ENVO_TERMS[x.term];
+      const pick = env ? `<input type="radio" name="md-env-${esc(x.term)}" id="md${i}" aria-label="Choose ${esc(x.value)} for ${esc(x.term)}">`
+        : `<input type="checkbox" id="md${i}" ${x.confidence === 'reliable' ? 'checked' : ''} aria-label="Keep ${esc(x.term)}">`;
+      const row = `<tr><td>${pick}</td><td>${termHtml(x.term)}${x.assay ? `<div class="why">${esc(x.assay)}</div>` : ''}</td><td>${esc(x.value)}<div class="why">${esc((x.evidence || '').slice(0, 200))}</div></td><td><span class="pill ${esc(x.confidence)}">${esc(x.confidence || 'unknown')}</span></td></tr>`;
+      return row + (env && lastOf[x.term] === i ? `<tr><td><input type="radio" name="md-env-${esc(x.term)}" id="md-none-${esc(x.term)}" checked aria-label="None of these for ${esc(x.term)}"></td><td>${termHtml(x.term)}</td><td><label for="md-none-${esc(x.term)}">None of these</label><div class="why">Leave ${esc(x.term)} for now, and give your own ENVO class in 3c or on the Check page, where you can search ENVO.</div></td><td></td></tr>` : '');
+    }).join('')}</tbody></table></div>
   <div class="row"><button class="quiet" id="add-md">Add the ticked values to the project values</button><span id="md-added"></span></div>`;
   $('add-md').onclick = () => {
     let n = 0;
