@@ -14,19 +14,26 @@ The page follows the FAIRe mapper's steps, then checks and exports the workbook:
 
 1. **Your files.** It works out what each file is (*Prepare files*), and *Use it as* lets you change it,
    which changes where the file is offered. *Preview* shows the first rows of a table, or lines of a
-   text, so you can check its layout.
+   text, so you can check its layout. Below the files: *Check and convert it* takes a FAIRe workbook
+   you already have straight to steps 5 and 6, and *Download a blank FAIRe template* gives the
+   checklist's full template (FAIRe-ator, in Galaxy and the Shiny app, makes one with only your terms).
 2. **Map sample information.** You review the proposed matches on the page: Accept, Change, Reject
    (kept under your own heading) or Leave out (dropped from the workbook). *What the decisions do*
    explains each, and each decision says what it will do to the column; it writes the same review sheet as Galaxy, which you can download.
    The mapper's calls are counted and coloured above the table: review (coral), no match (grey) and accept (green).
-   An earlier review sheet, from the page, Galaxy or the Shiny app, carries its decisions over.
+   An earlier review sheet, from the page, Galaxy or the Shiny app, carries its decisions over: add it in
+   step 1 or with *Add one* here. *Download this review sheet*, below the table, keeps your decisions.
 3. **Methods and project**, in three parts in order: *Find primers* and choose the pairs, then
-   *Find method details* and choose the values (those marked *accept* are ticked; each env_ term's
-   options are one choice, with *None of these*), then the values for the whole project. There, the
+   *Find method details* and decide on each value: Accept, Change (to correct it) or Reject, as in
+   step 2 (those marked *accept* are set to Accept; each env_ term's options are one choice, with
+   *None of these*; a number whose unit the search did not find has a box for the unit), then the
+   values for the whole project. There, the
    mandatory terms still missing are listed first, for each assay where a term is an assay's; boxes
    for terms with a list offer FAIRe's values; and values for a sample term are in their own group,
    *For every sample*, each with a choice of rows: every sample including controls, the samples only,
-   or none (you give it in your sample sheet).
+   or none (you give it in your sample sheet). A number with no unit is listed with the missing terms.
+   *Download these values* and *Add values from a file* keep the values for another time, in the
+   tab-separated layout Galaxy and the Shiny app use.
 4. **Add DNA results and build the workbook.**
 5. **Check and download.** The workbook is shown first, with its download button. FAIRe-fier's
    findings and the warnings from building the workbook are in one list, each with a box to correct
@@ -38,7 +45,8 @@ The page follows the FAIRe mapper's steps, then checks and exports the workbook:
    list of values offers FAIRe's values and the missing-value terms, and the boxes for env_broad_scale,
    env_local_scale and env_medium search ENVO as you type (the tools' `faire_vocab.py`, with the ENVO
    release in `tools/faire_mapper/envo/`), with the options *Find method details* found in the methods
-   as buttons above the search.
+   as buttons above the search. To correct the workbook in Excel instead, download it and check the
+   corrected copy with *Check a corrected copy of the workbook*.
 
 *FAIRe terms and resources*, in the header, opens every term of the checklist, searchable, with its
 definition, whether it is needed, its format and allowed values (with an ENVO search for the env_

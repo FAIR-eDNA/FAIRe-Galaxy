@@ -526,6 +526,7 @@ mapper_panel <- function() {
             div(class = "btn-row",
                 actionButton("pv_delete", "Delete the selected rows", icon = icon("trash")),
                 downloadButton("pv_download", "Download as a table")),
+            uiOutput("pv_applies"),
             accordion(
               id = "pv_more", open = FALSE, class = "pv-more",
               accordion_panel(

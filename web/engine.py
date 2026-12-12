@@ -308,6 +308,8 @@ def build(settings_json):
                  '--library_run', lib.get('run', '')]
     argv += ['--table_name', s['table'], '--crosswalk_name', crosswalk.name,
              '--output', 'faire.xlsx', '--log', 'build_log.txt']
+    for old in d.glob('*.xlsx'):   # an earlier build, or a workbook of the person's own, is not this one
+        old.unlink()
     ok, log, secs = _run('faire_mapper_apply', argv, d)
     wb = d / 'faire.xlsx'
     named = d / f"{s['project_id']}.xlsx"   # as the FAIRe guidelines name a workbook
@@ -499,6 +501,32 @@ def _script_inner(script, argv):
         return False
     finally:
         sys.argv, sys.path[:] = argv0, path0
+
+
+def use_workbook(name):
+    """A FAIRe workbook of the person's own (one they made, or a corrected copy of the one built here) as the
+    workbook to check, correct and convert, in place of a built one."""
+    import openpyxl
+    src = IN / name
+    try:
+        sheets = openpyxl.load_workbook(src, read_only=True).sheetnames
+    except Exception as e:
+        return json.dumps({'ok': False, 'log': f'{name} could not be read as an Excel workbook ({type(e).__name__}).'})
+    need = [s for s in ('projectMetadata', 'sampleMetadata') if s not in sheets]
+    if need:
+        return json.dumps({'ok': False, 'log': f"{name} is not a FAIRe workbook: it has no {' or '.join(need)} sheet."})
+    d = WORK / 'build'
+    d.mkdir(parents=True, exist_ok=True)
+    for old in d.glob('*.xlsx'):
+        old.unlink()
+    dest = d / ('own_faire.xlsx' if name == 'faire.xlsx' else name)   # faire.xlsx is the build's working name
+    dest.write_bytes(src.read_bytes())
+    return json.dumps({'ok': True, 'workbook': str(dest), 'log': '', 'own': True})
+
+
+def blank_template():
+    """The FAIRe checklist's full template, every term on its sheet, for filling in by hand."""
+    return json.dumps({'path': str(TEMPLATE)})
 
 
 def _workbook():

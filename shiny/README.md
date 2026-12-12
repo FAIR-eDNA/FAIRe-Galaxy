@@ -13,7 +13,7 @@ sheet, to the one the same steps give from the command line (`dev/faire_mapper_s
 the same files and the same values for the whole project.
 
 This version is a demonstration that runs on one computer. It is written so that it can later be
-hosted on a server (see *Hosting later*, below). The current version is 0.18.0 (13 December 2026).
+hosted on a server (see *Hosting later*, below). The current version is 0.19.0 (13 December 2026).
 
 <details>
 <summary><b>Version history</b> (oldest first)</summary>
@@ -170,6 +170,11 @@ page. QIIME 2 is no longer said to need a target_subfragment for each assay on t
 it converts each on its own and names its files by assay, as `tests/conversions.R` now checks on
 FAIRe2QIIME's own test workbook. The Galaxy converters' help says what each needs from the workbook,
 and the assistant's `convert check` reports the same for its conversions.
+
+Version 0.19.0 (13 December 2026): in d., each value for every sample (a term of sampleMetadata) has a
+choice of rows, under the project values table: every sample including controls, the samples only, or
+none (the sample table gives it). FAIRe's rule is the default. The choice is in the table you download,
+and a table you load with an applies_to column keeps it.
 
 Version 0.18.0 (13 December 2026) goes with FAIRe mapper 0.22.0: a value for every assay reaches each
 assay without its own, and *Find primers* no longer proposes a species as a metabarcoding pair's

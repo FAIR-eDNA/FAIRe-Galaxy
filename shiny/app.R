@@ -25,7 +25,7 @@ local({
   shiny::onStop(function() compiler::enableJIT(jit))
 })
 
-APP_VERSION <- "0.18.0"
+APP_VERSION <- "0.19.0"
 
 # Colours from the logo: petrol, teal, navy, red, orange and yellow (darkened where white text sits
 # on them, to keep it readable).
@@ -95,7 +95,7 @@ server <- function(input, output, session) {
                        crosswalk_from = "", review_version = 0, review_saved = NULL, review_saved_d = NULL, changed = NULL, written = NULL,
                        model = NULL, model_used = character(),
                        primers = NULL, details = NULL,
-                       pv = data.frame(term = character(), value = character(), assay = character()),
+                       pv = data.frame(term = character(), value = character(), assay = character()), pv_applies = character(),
                        md_prov = data.frame(term = character(), assay = character(), value = character(),
                                             proposed = character(), tier = character()),
                        otu_n = 1, lib_n = 1, amp_n = 0, block_version = 0, demo = "", eo_mapping = NULL, eo_changes = NULL,
@@ -1488,6 +1488,42 @@ server <- function(input, output, session) {
     if (identical(input$pv_term, rv$pv_fix)) rv$pv_fix <- NULL
     updateTextInput(session, "pv_value", value = "")
   })
+  # Values for every sample (terms of sampleMetadata given once for the project): which rows take each. FAIRe
+  # leaves some out of the controls; the person can choose every row, the samples only, or none (the sample
+  # table gives them). The choice goes to the mapper as applies_to.
+  pv_ap_id <- function(t) paste0("pv_ap_", gsub("[^A-Za-z0-9_]", "_", t))
+  pv_sample_terms <- reactive({
+    ct <- checklist_terms()
+    t <- unique(rv$pv$term)
+    t[ct$sheet[match(t, ct$term)] %in% "sampleMetadata" & !grepl("^(pcr_primer_|target)", t) & t != "ampliconSize"]
+  })
+  pv_ap_default <- function(t) {
+    ct <- checklist_terms(); cond <- tolower(ct$condition[match(t, ct$term)] %||% "")
+    if (!is.na(cond) && grepl("unless", cond) && grepl("negative control", cond)) "samples" else "all"
+  }
+  output$pv_applies <- renderUI({
+    t <- pv_sample_terms()
+    if (!length(t)) return(NULL)
+    ap <- isolate(rv$pv_applies) %||% character()
+    div(class = "pv-applies",
+        tags$h6("Values for every sample: which rows take each"),
+        help_text("A value here is written to every row of sampleMetadata. FAIRe leaves some terms out of the",
+                  "negative controls. Choose None if your sample table gives the term."),
+        lapply(t, function(x) selectInput(pv_ap_id(x), x, width = "100%",
+          c("Every sample, including controls" = "all", "Samples only, not controls" = "samples", "None" = "none"),
+          selected = if (is.na(ap[x])) pv_ap_default(x) else ap[x])))
+  })
+  observe({
+    t <- pv_sample_terms()
+    ap <- isolate(rv$pv_applies) %||% character()
+    for (x in t) { v <- input[[pv_ap_id(x)]]; if (!is.null(v)) ap[x] <- v }
+    rv$pv_applies <- ap
+  })
+  # applies_to for each row of the project values: the choice made for a sample term, else empty
+  pv_applies_col <- function(terms) {
+    ap <- rv$pv_applies %||% character()
+    v <- unname(ap[terms]); v[is.na(v)] <- ""; v
+  }
   output$pv_file_ui <- renderUI(selectInput("pv_file", NULL, c("Choose a file" = "", file_names("\\.(tsv|tab|txt|csv|xlsx)$", kinds = "project values"))))
   observeEvent(input$pv_load, {
     p <- fpath(input$pv_file); req(p)
@@ -1502,6 +1538,11 @@ server <- function(input, output, session) {
       if (!"assay" %in% names(d)) d$assay <- ""
     }
     add_values(d[, c("term", "value", "assay")])
+    if ("applies_to" %in% names(d)) {
+      a <- tolower(trimws(as.character(d$applies_to))); ok <- a %in% c("all", "samples", "none")
+      ap <- rv$pv_applies %||% character(); ap[as.character(d$term[ok])] <- a[ok]; rv$pv_applies <- ap
+      for (x in as.character(d$term[ok])) updateSelectInput(session, pv_ap_id(x), selected = ap[x])
+    }
   })
   # Values added to the project values; a term already there for the same assay keeps its value.
   add_values <- function(d) {
@@ -1765,7 +1806,9 @@ server <- function(input, output, session) {
     notify_info(sprintf("Added %s: %s.", if (length(give) == 1) "1 value" else paste(length(give), "values"),
                         paste(give, collapse = ", ")))
   })
-  output$pv_download <- downloadHandler("project_values.csv", function(file) write_csv(rv$pv, file))
+  output$pv_download <- downloadHandler("project_values.csv", function(file) {
+    pv <- rv$pv; pv$applies_to <- pv_applies_col(pv$term); write_csv(pv, file)
+  })
 
   # ------------------------------------------------------------ mapper e: write the workbook
   # Step 1 of e: what goes into the workbook, as boxes that join into it, each led by what it holds (with
@@ -2108,6 +2151,7 @@ server <- function(input, output, session) {
       pv$source <- ifelse(is.na(k), "", "find method details")
       pv$proposed <- ifelse(is.na(k), "", rv$md_prov$proposed[k])
       pv$tier <- ifelse(is.na(k), "", rv$md_prov$tier[k])
+      pv$applies_to <- pv_applies_col(pv$term)
       write_tsv(pv, pv_path)
     }
     utc <- trimws(utc %||% input$ap_utc_offset %||% "")

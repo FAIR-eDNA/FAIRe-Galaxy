@@ -170,6 +170,12 @@ table.raw td:first-child{color:var(--mute);text-align:right;position:sticky;left
     <div class="row" style="margin:0"><button class="quiet" id="demo">Use the SEA-MES example</button>
     <span class="note">13 seawater samples, a 16S fish ASV table and the methods (Deagle et al. 2025)</span></div>
   </div>
+  <div class="row" style="margin:10px 0 0;gap:8px">
+    <span class="note">Already have a FAIRe workbook?</span><button class="quiet" id="own-wb">Check and convert it</button>
+    <input type="file" id="own-wb-file" accept=".xlsx" hidden>
+    <span class="note">Starting from scratch?</span><button class="quiet" id="dl-template">Download a blank FAIRe template</button>
+  </div>
+  <p class="note" style="margin-top:4px">The blank template has every FAIRe term. FAIRe-ator, in the FAIRe tools app and Galaxy, makes one with only the terms for your sample types and assays.</p>
   <div id="files-out"></div>
 </section>
 
@@ -210,9 +216,10 @@ table.raw td:first-child{color:var(--mute);text-align:right;position:sticky;left
     <label class="f">Header row<input type="number" id="m-header" value="1" min="1" style="width:6em"></label>
     <label class="f">Assay type<select id="m-type"><option value="metabarcoding">Metabarcoding</option><option value="targeted">Targeted (qPCR or ddPCR)</option></select></label>
     <label class="f">Earlier review sheet (optional)<select id="m-earlier"><option value="">None</option></select></label>
+    <button class="quiet small" id="m-earlier-add">Add one</button><input type="file" id="m-earlier-file" accept=".xlsx" hidden>
   </div>
   <div id="m-peek"></div>
-  <p class="note" style="margin-top:-6px">An earlier review sheet, from this page, Galaxy or the FAIRe tools app, carries its decisions over: only new columns, and those whose proposed term has changed, are left for you.</p>
+  <p class="note" style="margin-top:-6px">An earlier review sheet, from this page, Galaxy or the FAIRe tools app, carries its decisions over: only new columns, and those whose proposed term has changed, are left for you. Add it with your files in step 1, or here. To keep your decisions for next time, download the review sheet below the table.</p>
   <div class="f note" style="margin-bottom:6px">Sample types</div>
   <div class="chips" id="m-st"></div>
   <p class="note" style="margin-top:4px">Other includes all the sample-type-specific fields in the workbook.</p>
@@ -236,7 +243,8 @@ ol.parts{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:0}
 .pair{border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;gap:6px;margin:8px 0}
 /* method details fit the width, so the reliability pill sits beside the value it describes */
 table.md{table-layout:fixed}.md td{overflow-wrap:anywhere}
-.md th:nth-child(1){width:56px}.md th:nth-child(2){width:30%}.md th:nth-child(4){width:118px}
+.md th:nth-child(1){width:24%}.md th:nth-child(3){width:118px}.md th:nth-child(4){width:210px}
+.md select,.md .md-ch,.md .md-unit input{width:100%}.md .md-ch{margin-top:6px}.md .md-unit{margin-top:6px;font-size:13px}.md label.pick{display:flex;gap:6px;align-items:center}
 .added{font-weight:600;color:var(--ok)}
 .pair .top{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .pair .seq{font-family:"IBM Plex Mono",monospace;font-size:13px;overflow-wrap:anywhere;color:var(--mute)}
@@ -282,6 +290,11 @@ input.missing{border:2px solid var(--coral);box-shadow:0 0 0 3px var(--coralbg)}
     <label class="f">Value<input type="text" id="pv-value"></label>
     <label class="f">Assay (if for one)<input type="text" id="pv-assay" style="width:9em"></label>
     <button class="quiet" id="pv-add">Add</button>
+  </div>
+  <div class="row">
+    <button class="quiet small" id="pv-dl">Download these values</button>
+    <button class="quiet small" id="pv-up">Add values from a file</button><input type="file" id="pv-up-file" accept=".tsv,.txt" hidden>
+    <span class="note" id="pv-up-out">A tab-separated file with the columns term, value, assay and applies_to, as Galaxy and the FAIRe tools app also use. Values from a file replace those here for the same term and assay.</span>
   </div>
   </li></ol>
   <div id="methods-next"></div>
@@ -333,7 +346,8 @@ details.more{margin:8px 0 12px}details.more summary{cursor:pointer;font-weight:6
   <p class="lead">FAIRe-fier checks the workbook against the FAIRe checklist as soon as it is built. A pass means the format is right; it does not check that the values are true.</p>
   <div id="final" hidden></div>
   <div id="check-out" class="note">Build the workbook first.</div>
-  <div class="also"><span class="note">Also:</span><button class="quiet" id="dl-hl" hidden>FAIRe-fier's marked copy, with its findings coloured</button><button class="quiet" id="dl-rv" disabled>Your step 2 review sheet, to reuse your decisions</button></div>
+  <div class="also"><span class="note">Also:</span><button class="quiet" id="dl-hl" hidden>FAIRe-fier's marked copy, with its findings coloured</button><button class="quiet" id="dl-rv" disabled>Your step 2 review sheet, to reuse your decisions</button><button class="quiet" id="up-wb" disabled>Check a corrected copy of the workbook</button><input type="file" id="up-wb-file" accept=".xlsx" hidden></div>
+  <p class="note" id="up-wb-note" hidden>To correct cells in Excel instead: download the workbook, correct it, save it, and check the corrected copy here. Corrections made in Excel are not kept if you build the workbook again.</p>
   <div id="check-next"></div>
   <p class="note" id="about">The same tools run in Galaxy and the FAIRe tools app, from <a href="https://github.com/FAIR-eDNA/FAIRe-Galaxy">FAIR-eDNA/FAIRe-Galaxy</a>.</p>
 </section>
@@ -658,6 +672,14 @@ async function addFiles(list) {
   fillFileChoices(); done('files'); setNext('map');
   if (S.tableReplaced) { $('m-table').value = S.mapTable; drawReview(); }
 }
+// An earlier review sheet added in step 2, as if added in step 1
+$('m-earlier-add').onclick = () => $('m-earlier-file').click();
+$('m-earlier-file').onchange = async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  await addFiles([{ name: f.name, data: await f.arrayBuffer() }]);
+  if (S.kinds[f.name] !== 'crosswalk') { S.kinds[f.name] = 'crosswalk'; const sel = document.querySelector(`select[data-kind="${CSS.escape(f.name)}"]`); if (sel) sel.value = 'crosswalk'; }
+  fillFileChoices(); $('m-earlier').value = f.name; e.target.value = '';
+};
 // What each file is used as, with the step it goes to: the search's guess, which the person can change
 const KIND_USE = [['sample table', 'Sample table', 'step 2, the table to map'], ['OTU or ASV table', 'OTU or ASV table', 'step 4'],
   ['taxonomy table', 'Taxonomy table', 'step 4, beside its OTU table'], ['library table', 'Library table', 'step 4'],
@@ -791,7 +813,7 @@ function drawReview(secs) {
   const rep = (S.checks || []).find((c) => c.check === 'repeated sample names');
   $('map-out').innerHTML = (S.tableReplaced ? `<div class="msg bad"><strong>You added a new copy of ${esc(S.mapTable)}.</strong> The matches below are from the old copy. Map it again (the button above): your decisions are kept.</div>` : '') +
     (rep ? `<div class="msg bad"><strong>Repeated sample names:</strong> ${esc(rep.rows)} in column ${esc(rep.columns.replace(/^\*/, ''))}, counting rows as your sheet does (the header is row 1). FAIRe-fier will not check a workbook until each sample has its own name. Correct the names in your sample sheet and add it again in step 1 (it replaces this copy), then map it again: your decisions are kept, so you can carry on reviewing meanwhile.</div>` : '') +
-    (S.keptNote ? `<div class="msg">${esc(S.keptNote)}</div>` : '') + (S.examples ? `<div class="msg">The example decisions are filled in, each with its reason. They are the review from our trial of this dataset, based on the authors' NCBI submission, data record and answers to our questions. Look them over before you go on.</div>` : '') + `<div class="row"><span id="count">${n ? `${n} decision${n > 1 ? 's' : ''} still needed` : 'No decisions still needed'}</span>${S.demo ? '<button class="quiet" id="authors">Fill in example decisions</button>' : ''}${secs ? `<span class="note">Mapped in ${secs} s.</span>` : ''}</div>
+    (S.keptNote ? `<div class="msg">${esc(S.keptNote)}</div>` : '') + (S.examples ? `<div class="msg">The example decisions are filled in, each with its reason. They are the review from our trial of this dataset, based on the authors' NCBI submission, data record and answers to our questions. Look them over before you go on.</div>` : '') + `<div class="row"><span id="count">${n ? `${n} decision${n > 1 ? 's' : ''} still needed` : 'No decisions still needed'}</span>${S.demo ? '<button class="quiet" id="authors">Fill in example decisions</button>' : ''}<button class="quiet small" id="rv-dl">Download this review sheet</button>${secs ? `<span class="note">Mapped in ${secs} s.</span>` : ''}</div>
   <details class="more" id="dec-help"${S.decHelp ? ' open' : ''}><summary>What the decisions do</summary><ul>
     <li><b>Accept</b> writes the column as the proposed FAIRe term.</li>
     <li><b>Change</b> writes it as another term, which you type or choose from the list.</li>
@@ -809,12 +831,16 @@ function drawReview(secs) {
   $('dec-help').ontoggle = () => { S.decHelp = $('dec-help').open; };
   for (const s of document.querySelectorAll('.dec')) s.onchange = () => { S.review[s.dataset.i].decision = s.value; changed(); drawReview(); };
   for (const s of document.querySelectorAll('.rep')) s.onchange = () => { S.review[s.dataset.i].replacement = s.value.trim(); changed(); drawReview(); };
+  $('rv-dl').onclick = async () => { await saveReview(); await save('/work/review/review_sheet_reviewed.xlsx', 'review_sheet.xlsx'); };
   if ($('authors')) $('authors').onclick = () => {
     for (const x of S.review) { const d = DEMO.decisions[x['Input term']]; if (d) { x.decision = d[0]; x.example = d; } }
     S.examples = true; drawReview();
   };
   if (S.tableReplaced) setNext('map', 'Map the corrected sheet again'); else setNext('methods');
 }
+
+// The decisions so far, written to the review sheet that building reads and that can be downloaded to reuse
+const saveReview = () => call('save_review', JSON.stringify(S.review.map((x) => ({ input: x['Input term'], decision: x.decision, replacement: x.replacement }))));
 
 // ---- 3. methods and project values, in three parts: primers, then method details, then project values
 const texts = () => [...$('t-files').querySelectorAll('input:checked')].map((c) => c.value).join(',');
@@ -854,21 +880,40 @@ $('run-details').onclick = async () => {
   const lastOf = {};
   S.details.forEach((x, i) => { if (ENVO_TERMS[x.term]) lastOf[x.term] = i; });
   const envNote = Object.keys(lastOf).length ? ` For ${Object.keys(lastOf).join(', ')}, the search offers a few ENVO classes from the setting your methods describe: choose the one that best describes your samples, or None of these and choose your own later in 3c or on the Check page.` : '';
-  $('details-out').innerHTML = `<div class="msg">${S.details.length} values found. Those marked <span class="call accept">accept</span> (${nr}) are ticked, ready to add: the search found each in a clear statement, so it proposes them with confidence. Check the others, marked <span class="call review">review</span>, against the sentence they came from, shown below each value, and tick those you want.${envNote} Hover over a FAIRe term to read its definition.</div>
-  <div class="scroll" style="max-height:520px;overflow-y:auto"><table class="md stack"><thead><tr><th><span class="note">Keep</span></th><th>FAIRe term</th><th>Value found</th><th>Mapper's call</th></tr></thead><tbody>${
+  // a number whose FAIRe term has a unit term the search did not find: a box for the unit beside it
+  const unitFor = (x) => { const u = x.term + '_unit';
+    return /^\s*[-+]?\d/.test(String(x.value)) && S.terms.some((t) => t.term === u)
+      && !S.details.some((d) => d.term === u && (d.assay || '') === (x.assay || '')) ? u : ''; };
+  const nu = S.details.filter(unitFor).length;
+  $('details-out').innerHTML = `<div class="msg">${S.details.length} values found. Those marked <span class="call accept">accept</span> (${nr}) are set to Accept: the search found each in a clear statement, so it proposes them with confidence. Check the others, marked <span class="call review">review</span>, against the sentence they came from, shown below each value, and choose Accept, or Change to correct the value.${nu ? ` ${nu === 1 ? 'One number has' : `${nu} numbers have`} no unit in the methods: give ${nu === 1 ? 'it' : 'each'} in the box beside it.` : ''}${envNote} Hover over a FAIRe term to read its definition.</div>
+  <dl class="legend"><div><dt>Accept</dt><dd>The value is added to the project values in 3c.</dd></div><div><dt>Change</dt><dd>Your corrected value is added instead.</dd></div><div><dt>Reject</dt><dd>The value is not added. No decision does the same.</dd></div></dl>
+  <div class="scroll" style="max-height:520px;overflow-y:auto"><table class="md stack"><thead><tr><th>FAIRe term</th><th>Value found</th><th>Mapper's call</th><th>Your decision</th></tr></thead><tbody>${
     S.details.map((x, i) => {
-      const env = ENVO_TERMS[x.term];
-      const pick = env ? `<input type="radio" name="md-env-${esc(x.term)}" id="md${i}" aria-label="Choose ${esc(x.value)} for ${esc(x.term)}">`
-        : `<input type="checkbox" id="md${i}" ${x.confidence === 'reliable' ? 'checked' : ''} aria-label="Keep ${esc(x.term)}">`;
-      const row = `<tr><td>${pick}</td><td>${termHtml(x.term)}${x.assay ? `<div class="why">${esc(x.assay)}</div>` : ''}</td><td>${esc(x.value)}<div class="why">${esc((x.evidence || '').slice(0, 200))}</div></td><td><span class="call ${x.confidence === 'reliable' ? 'accept' : 'review'}">${x.confidence === 'reliable' ? 'accept' : 'review'}</span></td></tr>`;
-      return row + (env && lastOf[x.term] === i ? `<tr><td><input type="radio" name="md-env-${esc(x.term)}" id="md-none-${esc(x.term)}" checked aria-label="None of these for ${esc(x.term)}"></td><td>${termHtml(x.term)}</td><td><label for="md-none-${esc(x.term)}">None of these</label><div class="why">Leave ${esc(x.term)} for now, and give your own ENVO class in 3c or on the Check page, where you can search ENVO.</div></td><td></td></tr>` : '');
+      const env = ENVO_TERMS[x.term], u = unitFor(x);
+      const dec = env ? `<label class="pick"><input type="radio" name="md-env-${esc(x.term)}" id="md${i}"> Use this</label>`
+        : `<select id="md${i}" class="md-dec" data-i="${i}" aria-label="Decision for ${esc(x.term)}"><option value="">No decision</option>${['Accept', 'Change', 'Reject'].map((d) => `<option${d === 'Accept' && x.confidence === 'reliable' ? ' selected' : ''}>${d}</option>`).join('')}</select>
+          <input type="text" id="md-ch${i}" class="md-ch" value="${esc(x.value)}" aria-label="Your value for ${esc(x.term)}" hidden${vocabAttrs(x.term)}>
+          ${u ? `<label class="f md-unit">Unit (${esc(u)})<input type="text" id="md-u${i}" data-unit="${esc(u)}"${vocabAttrs(u)} placeholder="e.g. ${esc((listFor(u) && $(listFor(u))?.options[0]?.value) || 'mL')}"></label>` : ''}`;
+      const row = `<tr><td>${termHtml(x.term)}${x.assay ? `<div class="why">${esc(x.assay)}</div>` : ''}</td><td>${esc(x.value)}<div class="why">${esc((x.evidence || '').slice(0, 200))}</div></td><td><span class="call ${x.confidence === 'reliable' ? 'accept' : 'review'}">${x.confidence === 'reliable' ? 'accept' : 'review'}</span></td><td>${dec}</td></tr>`;
+      return row + (env && lastOf[x.term] === i ? `<tr><td>${termHtml(x.term)}</td><td>None of these<div class="why">Leave ${esc(x.term)} for now, and give your own ENVO class in 3c or on the Check page, where you can search ENVO.</div></td><td></td><td><label class="pick"><input type="radio" name="md-env-${esc(x.term)}" id="md-none-${esc(x.term)}" checked> None of these</label></td></tr>` : '');
     }).join('')}</tbody></table></div>
-  <div class="row"><button class="quiet" id="add-md">Add the ticked values to the project values</button><span id="md-added"></span></div>`;
+  <div class="row"><button class="quiet" id="add-md">Add the accepted and changed values to the project values</button><span id="md-added"></span></div>`;
+  for (const sel of $('details-out').querySelectorAll('.md-dec')) sel.onchange = () => { $('md-ch' + sel.dataset.i).hidden = sel.value !== 'Change'; };
   $('add-md').onclick = () => {
-    let n = 0;
-    S.details.forEach((x, i) => { if ($('md' + i).checked) { setPv(x.term, x.value, x.assay || ''); n++; } });
+    let n = 0, units = 0;
+    S.details.forEach((x, i) => {
+      const el = $('md' + i);
+      let v = '';
+      if (el.type === 'radio') v = el.checked ? x.value : '';
+      else if (el.value === 'Accept') v = x.value;
+      else if (el.value === 'Change') v = $('md-ch' + i).value.trim();
+      if (!v) return;
+      setPv(x.term, v, x.assay || ''); n++;
+      const u = $('md-u' + i);
+      if (u && u.value.trim()) { setPv(u.dataset.unit, u.value.trim(), x.assay || ''); units++; }
+    });
     drawPv();
-    $('md-added').innerHTML = `<span class="added">✓ ${n} value${n === 1 ? '' : 's'} added to 3c.</span>`;
+    $('md-added').innerHTML = `<span class="added">✓ ${n} value${n === 1 ? '' : 's'}${units ? ` and ${units} unit${units === 1 ? '' : 's'}` : ''} added to 3c.</span>`;
     partState('p-primers', $('p-primers').classList.contains('done') ? 'done' : 'later'); partState('p-details', 'done'); partState('p-values', 'now');
   };
 };
@@ -956,10 +1001,15 @@ function drawPv() {
       for (const a of assays) if (!S.pv.some((p) => p.term === t.term && p.assay === a)) miss.push([t.term, a]);
     } else if (!have.has(t.term)) miss.push([t.term, '']);
   }
+  // a number given for a term with a unit term (samp_size and samp_size_unit), and no unit for it
+  const units = S.pv.filter((p) => /^\s*[-+]?\d/.test(String(p.value)) && S.terms.some((t) => t.term === p.term + '_unit')
+    && !S.pv.some((q) => q.term === p.term + '_unit' && (q.assay || '') === (p.assay || ''))).map((p) => [p.term + '_unit', p.assay || '']);
   $('pv-missing').innerHTML = (miss.length ? `<div class="msg bad"><strong>Mandatory terms with no value yet (${miss.length}).</strong> Give each below,
     or a missing-value term such as <em>missing: not collected</em> if it was not recorded:<div class="row" style="margin:8px 0 0;gap:6px">${
       miss.map(([t, a]) => `<button type="button" class="quiet small" data-miss="${esc(t)}" data-miss-assay="${esc(a)}">${esc(t)}${a ? ` for ${esc(a)}` : ''}</button>`).join('')}</div></div>`
       : '<div class="msg">Every mandatory project term has a value.</div>') +
+    (units.length ? `<div class="msg">A number with no unit: give the unit of each below.<div class="row" style="margin:8px 0 0;gap:6px">${
+      units.map(([t, a]) => `<button type="button" class="quiet small" data-miss="${esc(t)}" data-miss-assay="${esc(a)}">${esc(t)}${a ? ` for ${esc(a)}` : ''}</button>`).join('')}</div></div>` : '') +
     (S.demo ? ' <button class="quiet" id="demo-pv">Add the example values</button>' : '');
   for (const b of $('pv-missing').querySelectorAll('[data-miss]')) b.onclick = () => {
     $('pv-term').value = b.dataset.miss; $('pv-assay').value = b.dataset.missAssay;
@@ -991,6 +1041,37 @@ $('pv-add').onclick = () => {
   if (!t || !v) return;
   setPv(t, v, $('pv-assay').value.trim()); $('pv-term').value = $('pv-value').value = ''; drawPv();
   $('pv-value').parentElement.querySelector('.envo-hits')?.replaceChildren();
+};
+
+// The project values as a file, to reuse in this page, Galaxy or the FAIRe tools app, and back again
+const tsvCell = (v) => String(v ?? '').replace(/[\t\r\n]+/g, ' ');
+$('pv-dl').onclick = async () => {
+  const rows = [['term', 'value', 'assay', 'applies_to'], ...S.pv.filter((p) => String(p.value ?? '').trim())
+    .map((p) => [p.term, p.value, p.assay || '', p.applies_to || ''])];
+  const text = rows.map((r) => r.map(tsvCell).join('\t')).join('\n') + '\n';
+  await saveBytes(new TextEncoder().encode(text), 'project_values.tsv');
+};
+$('pv-up').onclick = () => $('pv-up-file').click();
+$('pv-up-file').onchange = async (e) => {
+  const file = e.target.files[0]; if (!file) return;
+  const lines = (await file.text()).replace(/^\ufeff/, '').split(/\r?\n/).filter((l) => l.trim());
+  const head = (lines.shift() || '').split('\t').map((h) => h.trim().toLowerCase());
+  const col = (n) => head.indexOf(n);
+  if (col('term') < 0 || col('value') < 0) {
+    $('pv-up-out').innerHTML = `<span class="bad">${esc(file.name)} has no term and value columns. Its first line should be the headings term, value, assay and applies_to, separated by tabs.</span>`;
+    e.target.value = ''; return;
+  }
+  let n = 0;
+  for (const l of lines) {
+    const c = l.split('\t'), get = (k) => (col(k) < 0 ? '' : (c[col(k)] || '').trim());
+    if (!get('term') || !get('value')) continue;
+    setPv(get('term'), get('value'), get('assay'));
+    const ap = get('applies_to').toLowerCase();
+    if (['all', 'samples', 'none'].includes(ap)) S.pv[S.pv.length - 1].applies_to = ap;
+    n++;
+  }
+  $('pv-up-out').textContent = `Added ${n} value${n === 1 ? '' : 's'} from ${file.name}.`;
+  e.target.value = ''; drawPv();
 };
 
 // ---- 4. build
@@ -1057,7 +1138,7 @@ $('run-build').onclick = async () => {
   const pairs = pvAssays(), odd = tables.find((o) => o.assay && pairs.length && !pairs.includes(o.assay));
   if (odd) return stop(`${esc(odd.file)} is for assay ${esc(odd.assay)}, which is not one of the assays of the primer pairs in step 3 (${pairs.map(esc).join(', ')}). Choose one of them, or add that assay's primer pair in step 3.`, 'otua' + S.otus.indexOf(odd));
   busy('build-work', 'Saving your decisions');
-  await call('save_review', JSON.stringify(S.review.map((x) => ({ input: x['Input term'], decision: x.decision, replacement: x.replacement }))));
+  await saveReview();
   busy('build-work', 'Building the workbook');
   const settings = { table: $('m-table').value, header_row: $('m-header').value, assay_type: $('m-type').value,
     sample_types: [...$('m-st').querySelectorAll('input:checked')].map((c) => c.value).join(','), project_id: pid, assay_name: assay,
@@ -1081,7 +1162,7 @@ $('run-build').onclick = async () => {
   $('build-out').innerHTML = `<div class="msg"><strong>Workbook built in ${r.seconds} s.</strong> ${esc(wrote.replace(/^INFO: /, ''))}${esc(again)}</div>` +
     (warn.length ? `<div class="msg">Building it raised ${warn.length} warning${warn.length === 1 ? '' : 's'}. ${warn.length === 1 ? 'It is' : 'They are'} listed in step 5 with FAIRe-fier's findings, each with a box to correct it where that can be done.</div>` : '') +
     `<details><summary>Full log</summary><pre class="scroll" style="white-space:pre-wrap;font-size:13px">${esc(r.build_log || r.log)}</pre></details>`;
-  $('dl-rv').disabled = false;
+  $('dl-rv').disabled = false; $('up-wb').disabled = false; $('up-wb-note').hidden = false;
   $('rail-wb').hidden = false;
   location.hash = 'check';
   await runCheck();
@@ -1243,11 +1324,11 @@ function drawCheck(c, note, vals) {
     : !c.summary?.valid && !nErr ? `<div class="msg bad"><strong>FAIRe-fier did not pass the workbook, but listed no errors.</strong> Its message: ${esc(c.summary?.message || 'none')}<details><summary>FAIRe-fier's log</summary><pre class="scroll" style="white-space:pre-wrap;font-size:13px">${esc(c.log || '')}</pre></details></div>` : '';
   $('check-out').innerHTML = (note ? `<div class="msg">${note}</div>` : '') + unexplained +
     (dup ? '' : `<div class="sum">${card('projectMetadata', 'pm')}${card('sampleMetadata', 'sm')}</div>`) +
-    (issues.length ? `<p class="note">Errors must be corrected before GBIF, OBIS, NCBI or ENA will take the data. Warnings are worth a look. Notes mark columns kept under your own headings, which don't map to FAIRe or MIxS: check you want to include each, as some repositories will not accept extra terms. To drop one, choose Leave out for it in step 2 and build again.${fixable ? ' Type a correction beside a problem, then apply your corrections: the page changes the workbook and checks it again.' : ''}</p>
+    (issues.length ? `<p class="note">Errors must be corrected before GBIF, OBIS, NCBI or ENA will take the data. Warnings are worth a look. Notes mark columns kept under your own headings, which don't map to FAIRe or MIxS: check you want to include each, as some repositories will not accept extra terms. ${S.built.own ? 'To drop one, delete its column from your workbook.' : 'To drop one, choose Leave out for it in step 2 and build again.'}${fixable ? ' Type a correction beside a problem, then apply your corrections: the page changes the workbook and checks it again.' : ''}</p>
     <div class="scroll" style="max-height:560px;overflow-y:auto"><table class="iss stack"><thead><tr><th>Level</th><th>Where</th><th>FAIRe term</th><th>What was found</th><th>Your correction</th></tr></thead><tbody>${
       issues.map((x, i) => `<tr class="${S.fixes[fixKey(x)] ? 'fixed' : ''}"><td><span class="pill ${esc(x.level)}">${esc(x.level)}</span></td><td>${brk(x.worksheet)}<div class="why">${where(x)}</div></td><td>${x.terms ? x.terms.map((t) => `<span class="term">${brk(t)}</span>`).join(', ') : termHtml(x.term)}</td><td>${esc(problem(x))}${x.why ? `<div class="why">${esc(x.why)}</div>` : ''}<div class="why">Found by ${esc(x.source || 'FAIRe-fier')}</div></td><td>${fixCell(x, i)}</td></tr>`).join('')}</tbody></table></div>` +
       (fixable ? `<div class="row"><button id="apply-fixes">Apply my corrections and check again</button><span id="fix-work"></span></div>
-      <p class="note">Each correction goes into the workbook and back to where its value comes from, so the workbook keeps it when it is built again: a value for the project, or for every sample or library, joins the project values in step 3; a UTC offset is used to build the workbook again. A value for one sample is made again each time you build: to keep it for good, correct your sample sheet too.</p>` : '') : '') +
+      ${S.built.own ? '<p class="note">Each correction goes into your workbook. Download it when you are done.</p>' : `<p class="note">Each correction goes into the workbook and back to where its value comes from, so the workbook keeps it when it is built again: a value for the project, or for every sample or library, joins the project values in step 3; a UTC offset is used to build the workbook again. A value for one sample is made again each time you build: to keep it for good, correct your sample sheet too.</p>`}` : '') : '') +
     `<p class="note">Checked in ${c.seconds} s.</p>`;
   for (const b of $('check-out').querySelectorAll('[data-use]')) b.onclick = () => { $('check-out').querySelector(`[data-fix="${b.dataset.use}"]`).value = issues[b.dataset.use].suggested; };
   if ($('apply-fixes')) $('apply-fixes').onclick = async () => {
@@ -1270,7 +1351,8 @@ function drawCheck(c, note, vals) {
       // which the build writes to every sample or library; a value for one sample, to the corrections made
       // again after building (the sample sheet is the person's own file)
       let pv = false;
-      for (const m of f.made) {
+      // a workbook of the person's own is not built here, so its corrections stay in the workbook only
+      for (const m of S.built.own ? [] : f.made) {
         const key = `${m.sheet}|${m.record}|${m.term}`;
         if (m.sheet === 'projectMetadata' || m.record === 'ALL') {
           const assay = m.sheet === 'projectMetadata' && !['ALL', 'project_level', ''].includes(m.record) ? m.record : '';
@@ -1284,7 +1366,7 @@ function drawCheck(c, note, vals) {
       cells = f.made.reduce((n, m) => n + m.cells, 0);
       notMade = f.not_made.length ? ` Not made: ${f.not_made.map((m) => `${esc(m.term)} (${esc(m.why)})`).join('; ')}.` : '';
     }
-    const said = `Corrected ${cells} cell${cells === 1 ? '' : 's'}, and kept each correction where its value comes from.${notMade}`;
+    const said = `Corrected ${cells} cell${cells === 1 ? '' : 's'}${S.built.own ? '' : ', and kept each correction where its value comes from'}.${notMade}`;
     if (utc !== null) {
       // the dates are written again with the offset: the workbook is built again, then checked
       S.utc = utc;
@@ -1333,8 +1415,8 @@ for (const b of document.querySelectorAll('[data-run]')) b.onclick = async () =>
 // ---- downloads: the platform's save prompt where it is offered, a plain link elsewhere
 let dl = null;
 (async () => { try { dl = await window.claude?.use?.('downloads'); } catch { dl = null; } })();
-async function save(path, filename) {
-  const bytes = await post({ read: path });
+async function save(path, filename) { return saveBytes(await post({ read: path }), filename); }
+async function saveBytes(bytes, filename) {
   try {
     if (dl) return await dl.save({ filename, data: bytes });
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytes])); a.download = filename; a.click();
@@ -1342,6 +1424,24 @@ async function save(path, filename) {
 }
 const alertBox = (m) => { $('check-out').insertAdjacentHTML('beforeend', `<div class="msg bad">${esc(m)}</div>`); };
 const saveWorkbook = () => save(S.built.workbook, S.built.workbook.split('/').pop());
+// A FAIRe workbook of your own, or a corrected copy of the one built here: checked, corrected and converted
+// in steps 5 and 6 in place of a built one
+async function useOwnWorkbook(file, note) {
+  const name = file.name.replace(/[^A-Za-z0-9._-]/g, '_');
+  await post({ write: { name, data: await file.arrayBuffer() } });
+  const r = await call('use_workbook', name);
+  if (!r.ok) { $('check-out').innerHTML = `<div class="msg bad">${esc(r.log)}</div>`; $('check').scrollIntoView(); return; }
+  S.built = { ...r, own: true }; S.stale = false; S.buildDone = []; S.fixes = {};
+  for (const el of document.querySelectorAll('.stale-note')) el.remove();
+  $('rail-wb').hidden = false; $('up-wb').disabled = false; $('up-wb-note').hidden = false;
+  $('check').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  await runCheck(note);
+}
+$('own-wb').onclick = () => $('own-wb-file').click();
+$('own-wb-file').onchange = (e) => e.target.files[0] && useOwnWorkbook(e.target.files[0], `Your workbook ${esc(e.target.files[0].name)}, checked as it is.`);
+$('up-wb').onclick = () => $('up-wb-file').click();
+$('up-wb-file').onchange = (e) => e.target.files[0] && useOwnWorkbook(e.target.files[0], `Your corrected copy, ${esc(e.target.files[0].name)}, checked again.`);
+$('dl-template').onclick = async () => save((await call('blank_template')).path, 'FAIRe_template_v1.0.2.xlsx');
 document.querySelector('#rail-wb button').onclick = saveWorkbook;
 $('dl-hl').onclick = () => save(S.checked.highlighted, 'fairefier_marked.xlsx');
 $('dl-rv').onclick = () => save('/work/review/review_sheet_reviewed.xlsx', 'review_sheet.xlsx');

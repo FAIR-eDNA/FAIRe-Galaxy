@@ -202,6 +202,23 @@ step('Export: QIIME 2', E.to_qiime('lib_id', '/path/to/sequences'), has('metadat
 step('Export: Darwin Core', E.to_darwin_core('gbif', 'AU', 'SEA-MES eDNA', '', '', 'Bruce', 'Deagle', 'CSIRO', '', True),
      has('dwca.zip', 'report.md'))
 
+# A FAIRe workbook of your own, checked and converted in place of a built one; then a file that is not one
+(E.IN / 'own.xlsx').write_bytes(Path(E._workbook()).read_bytes())
+step('Use your own FAIRe workbook', E.use_workbook('own.xlsx'),
+     lambda r: None if r['workbook'].endswith('own.xlsx') and Path(E._workbook()).name == 'own.xlsx' else 'not used')
+step('FAIRe-fier, your own workbook', E.check(),
+     lambda r: None if r['summary'].get('projectMetadata') else 'not checked')
+step('Export: Darwin Core, your own workbook', E.to_darwin_core('obis'), has('dwca.zip'))
+(E.IN / 'not_faire.xlsx').write_bytes((E.IN / 'own.xlsx').read_bytes())
+wb = _lw(E.IN / 'not_faire.xlsx')
+wb['projectMetadata'].title = 'Sheet1'
+wb.save(E.IN / 'not_faire.xlsx')
+r = json.loads(E.use_workbook('not_faire.xlsx'))
+print('ok  ' if not r['ok'] and 'projectMetadata' in r['log'] else 'FAIL', ' A workbook with no projectMetadata is not taken')
+if r['ok']:
+    failed.append('not a FAIRe workbook')
+step('Blank FAIRe template', json.dumps({'ok': Path(json.loads(E.blank_template())['path']).exists(), 'log': ''}))
+
 # A sample sheet with one name used twice: the mapping says which, with the rows of the sheet
 src = (E.IN / 'SEA-MES_10L_samples.csv').read_text(encoding='utf-8-sig').splitlines()
 (E.IN / 'repeated_names.csv').write_text('\n'.join([src[0], src[1], 'M056' + src[2][src[2].index(','):]] + src[3:]) + '\n')
