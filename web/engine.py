@@ -270,7 +270,7 @@ def method_details(texts, assay_names='', assay_type='metabarcoding'):
 def build(settings_json):
     """settings: table, header_row, assay_type, sample_types, project_id, date_order, project_values
     [{term, value, assay, applies_to}], otu [{file, assay, run, stage, taxa, sequences, layout}], library [{file, assay,
-    filter, run}]."""
+    filter, run}], amp [{file, assay_column}] (qPCR or ddPCR results, for targeted assays)."""
     s = json.loads(settings_json)
     d = WORK / 'build'
     d.mkdir(parents=True, exist_ok=True)
@@ -306,6 +306,9 @@ def build(settings_json):
         argv += ['--library', IN / lib['file'], '--library_name', lib['file'], '--library_sheet', '',
                  '--library_assay', lib.get('assay', ''), '--library_filter', lib.get('filter', ''),
                  '--library_run', lib.get('run', '')]
+    for q in s.get('amp', []):
+        argv += ['--amp', IN / q['file'], '--amp_name', q['file'], '--amp_sheet', '',
+                 '--amp_assay_column', q.get('assay_column', '')]
     argv += ['--table_name', s['table'], '--crosswalk_name', crosswalk.name,
              '--output', 'faire.xlsx', '--log', 'build_log.txt']
     for old in d.glob('*.xlsx'):   # an earlier build, or a workbook of the person's own, is not this one
@@ -535,6 +538,25 @@ def sense_check():
                             [wb, '--output', page, '--flags', d / 'flags.tsv', '--name', wb.name], d)
     flags = _tsv(d / 'flags.tsv') if (d / 'flags.tsv').exists() else []
     return _done(ok and page.exists(), log, secs, page=str(page), flags=flags)
+
+
+def amp_assays(name, assay_column=''):
+    """A qPCR or ddPCR results table's columns, the one that gives the assay (as the mapper finds it, or the one
+    named), and the assays in it: the assay names the study uses."""
+    import faire_mapper as fm
+    import faire_mapper_amp as fma
+    try:
+        df = fm.read_table(IN / name, None)
+        # a column named as FAIRe names the term (assay_name) wins over a looser name (Assay, Target)
+        if not assay_column and 'assay_name' in [str(c) for c in df.columns]:
+            assay_column = 'assay_name'
+        cols = fma.find_columns(list(df.columns), assay_column or '')
+    except Exception as e:
+        return json.dumps({'ok': False, 'log': f'{name}: {e}', 'columns': [], 'column': '', 'assays': []})
+    col = cols.get('assay_name', '')
+    assays = sorted({str(v).strip() for v in df[col].dropna() if str(v).strip()}) if col else []
+    return json.dumps({'ok': True, 'columns': [str(c) for c in df.columns], 'column': col, 'assays': assays,
+                       'reactions': len(df), 'has': sorted(cols)})
 
 
 def workbook_assays():

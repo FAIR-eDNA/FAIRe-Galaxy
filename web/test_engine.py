@@ -233,6 +233,36 @@ step('Map a sheet with a repeated sample name', E.map_table('repeated_names.csv'
      lambda r: None if any(c['check'] == 'repeated sample names' and c['rows'] == 'M056 (rows 2 and 3)' for c in r['checks'])
      else f"no repeated name found: {[c['check'] for c in r['checks']]}")
 
+# A targeted study: the khapra beetle qPCR results (766 reactions, four assays named in the assay_name column)
+E.reset()
+KHAPRA = Path(__file__).resolve().parent.parent / 'shiny' / 'demo' / 'khapra'
+for f in ('khapra_samples_prepared.csv', 'khapra_qpcr_prepared.csv', 'Trujillo_Gonzalez_et_al_2022_README.txt'):
+    shutil.copy(KHAPRA / f, E.IN / f)
+step('Prepare files, a qPCR study', E.identify(),
+     lambda r: None if any(x['file'] == 'khapra_qpcr_prepared.csv' and x['kind'] == 'qPCR results' for x in r['rows'])
+     else 'the qPCR results are not recognised')
+KHAPRA_ASSAYS = ['FuruiFranklin', 'FuruiViiA7', 'OlsonFranklin', 'OlsonViiA7']
+step('The assays in the qPCR results', E.amp_assays('khapra_qpcr_prepared.csv'),
+     lambda r: None if r['column'] == 'assay_name' and r['assays'] == KHAPRA_ASSAYS and r['reactions'] == 766
+     else f"column {r['column']}, assays {r['assays']}")
+step('Map a qPCR study', E.map_table('khapra_samples_prepared.csv', 'targeted', 'Air', 1))
+
+
+def amp_rows(r):
+    from openpyxl import load_workbook
+    wb = load_workbook(r['workbook'], read_only=True)
+    if 'ampData' not in wb.sheetnames:
+        return 'no ampData sheet'
+    n = sum(1 for row in wb['ampData'].iter_rows(values_only=True) if row and row[0] not in (None, ''))
+    return None if n >= 766 else f'ampData has {n} rows, not 766 reactions'
+
+
+step('Build a qPCR workbook', E.build(json.dumps({
+    'table': 'khapra_samples_prepared.csv', 'header_row': 1, 'assay_type': 'targeted', 'sample_types': 'Air',
+    'project_id': 'khapra_eDNA', 'assay_name': ', '.join(KHAPRA_ASSAYS), 'date_order': 'dmy',
+    'project_values': [{'term': 'target_gene', 'value': '16S rRNA', 'assay': a} for a in KHAPRA_ASSAYS],
+    'otu': [], 'library': [], 'amp': [{'file': 'khapra_qpcr_prepared.csv', 'assay_column': 'assay_name'}]})), amp_rows)
+
 shutil.rmtree(work, ignore_errors=True)
 if failed:
     sys.exit(f'{len(failed)} step(s) failed: ' + ', '.join(failed))
