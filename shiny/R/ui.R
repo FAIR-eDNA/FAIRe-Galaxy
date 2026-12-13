@@ -680,9 +680,10 @@ check_page <- function() {
           "FAIRe-fier checks the format; the sense check asks whether the data look right. It maps the samples,",
           "counts them by date, shows the reads per sample, the controls with reads, what was detected and, for",
           "qPCR, the Cq values, and flags samples plotted on land, dates in the future, reads in negative controls",
-          "and Cq values above the cycles run. It checks the workbook chosen above. The page opens in any browser,",
+          "and Cq values above the cycles run. It is drawn each time a workbook is checked; the button draws it again.",
+          "It checks the workbook chosen above. The page opens in any browser,",
           "and printing it gives the PDF; the PDF is also written when WeasyPrint is installed."),
-        run_button("run_sense_check", "Look over the data")
+        run_button("run_sense_check", "Draw it again")
       ),
       result_panel("has_sense_check", card_header("Sense check"), uiOutput("sense_check_result"))
     )

@@ -13,7 +13,7 @@ sheet, to the one the same steps give from the command line (`dev/faire_mapper_s
 the same files and the same values for the whole project.
 
 This version is a demonstration that runs on one computer. It is written so that it can later be
-hosted on a server (see *Hosting later*, below). The current version is 0.20.0 (13 December 2026).
+hosted on a server (see *Hosting later*, below). The current version is 0.20.1 (13 December 2026).
 
 <details>
 <summary><b>Version history</b> (oldest first)</summary>
@@ -170,6 +170,9 @@ page. QIIME 2 is no longer said to need a target_subfragment for each assay on t
 it converts each on its own and names its files by assay, as `tests/conversions.R` now checks on
 FAIRe2QIIME's own test workbook. The Galaxy converters' help says what each needs from the workbook,
 and the assistant's `convert check` reports the same for its conversions.
+
+Version 0.20.1 (13 December 2026): the sense check is drawn with each check of a workbook, as on
+the web page; *Draw it again* redraws it.
 
 Version 0.20.0 (13 December 2026): **Sense check**, under *2. Check*: the workbook's data in a few
 pictures (a map of the samples, dates, reads per sample, controls with reads, what was detected, qPCR)

@@ -67,8 +67,9 @@ testServer(app, {
   session$setInputs(ck_wb = "__current__", ck_version = "auto", run_fairefier = 1)
   cat(grep("Success|Error", strsplit(rv$res$fairefier$log, "\n")[[1]], value = TRUE), sep = "\n")
   next_is(journey_now(), if (isTRUE(rv$checked$valid)) "Convert it, if you need to" else "Correct the errors and check again")
-  # the sense check of the same workbook: the page, the flags, and the PDF when WeasyPrint is there
-  session$setInputs(run_sense_check = 1)
+  # the sense check of the same workbook, drawn with the check: the page, the flags, and the PDF when WeasyPrint is there
+  expect(!is.null(rv$res$sense_check), "eelgrass: the sense check is drawn with the check")
+  session$setInputs(run_sense_check = 1)   # and drawn again on request
   sc <- rv$res$sense_check
   fl <- utils::read.delim(sc$outputs$flags, colClasses = "character")
   cat("sense check:", nrow(fl), "flags;", paste(fl$area, collapse = ", "), "\n")

@@ -328,7 +328,9 @@ input.missing{border:2px solid var(--coral);box-shadow:0 0 0 3px var(--coralbg)}
 .final h3{font-family:"IBM Plex Mono",monospace;font-size:clamp(18px,2.4vw,24px);margin:4px 0 6px;overflow-wrap:anywhere}
 .final p{margin:0;color:var(--mute)}
 .final button{min-height:56px;font-size:18px;padding:0 26px}
-@media(max-width:700px){.final{grid-template-columns:auto minmax(0,1fr)}.final button{grid-column:1/-1}}
+.final .dls{display:flex;flex-direction:column;gap:8px}.final .dls .quiet{min-height:44px;font-size:15px}
+.final .sc{margin-top:8px;font-size:15px}.final .sc a{color:var(--sea);font-weight:600}
+@media(max-width:700px){.final{grid-template-columns:auto minmax(0,1fr)}.final .dls{grid-column:1/-1}}
 .also{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin:14px 0}
 .sum>div{padding:14px 18px;border-radius:10px;border-left:6px solid;display:grid;gap:6px}
@@ -353,8 +355,8 @@ details.more{margin:8px 0 12px}details.more summary{cursor:pointer;font-weight:6
   <p class="note" id="up-wb-note" hidden>To correct cells in Excel instead: download the workbook, correct it, save it, and check the corrected copy here. Corrections made in Excel are not kept if you build the workbook again.</p>
   <div id="sense" class="sense" hidden>
     <h3>Sense check</h3>
-    <p class="note">FAIRe-fier checks the format. The sense check draws the data in a few pictures (where and when the samples were taken, reads per sample, controls with reads, what was detected, qPCR) and lists what looks wrong, such as samples plotted on land or reads in a negative control.</p>
-    <div class="row"><button class="quiet" id="sense-run">Look over the data</button><span id="sense-msg" class="note"></span></div>
+    <p class="note">FAIRe-fier checks the format. The sense check draws the data in a few pictures (where and when the samples were taken, reads per sample, controls with reads, what was detected, qPCR) and lists what looks wrong, such as samples plotted on land or reads in a negative control. It is drawn each time the workbook is checked.</p>
+    <p id="sense-msg" class="note"></p>
     <div id="sense-out"></div>
   </div>
   <div id="check-next"></div>
@@ -1295,7 +1297,7 @@ document.addEventListener('click', (e) => {
 async function runCheck(note) {
   $('check-out').innerHTML = '<span class="work">FAIRe-fier is checking the workbook</span>';
   // a sense check of an earlier workbook no longer applies
-  $('sense').hidden = false; $('sense-out').innerHTML = ''; $('sense-msg').textContent = ''; $('sense-run').textContent = 'Look over the data';
+  S.sense = null; $('sense').hidden = false; $('sense-out').innerHTML = ''; $('sense-msg').textContent = '';
   const c = await call('check'); S.checked = c; done('check');
   drawDwcAssays();
   const counts = {};
@@ -1303,6 +1305,7 @@ async function runCheck(note) {
   const terms = Object.keys(counts).filter((t) => counts[t] > 1);
   const vals = terms.length ? (await call('sample_values', JSON.stringify(terms))).values : {};
   drawCheck(c, note, vals);
+  await runSense();
 }
 function drawCheck(c, note, vals) {
   const sm = c.summary || {}, sheet = (n) => sm[n] || {};
@@ -1326,9 +1329,10 @@ function drawCheck(c, note, vals) {
     c.summary?.valid ? 'FAIRe-fier passes it: the format and the required fields are right. This is the file to keep, share and convert.'
       : dup ? 'FAIRe-fier will not check it until each sample has its own name: see below.'
       : nErr ? `FAIRe-fier found ${nErr} error${nErr === 1 ? '' : 's'}. Correct ${nErr === 1 ? 'it' : 'them'} below, then download the workbook.`
-      : 'FAIRe-fier did not pass it, but lists no errors. Its own message is below.'}</p></div>
-    <button id="dl-wb">Download the workbook</button></div>`;
+      : 'FAIRe-fier did not pass it, but lists no errors. Its own message is below.'}</p><p class="sc" id="sc-sum"></p></div>
+    <div class="dls"><button id="dl-wb">Download the workbook</button><button class="quiet" id="dl-sc" disabled>Download the sense check</button></div></div>`;
   $('dl-wb').onclick = saveWorkbook;
+  drawSenseLink();
   const pill = (n, level) => `<span class="pill ${n ? level : ''}">${n} ${level}${n === 1 ? '' : 's'}</span>`;
   const card = (n, cls) => `<div class="${cls}"><span class="sheet">${n}</span><div class="counts"><span class="pill ${sheet(n).valid ? 'ok' : 'error'}">${sheet(n).valid ? '✓ Passes' : '✗ Fails'}</span>${pill(sheet(n).errors || 0, 'error')}${pill(sheet(n).warnings || 0, 'warning')}${pill(sheet(n).notes || 0, 'note')}</div></div>`;
   const fixable = issues.some((x) => x.level !== 'note' && x.kind !== 'info');
@@ -1406,21 +1410,36 @@ const EXPORTS = {
   qiime: () => ['to_qiime', v('x-q-col'), v('x-q-dir')],
   dwc: () => ['to_darwin_core', v('x-d-target'), v('x-d-cc').toUpperCase(), v('x-d-title'), v('x-d-abs'), '', v('x-d-given'), v('x-d-sur'), v('x-d-org'), v('x-d-email'), $('x-d-abs0').checked, dwcAssays()],
 };
-// The sense check: the page in place, with its flags counted, and the page to download or open in a tab
-$('sense-run').onclick = async () => {
-  $('sense-out').innerHTML = '<span class="work">Drawing the data</span>';
+// The sense check, drawn with each check: its page in place, and a download beside the workbook's
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+async function runSense() {
+  $('sense-out').innerHTML = '<span class="work">Drawing the data</span>'; drawSenseLink();
   const r = await call('sense_check');
-  if (!r.ok) { $('sense-out').innerHTML = `<div class="msg bad">The sense check stopped: ${esc((r.log || '').split('\n').filter((l) => /ERROR|Error/.test(l)).slice(-1)[0] || 'see the log')}</div>`; return; }
+  if (!r.ok) {
+    S.sense = { failed: true };
+    $('sense-out').innerHTML = `<div class="msg bad">The sense check stopped: ${esc((r.log || '').split('\n').filter((l) => /ERROR|Error/.test(l)).slice(-1)[0] || 'see the log')}</div>`;
+    drawSenseLink(); return;
+  }
   const n = (lv) => (r.flags || []).filter((f) => f.level === lv).length;
-  const html = new TextDecoder().decode(await post({ read: r.page }));
-  const name = r.page.split('/').pop();
-  $('sense-msg').textContent = `${n('problem')} problem${n('problem') === 1 ? '' : 's'}, ${n('check')} thing${n('check') === 1 ? '' : 's'} to check, ${n('note')} note${n('note') === 1 ? '' : 's'}.`;
-  $('sense-run').textContent = 'Draw it again';
+  S.sense = { html: new TextDecoder().decode(await post({ read: r.page })), name: r.page.split('/').pop(),
+    said: `${plural(n('problem'), 'problem')}, ${plural(n('check'), 'thing')} to check, ${plural(n('note'), 'note')}` };
+  $('sense-msg').textContent = S.sense.said + '.';
   $('sense-out').innerHTML = `<div class="row"><button class="quiet small" id="sense-dl">Download the page</button><button class="quiet small" id="sense-tab">Open it in a new tab, to print or save as PDF</button></div><iframe id="sense-frame" title="Sense check of the workbook" sandbox="allow-scripts"></iframe>`;
-  $('sense-frame').srcdoc = html;
-  $('sense-dl').onclick = () => saveBytes(new TextEncoder().encode(html), name);
-  $('sense-tab').onclick = () => { const u = URL.createObjectURL(new Blob([html], { type: 'text/html' })); window.open(u, '_blank'); setTimeout(() => URL.revokeObjectURL(u), 60000); };
-};
+  $('sense-frame').srcdoc = S.sense.html;
+  $('sense-dl').onclick = saveSense;
+  $('sense-tab').onclick = () => { const u = URL.createObjectURL(new Blob([S.sense.html], { type: 'text/html' })); window.open(u, '_blank'); setTimeout(() => URL.revokeObjectURL(u), 60000); };
+  drawSenseLink();
+}
+const saveSense = () => S.sense?.html && saveBytes(new TextEncoder().encode(S.sense.html), S.sense.name);
+// the workbook card's line and download for the sense check (the card is redrawn with each check)
+function drawSenseLink() {
+  const b = $('dl-sc'), p = $('sc-sum');
+  if (!b || !p) return;
+  b.disabled = !S.sense?.html; b.onclick = saveSense;
+  p.innerHTML = !S.sense ? 'Sense check: drawing the data…'
+    : S.sense.failed ? 'The sense check stopped: see <a href="#sense">below</a>.'
+    : `Sense check: ${esc(S.sense.said)}. <a href="#sense">See it below</a>.`;
+}
 
 // The assays to publish, when the workbook has more than one: all, unless some are unticked
 const dwcAssays = () => { const b = [...$('x-d-assays').querySelectorAll('input')];
