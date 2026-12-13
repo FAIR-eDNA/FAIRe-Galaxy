@@ -25,7 +25,7 @@ local({
   shiny::onStop(function() compiler::enableJIT(jit))
 })
 
-APP_VERSION <- "0.20.1"
+APP_VERSION <- "0.20.2"
 
 # Colours from the logo: petrol, teal, navy, red, orange and yellow (darkened where white text sits
 # on them, to keep it readable).
@@ -96,6 +96,7 @@ server <- function(input, output, session) {
                        model = NULL, model_used = character(),
                        primers = NULL, details = NULL,
                        pv = data.frame(term = character(), value = character(), assay = character()), pv_applies = character(),
+                       pv_own = character(),
                        md_prov = data.frame(term = character(), assay = character(), value = character(),
                                             proposed = character(), tier = character()),
                        otu_n = 1, lib_n = 1, amp_n = 0, block_version = 0, demo = "", eo_mapping = NULL, eo_changes = NULL,
@@ -273,7 +274,7 @@ server <- function(input, output, session) {
     rv$fixes <- list(); rm(list = ls(fix_drafts), envir = fix_drafts)   # corrections were for the earlier data
     # The values for the whole project start empty: the person finds them in the demonstration's files
     # with find primers and find method details, and types the rest, as with their own data.
-    rv$pv <- rv$pv[0, , drop = FALSE]
+    rv$pv <- rv$pv[0, , drop = FALSE]; rv$pv_own <- character()
     rv$md_prov <- rv$md_prov[0, , drop = FALSE]
     rv$otu_n <- length(demo$otu); rv$lib_n <- length(demo$lib); rv$amp_n <- length(demo$amp)
     rv$block_version <- rv$block_version + 1
@@ -1359,14 +1360,22 @@ server <- function(input, output, session) {
   assay_name_rule <- function(targeted = md_assay_type() == "targeted")
     paste0("Use letters, digits, hyphens and underscores only in an assay name (no spaces)",
            if (targeted) ", and no underscores for a qPCR or ddPCR assay, as FAIRe-fier reads the name after the last underscore")
-  # Puts a pair's values into the project values for an assay, replacing what that assay had.
+  # The project values the person gave or changed (by hand, from a file of values, or as a correction on the
+  # Check page), as term|assay. Adding a primer pair again does not replace them.
+  own_key <- function(term, assay) paste(term, ifelse(is.na(assay), "", assay), sep = "|")
+  mark_own <- function(term, assay) rv$pv_own <- union(rv$pv_own, own_key(term, assay))
+  # Puts a pair's values into the project values for an assay, replacing what that assay had, except a value
+  # the person gave themselves. Returns the terms kept as the person gave them.
   add_pair <- function(r, assay) {
     f <- intersect(primer_fields, names(r))
-    f <- f[nzchar(trimws(ifelse(is.na(unlist(r[f])), "", unlist(r[f]))))]
+    v <- trimws(ifelse(is.na(unlist(r[f])), "", unlist(r[f])))
+    f <- f[nzchar(v)]; v <- v[nzchar(v)]
     pv <- rv$pv
-    pv <- pv[!(pv$term %in% f & pv$assay == assay), , drop = FALSE]
-    rv$pv <- rbind(pv, data.frame(term = f, value = unname(unlist(r[f])), assay = assay))
-    length(f)
+    had <- pv$value[match(own_key(f, assay), own_key(pv$term, pv$assay))]
+    keep <- own_key(f, assay) %in% rv$pv_own & !is.na(had) & trimws(had) != v
+    pv <- pv[!(pv$term %in% f[!keep] & pv$assay == assay), , drop = FALSE]
+    rv$pv <- rbind(pv, data.frame(term = f[!keep], value = v[!keep], assay = rep(assay, sum(!keep))))
+    f[keep]
   }
   # The assay name for a pair: the reference table's name for it, as a FAIRe assay_name (letters, digits,
   # hyphens and underscores, with hyphens for underscores in a targeted assay), or its gene when it has none.
@@ -1391,9 +1400,13 @@ server <- function(input, output, session) {
     all <- unlist(assays)
     if (anyDuplicated(all)) return(notify_error(sprintf(
       "Give each pair its own assay name: %s is given to more than one ticked pair.", all[duplicated(all)][1])))
-    for (j in seq_along(use)) for (a in assays[[j]]) add_pair(d[use[j], , drop = FALSE], a)
-    notify_info(sprintf("%s added, for %s. Check %s in the table on the right.",
+    kept <- character()
+    for (j in seq_along(use)) for (a in assays[[j]]) kept <- c(kept, add_pair(d[use[j], , drop = FALSE], a))
+    kept <- unique(kept)
+    notify_info(sprintf("%s added, for %s.%s Check %s in the table on the right.",
                         if (length(use) == 1) "1 pair" else paste(length(use), "pairs"), paste(all, collapse = " and "),
+                        if (length(kept)) sprintf(" Kept your own value%s for %s.", if (length(kept) == 1) "" else "s",
+                                                  paste(kept, collapse = ", ")) else "",
                         if (length(use) == 1) "it" else "them"), duration = 8)
     for (i in use) updateCheckboxInput(session, pr_id("use", i), value = FALSE)
   })
@@ -1469,6 +1482,7 @@ server <- function(input, output, session) {
     k <- pv_view()$ord[e$row]   # the table's row, in rv$pv
     pv[k, e$col] <- as.character(e$value)   # columns 1 to 3 of the table are term, value and assay
     rv$pv <- pv
+    mark_own(pv$term[k], pv$assay[k])
   })
   observeEvent(input$pv_delete, {
     i <- pv_view()$ord[input$pv_table_rows_selected]
@@ -1485,6 +1499,7 @@ server <- function(input, output, session) {
     if (length(bad_assay_names(split_assays(input$pv_assay))))
       return(notify_error(paste0(assay_name_rule(), "."), "pv_assay"))
     rv$pv <- rbind(rv$pv, data.frame(term = input$pv_term, value = input$pv_value, assay = split_assays(input$pv_assay)))
+    mark_own(input$pv_term, split_assays(input$pv_assay))
     if (identical(input$pv_term, rv$pv_fix)) rv$pv_fix <- NULL
     updateTextInput(session, "pv_value", value = "")
   })
@@ -1537,7 +1552,10 @@ server <- function(input, output, session) {
         return(notify_error("The table needs columns named term and value."))
       if (!"assay" %in% names(d)) d$assay <- ""
     }
+    # the values a file adds are the person's own
+    new <- setdiff(own_key(trimws(as.character(d$term)), trimws(as.character(d$assay))), own_key(rv$pv$term, rv$pv$assay))
     add_values(d[, c("term", "value", "assay")])
+    rv$pv_own <- union(rv$pv_own, intersect(new, own_key(rv$pv$term, rv$pv$assay)))
     if ("applies_to" %in% names(d)) {
       a <- tolower(trimws(as.character(d$applies_to))); ok <- a %in% c("all", "samples", "none")
       ap <- rv$pv_applies %||% character(); ap[as.character(d$term[ok])] <- a[ok]; rv$pv_applies <- ap
@@ -1587,14 +1605,8 @@ server <- function(input, output, session) {
         desc <- ck$description[match(d$term[i], ck$term)]
         div(class = "md-item",
             div(class = "md-head",
-                # the values found reliably come ticked; the others each need their own tick. An env_ term's
-                # options are one choice, with None of these (below them) chosen until the person picks one
-                if (d$term[i] %in% names(ENVO_TERMS))
-                  tags$input(type = "radio", id = paste0("md_keep_", i), name = paste0("md_env_", d$term[i]),
-                             class = "md-keep", `data-tier` = tier[i],
-                             `aria-label` = paste("Choose", d$value[i], "for", d$term[i]))
-                else
-                  tags$input(type = "checkbox", id = paste0("md_keep_", i), class = "md-keep", `data-tier` = tier[i],
+                # the values found reliably come ticked; the others each need their own tick
+                tags$input(type = "checkbox", id = paste0("md_keep_", i), class = "md-keep", `data-tier` = tier[i],
                              checked = if (tier[i] == "reliable") NA, `aria-label` = paste("Keep", d$term[i])),
                 tags$label(`for` = paste0("md_keep_", i), tags$b(d$term[i])),
                 if ("level" %in% names(d) && nzchar(d$level[i]))
@@ -1615,22 +1627,38 @@ server <- function(input, output, session) {
                                                              if (nchar(d$evidence[i]) > 140) "…"),
                          if (nchar(d$evidence[i]) > 140) d$evidence[i]))
       }
-      none_item <- function(term)
-        div(class = "md-item md-none-item",
+      # An env_ term's ENVO classes are one list, with None of these chosen until the person picks one. The
+      # chosen class's ENVO definition and its sentence from the methods show below the list (app.js).
+      env_item <- function(term) {
+        k <- which(d$term == term)
+        desc <- ck$description[match(term, ck$term)]
+        def <- vapply(d$value[k], envo_definition, "")
+        div(class = "md-item md-env-item",
             div(class = "md-head",
-                tags$input(type = "radio", id = paste0("md_none_", term), name = paste0("md_env_", term),
-                           class = "md-none", checked = NA, `aria-label` = paste("None of these for", term)),
-                tags$label(`for` = paste0("md_none_", term), tags$b(term), ": None of these")),
-            div(class = "md-note", "Leave ", term, " for now, and give your own ENVO class under Add a value by hand",
-                " or on the Check page, where you can search ENVO."))
-      # the options of each env_ term, then its None of these
-      items <- function(idx) {
-        last <- tapply(idx, d$term[idx], max)
-        lapply(idx, function(i) tagList(item(i), if (d$term[i] %in% names(ENVO_TERMS) && last[[d$term[i]]] == i)
-          none_item(d$term[i])))
+                tags$label(`for` = paste0("md_env_", term), tags$b(term)),
+                if ("level" %in% names(d) && nzchar(d$level[k[1]]))
+                  tags$span(class = paste("md-level", if (d$level[k[1]] %in% c("Mandatory", "Highly recommended")) "md-level-high"),
+                            d$level[k[1]]),
+                tags$span(class = "md-section", d$section[k[1]]),
+                if (!is.na(desc) && nzchar(desc)) bslib::tooltip(
+                  tags$span(class = "term-help", tabindex = "0", role = "button", `aria-label` = paste("What is", term),
+                            icon("circle-question")), desc)),
+            tags$select(id = paste0("md_env_", term), class = "md-env form-select", `data-term` = term,
+                        tags$option(value = "", `data-none` = paste0("Leave ", term, " for now, and give your own ENVO class",
+                                                                   " under Add a value by hand or on the Check page, where you can search ENVO."),
+                                    "None of these: I will give my own later"),
+                        lapply(seq_along(k), function(j) tags$option(value = k[j], title = def[j], `data-def` = def[j],
+                                                                     `data-evidence` = substr(d$evidence[k[j]], 1, 300), d$value[k[j]]))),
+            div(class = "md-env-about", id = paste0("md_env_about_", term)))
       }
-      rel <- which(tier == "reliable")
-      chk <- which(tier != "reliable")
+      # each env_ term once, where its first class is
+      items <- function(idx) lapply(idx, function(i) {
+        if (!d$term[i] %in% names(ENVO_TERMS)) return(item(i))
+        if (i == min(which(d$term == d$term[i]))) env_item(d$term[i])
+      })
+      env <- d$term %in% names(ENVO_TERMS)
+      rel <- which(tier == "reliable" & !env)
+      chk <- which(tier != "reliable" | env)   # the env_ terms are always the person's choice
       tbl <- tagList(
         help_text("The values found reliably come ticked. Check each against its sentence (open a sentence to read",
                   "all of it) and untick any that do not fit your study. Tick the others you want to keep, after",
@@ -1640,14 +1668,15 @@ server <- function(input, output, session) {
                   if (any(d$term %in% names(ENVO_TERMS)))
                     paste("For env_broad_scale, env_local_scale and env_medium the tool offers a few ENVO classes from",
                           "the setting your methods describe. Several may fit, and the choice is yours: choose the one",
-                          "that best describes your samples, or None of these and give your own later.")),
+                          "that best describes your samples from its list (its ENVO definition shows below the list),",
+                          "or leave None of these and give your own later.")),
         div(class = "md-list",
             if (length(rel)) tagList(div(class = "md-part md-part-reliable", sprintf(
               "Found %s in your methods that the tool usually finds with high accuracy",
               count_of(length(rel), "term"))), items(rel)),
             if (length(chk)) tagList(div(class = "md-part md-part-check", sprintf(
               "Please check. Found %s in your methods that the tool finds less accurately, or where it has identified a problem",
-              count_of(length(chk), "term"))), items(chk))),
+              count_of(sum(!env[chk]) + length(unique(d$term[chk][env[chk]])), "term"))), items(chk))),
         div(class = "btn-row",
             actionButton("md_add", "Add the ticked values to the projectMetadata", icon = icon("arrow-right")),
             if (length(rel)) actionLink("md_all", "Tick all reliable values"), actionLink("md_none", "Untick all")),
@@ -1802,6 +1831,7 @@ server <- function(input, output, session) {
       if (!is.null(opt) && opt$other && !v %in% opt$options && !startsWith(v, "other:")) v <- paste0("other: ", v)
       a <- input[[mt_id(t, "assay")]]
       rv$pv <- rbind(rv$pv, data.frame(term = t, value = v, assay = if (length(a)) a else ""))
+      mark_own(t, if (length(a)) a else "")
     }
     notify_info(sprintf("Added %s: %s.", if (length(give) == 1) "1 value" else paste(length(give), "values"),
                         paste(give, collapse = ", ")))
@@ -1937,6 +1967,7 @@ server <- function(input, output, session) {
     if (length(bad_assay_names(to))) return(notify_error(paste0(assay_name_rule(), "."), "pv_rename_to"))
     if (to %in% setdiff(pv_assays(), from)) return(notify_error(sprintf("There is already an assay named %s.", to), "pv_rename_to"))
     pv <- rv$pv; pv$assay[pv$assay == from] <- to; rv$pv <- pv
+    rv$pv_own <- sub(paste0("\\|", from, "$"), paste0("|", to), rv$pv_own)
     if (nrow(rv$md_prov)) { m <- rv$md_prov; m$assay[m$assay == from] <- to; rv$md_prov <- m }
     updateTextInput(session, "pv_rename_to", value = "")
     notify_info(sprintf("Renamed %s to %s.", from, to))
@@ -2660,6 +2691,8 @@ server <- function(input, output, session) {
         if (identical(m$sheet, "projectMetadata") || identical(m$record, "ALL")) {
           assay <- if (identical(m$sheet, "projectMetadata") && !m$record %in% c("ALL", "project_level", "")) m$record else ""
           pv <- pv_upsert(pv, m$term, assay, as.character(m$new))
+          a <- ifelse(is.na(pv$assay), "", pv$assay)   # a correction for the project changes every assay's value
+          mark_own(m$term, unique(a[pv$term == m$term & (a == assay | !nzchar(assay))]))
           fixes[[key]] <- NULL
         } else fixes[[key]] <- m
         if (exists(key, envir = fix_drafts, inherits = FALSE)) rm(list = key, envir = fix_drafts)
@@ -3254,7 +3287,7 @@ server <- function(input, output, session) {
     rv$review_saved_d <- NULL; rv$changed <- NULL; rv$written <- NULL; rv$fixes <- list(); rv$build_done <- character()
     rm(list = ls(fix_drafts), envir = fix_drafts)
     rv$model <- NULL; rv$model_used <- character(); rv$primers <- NULL; rv$demo <- ""; rv$demo_examples <- FALSE; rv$eo_mapping <- NULL; rv$eo_changes <- NULL
-    rv$pv <- data.frame(term = character(), value = character(), assay = character())
+    rv$pv <- data.frame(term = character(), value = character(), assay = character()); rv$pv_own <- character()
     rv$md_prov <- rv$md_prov[0, , drop = FALSE]
     rv$otu_n <- 1; rv$lib_n <- 1; rv$amp_n <- 0; rv$block_version <- rv$block_version + 1
   })

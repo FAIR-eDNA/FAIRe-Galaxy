@@ -62,6 +62,15 @@ $S --work "$W" set annealingTemp 46 --assay COI_Leray --source "methods Table 1"
 $S --work "$W" set project_contact katrina.west@example.org > /dev/null
 $S --work "$W" set recordedBy "Tyson Jones | Olivia Johnson | Ella Clausius" > /dev/null
 $S --work "$W" set env_broad_scale "marine biome [ENVO:00000447]" > /dev/null
+# a value the researcher gave is kept when a pair is chosen again (then put back as the pair has it)
+fwd=$(awk -F'\t' '$1=="pcr_primer_forward" && $3=="16S_Fish" {print $2}' "$W/values.tsv")
+$S --work "$W" set pcr_primer_forward ACGTACGTACGT --assay 16S_Fish > /dev/null
+again=$($S --work "$W" primers-use pp_1152ed015a --assay 16S_Fish)
+if grep -q "Kept the values the researcher gave" <<< "$again" \
+   && awk -F'\t' '$1=="pcr_primer_forward" && $3=="16S_Fish" {exit $2=="ACGTACGTACGT" ? 0 : 1}' "$W/values.tsv"; then
+    echo "ok   day-night: primers-use keeps a value given with set"
+else echo "FAIL day-night: primers-use replaced a value given with set"; fail=1; fi
+$S --work "$W" set pcr_primer_forward "$fwd" --assay 16S_Fish --source "primer reference table, as chosen" > /dev/null
 $S --work "$W" set env_local_scale "marine subtidal rocky reef [ENVO:01000150]" > /dev/null
 $S --work "$W" set env_medium "ocean water [ENVO:00002149]" > /dev/null
 # ENVO: the search finds dust first for env_medium, and set refuses an identifier that names another class

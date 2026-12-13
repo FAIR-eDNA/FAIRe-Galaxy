@@ -1177,14 +1177,25 @@ def cmd_primers_use(args):
             'target_subfragment']
     if args.with_target:
         keys += ['targetTaxonomicAssay']
-    done = []
+    done, kept = [], []
+    assay = args.assay if len(s.get('assays', [])) > 1 or args.assay else ''
+    # a value the researcher gave (with set) is theirs: choosing a pair again does not replace it
+    given = {r_['term']: r_ for r_ in read_values(w) if (r_.get('assay') or '') == assay
+             and not (r_.get('source') or '').startswith('primer reference table')}
     for k in keys:
         v = (r.get(k) or '').strip()
-        if v:
-            put_value(w, k, v, args.assay if len(s.get('assays', [])) > 1 or args.assay else '', src)
-            done.append(f'{k} = {short(v, 60)}')
+        if not v:
+            continue
+        if k in given and given[k].get('value', '').strip() and given[k]['value'].strip() != v:
+            kept.append(f"{k} = {short(given[k]['value'], 60)} (the pair has {short(v, 60)})")
+            continue
+        put_value(w, k, v, assay, src)
+        done.append(f'{k} = {short(v, 60)}')
     log_event(w, 'primers-use', f'{args.pair_id} for {args.assay}')
     print(f'For assay {args.assay}:\n  ' + '\n  '.join(done))
+    if kept:
+        print('Kept the values the researcher gave:\n  ' + '\n  '.join(kept)
+              + '\nAsk which is right; to use the pair\'s, run set with it.')
     print('Annealing temperature, cycles and amplicon size come from the study\'s own methods, not the reference table.')
     return 0
 

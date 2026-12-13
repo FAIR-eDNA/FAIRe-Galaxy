@@ -262,7 +262,21 @@ def method_details(texts, assay_names='', assay_type='metabarcoding'):
         argv += ['--assay_names', assay_names]
     argv += ['--output', 'method_details.tsv', '--review_sheet', 'method_details_review_sheet.xlsx']
     ok, log, secs = _run('faire_method_details', argv, d)
-    return _done(ok, log, secs, rows=_tsv(d / 'method_details.tsv'))
+    rows = _tsv(d / 'method_details.tsv')
+    _envo_definitions(rows)
+    return _done(ok, log, secs, rows=rows)
+
+
+def _envo_definitions(rows):
+    """Each ENVO class offered for an env_ term gets its definition from the bundled ENVO, to show beside the
+    list it is chosen from."""
+    import faire_vocab as fv
+    envo = fv.envo()['rows']
+    for r in rows:
+        m = fv.ENVO_VALUE.match(str(r.get('value', '')).strip()) if str(r.get('term', '')).startswith('env_') else None
+        x = envo.get(f'ENVO:{m.group(2)}') if m else None
+        if x is not None:
+            r['definition'] = x.get('definition', '')
 
 
 # ---------------------------------------------------------------- 4. Add DNA results and build the workbook

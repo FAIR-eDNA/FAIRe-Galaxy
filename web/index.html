@@ -207,6 +207,9 @@ table.raw td:first-child{color:var(--mute);text-align:right;position:sticky;left
 .call{font-size:13px;padding:2px 8px;border-radius:10px;background:var(--sea2);white-space:nowrap}
 .call.review{background:var(--coral);color:#fff}.call.accept{background:var(--okbg);color:var(--ok)}.call.nomatch{background:var(--sea2);color:var(--mute)}
 .pv input.pvv,.pv select.pvs{width:100%}
+.miss-list{display:grid;gap:6px;margin-top:10px}
+.miss-row{display:grid;grid-template-columns:minmax(180px,1fr) minmax(0,2fr) auto;gap:10px;align-items:start;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.miss-row .miss-t{padding-top:10px;overflow-wrap:anywhere}.miss-row input{width:100%}.miss-row button{margin-top:2px}
 .calls{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 10px}.calls .call{font-size:14px;padding:3px 10px}
 .ex{color:var(--mute);font-size:14px;max-width:26ch;overflow-wrap:anywhere}
 .why{font-size:13px;color:var(--mute);margin-top:4px}
@@ -269,7 +272,7 @@ table.md{table-layout:fixed}.md td{overflow-wrap:anywhere}
 #sense-frame{width:100%;height:80vh;border:1px solid var(--line);border-radius:8px;margin-top:8px;background:#fff}
 .dwc-assays{border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:8px 0}.dwc-assays label{display:inline-flex;gap:6px;margin-right:16px;align-items:center}
 .md th:nth-child(1){width:24%}.md th:nth-child(3){width:118px}.md th:nth-child(4){width:210px}
-.md select,.md .md-ch,.md .md-unit input{width:100%}.md .md-ch{margin-top:6px}.md .md-unit{margin-top:6px;font-size:13px}.md label.pick{display:flex;gap:6px;align-items:center}
+.md select,.md .md-ch,.md .md-unit input{width:100%}.md .md-ch{margin-top:6px}.md .md-unit{margin-top:6px;font-size:13px}.md .md-env-pick{max-width:640px}.md .md-env-about{margin-top:4px}
 .added{font-weight:600;color:var(--ok)}
 .pair .top{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .pair .seq{font-family:"IBM Plex Mono",monospace;font-size:13px;overflow-wrap:anywhere;color:var(--mute)}
@@ -464,7 +467,7 @@ details.more{margin:8px 0 12px}details.more summary{cursor:pointer;font-weight:6
 {
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const S = { files: [], review: [], primers: [], details: [], pv: [], terms: [], termDef: {}, otus: [], amps: [], built: null, checked: null, demo: false,
+const S = { files: [], review: [], primers: [], details: [], pv: [], missDraft: {}, terms: [], termDef: {}, otus: [], amps: [], built: null, checked: null, demo: false,
   fixes: {} };   // fixes: the person's corrections to the workbook, kept to make again after a new build
 const SAMPLE_TYPES = ['Water', 'Soil', 'Sediment', 'Air', 'HostAssociated', 'MicrobialMatBiofilm', 'SymbiontAssociated', 'other'];
 
@@ -925,14 +928,15 @@ $('run-primers').onclick = async () => {
   partState('p-details', 'now');
   if ($('add-pairs')) $('add-pairs').onclick = () => {
     let n = 0;
+    const kept = [];
     for (const [x, i] of shown) if ($('pp' + i).checked) {
       // one pair can serve several assays (the same primers on two machines, say): one name each
       const names = $('pn' + i).value.split(',').map((a) => a.trim()).filter(Boolean);
       n++;
-      for (const a of names.length ? names : ['']) for (const f of S.primerFields) if ((x[f] || '').trim()) setPv(f, x[f], a);
+      for (const a of names.length ? names : ['']) for (const f of S.primerFields) if ((x[f] || '').trim() && !setPv(f, x[f], a, true)) kept.push(f);
     }
     drawPv();
-    $('pairs-added').innerHTML = `<span class="added">✓ ${n} pair${n === 1 ? '' : 's'} added to 3c. Now 3b: find method details.</span>`;
+    $('pairs-added').innerHTML = `<span class="added">✓ ${n} pair${n === 1 ? '' : 's'} added to 3c.${esc(keptNote(kept))} Now 3b: find method details.</span>`;
     partState('p-primers', 'done'); partState('p-details', 'now');
   };
 };
@@ -941,63 +945,86 @@ $('run-details').onclick = async () => {
   const r = await call('method_details', texts(), assayNames().join(','), $('m-type').value); busy('details-work');
   if (!r.ok) return fail('details-out', r);
   S.details = r.rows;
-  const nr = S.details.filter((x) => x.confidence === 'reliable').length;
-  // env_broad_scale, env_local_scale and env_medium come as a few options each: one choice per term, with
-  // "None of these" chosen until the person picks one, as several ENVO classes may fit and the choice is theirs
-  const lastOf = {};
-  S.details.forEach((x, i) => { if (ENVO_TERMS[x.term]) lastOf[x.term] = i; });
-  const envNote = Object.keys(lastOf).length ? ` For ${Object.keys(lastOf).join(', ')}, the search offers a few ENVO classes from the setting your methods describe: choose the one that best describes your samples, or None of these and choose your own later in 3c or on the Check page.` : '';
+  // env_broad_scale, env_local_scale and env_medium come as a few ENVO classes each: one list per term, with
+  // "None of these" chosen until the person picks one, as several classes may fit and the choice is theirs
+  const envOf = {};
+  S.details.forEach((x, i) => { if (ENVO_TERMS[x.term]) (envOf[x.term] = envOf[x.term] || []).push(i); });
+  const envNote = Object.keys(envOf).length ? ` For ${Object.keys(envOf).join(', ')}, the search offers a few ENVO classes from the setting your methods describe: choose the one that best describes your samples from its list (its ENVO definition shows below the list), or leave None of these and give your own later in 3c or on the Check page.` : '';
   // a number whose FAIRe term has a unit term the search did not find: a box for the unit beside it
   const unitFor = (x) => { const u = x.term + '_unit';
     return /^\s*[-+]?\d/.test(String(x.value)) && S.terms.some((t) => t.term === u)
       && !S.details.some((d) => d.term === u && (d.assay || '') === (x.assay || '')) ? u : ''; };
   const nu = S.details.filter(unitFor).length;
-  const mdRow = (x, i, lastOf) => {
-    const env = ENVO_TERMS[x.term], u = unitFor(x);
-    const dec = env ? `<label class="pick"><input type="radio" name="md-env-${esc(x.term)}" id="md${i}"> Use this</label>`
-      : `<select id="md${i}" class="md-dec" data-i="${i}" aria-label="Decision for ${esc(x.term)}"><option value="">No decision</option>${['Accept', 'Change', 'Reject'].map((d) => `<option${d === 'Accept' && x.confidence === 'reliable' ? ' selected' : ''}>${d}</option>`).join('')}</select>
+  // one row for an env_ term: a list of the classes found, with the chosen one's definition and sentence below
+  const envRow = (term) => `<tr class="md-env"><td>${termHtml(term)}</td><td colspan="2">
+    <select id="md-env-${esc(term)}" class="md-env-pick" data-term="${esc(term)}" aria-label="ENVO class for ${esc(term)}">
+      <option value="">None of these: I will give my own later</option>${envOf[term].map((i) => `<option value="${i}" title="${esc(S.details[i].definition || '')}">${esc(S.details[i].value)}</option>`).join('')}
+    </select><div class="md-env-about" id="md-env-about-${esc(term)}"></div></td>
+    <td><span class="call review">choose</span><div class="why">${envOf[term].length} ENVO class${envOf[term].length === 1 ? '' : 'es'} found</div></td></tr>`;
+  const envAbout = (sel) => {
+    const x = S.details[sel.value];
+    $('md-env-about-' + sel.dataset.term).innerHTML = !x
+      ? `<div class="why">Leave ${esc(sel.dataset.term)} for now, and give your own ENVO class in 3c or on the Check page, where you can search ENVO.</div>`
+      : `<div class="why"><strong>ENVO:</strong> ${esc(x.definition || 'no definition in ENVO')}</div><div class="why"><strong>From your methods:</strong> ${esc((x.evidence || '').slice(0, 240))}</div>`;
+  };
+  const mdRow = (x, i) => {
+    const u = unitFor(x);
+    const dec = `<select id="md${i}" class="md-dec" data-i="${i}" aria-label="Decision for ${esc(x.term)}"><option value="">No decision</option>${['Accept', 'Change', 'Reject'].map((d) => `<option${d === 'Accept' && x.confidence === 'reliable' ? ' selected' : ''}>${d}</option>`).join('')}</select>
         <input type="text" id="md-ch${i}" class="md-ch" value="${esc(x.value)}" aria-label="Your value for ${esc(x.term)}" hidden${vocabAttrs(x.term)}>
         ${u ? `<label class="f md-unit">Unit (${esc(u)})<input type="text" id="md-u${i}" data-unit="${esc(u)}"${vocabAttrs(u)} placeholder="e.g. ${esc((listFor(u) && $(listFor(u))?.options[0]?.value) || 'mL')}"></label>` : ''}`;
     const row = `<tr><td>${termHtml(x.term)}${x.assay ? `<div class="why">${esc(x.assay)}</div>` : ''}</td><td>${esc(x.value)}<div class="why">${esc((x.evidence || '').slice(0, 200))}</div></td><td><span class="call ${x.confidence === 'reliable' ? 'accept' : 'review'}">${x.confidence === 'reliable' ? 'accept' : 'review'}</span></td><td>${dec}</td></tr>`;
-    return row + (env && lastOf[x.term] === i ? `<tr><td>${termHtml(x.term)}</td><td>None of these<div class="why">Leave ${esc(x.term)} for now, and give your own ENVO class in 3c or on the Check page, where you can search ENVO.</div></td><td></td><td><label class="pick"><input type="radio" name="md-env-${esc(x.term)}" id="md-none-${esc(x.term)}" checked> None of these</label></td></tr>` : '');
+    return row;
   };
-  // the values to review first; those the search accepted folded away below them, open to check
-  const rev = S.details.map((x, i) => i).filter((i) => S.details[i].confidence !== 'reliable');
-  const acc = S.details.map((x, i) => i).filter((i) => S.details[i].confidence === 'reliable');
+  // the values to review first (with the env_ terms, which are always the person's choice); those the search
+  // accepted folded away below them, open to check
+  const isEnv = (i) => !!ENVO_TERMS[S.details[i].term];
+  const rev = S.details.map((x, i) => i).filter((i) => S.details[i].confidence !== 'reliable' || isEnv(i));
+  const acc = S.details.map((x, i) => i).filter((i) => S.details[i].confidence === 'reliable' && !isEnv(i));
   const mdTable = (idx, title) => {
     if (!idx.length) return '';
-    const last = {};
-    for (const i of idx) if (ENVO_TERMS[S.details[i].term]) last[S.details[i].term] = i;
-    return (title ? `<h4 class="md-h">${title} (${idx.length})</h4>` : '') + `<div class="scroll" style="max-height:520px;overflow-y:auto"><table class="md stack"><thead><tr><th>FAIRe term</th><th>Value found</th><th>Mapper's call</th><th>Your decision</th></tr></thead><tbody>${idx.map((i) => mdRow(S.details[i], i, last)).join('')}</tbody></table></div>`;
+    const n = nRows(idx);
+    const rows = idx.map((i) => !isEnv(i) ? mdRow(S.details[i], i) : envOf[S.details[i].term][0] === i ? envRow(S.details[i].term) : '');
+    return (title ? `<h4 class="md-h">${title} (${n})</h4>` : '') + `<div class="scroll" style="max-height:520px;overflow-y:auto"><table class="md stack"><thead><tr><th>FAIRe term</th><th>Value found</th><th>Mapper's call</th><th>Your decision</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
   };
-  $('details-out').innerHTML = `<div class="msg">${S.details.length} values found. Those to <span class="call review">review</span> (${S.details.length - nr}) come first: check each against the sentence they came from, shown below each value, and choose Accept, or Change to correct the value. The ${nr} that the search found in a clear statement are set to Accept, and folded below: open them to check.${nu ? ` ${nu === 1 ? 'One number has' : `${nu} numbers have`} no unit in the methods: give ${nu === 1 ? 'it' : 'each'} in the box beside it.` : ''}${envNote} Hover over a FAIRe term to read its definition.</div>
+  // a term's ENVO classes count once
+  const nRows = (idx) => idx.filter((i) => !isEnv(i)).length + new Set(idx.filter(isEnv).map((i) => S.details[i].term)).size;
+  $('details-out').innerHTML = `<div class="msg">${S.details.length} values found. Those to <span class="call review">review</span> (${nRows(rev)}) come first: check each against the sentence they came from, shown below each value, and choose Accept, or Change to correct the value. The ${acc.length} that the search found in a clear statement are set to Accept, and folded below: open them to check.${nu ? ` ${nu === 1 ? 'One number has' : `${nu} numbers have`} no unit in the methods: give ${nu === 1 ? 'it' : 'each'} in the box beside it.` : ''}${envNote} Hover over a FAIRe term to read its definition.</div>
   <dl class="legend"><div><dt>Accept</dt><dd>The value is added to the project values in 3c.</dd></div><div><dt>Change</dt><dd>Your corrected value is added instead.</dd></div><div><dt>Reject</dt><dd>The value is not added. No decision does the same.</dd></div></dl>
   ${mdTable(rev, 'To review')}
   ${acc.length ? `<details class="more"><summary>Accepted by the search (${acc.length}): set to Accept, open to check them</summary>${mdTable(acc, '')}</details>` : ''}
   <div class="row"><button class="quiet" id="add-md">Add the accepted and changed values to the project values</button><span id="md-added"></span></div>`;
   for (const sel of $('details-out').querySelectorAll('.md-dec')) sel.onchange = () => { $('md-ch' + sel.dataset.i).hidden = sel.value !== 'Change'; };
+  for (const sel of $('details-out').querySelectorAll('.md-env-pick')) { envAbout(sel); sel.addEventListener('change', () => envAbout(sel)); }
   $('add-md').onclick = () => {
     let n = 0, units = 0;
+    const kept = [];
     S.details.forEach((x, i) => {
-      const el = $('md' + i);
+      const env = ENVO_TERMS[x.term], el = env ? null : $('md' + i);
       let v = '';
-      if (el.type === 'radio') v = el.checked ? x.value : '';
+      if (env) v = $('md-env-' + x.term)?.value === String(i) ? x.value : '';
       else if (el.value === 'Accept') v = x.value;
       else if (el.value === 'Change') v = $('md-ch' + i).value.trim();
       if (!v) return;
-      setPv(x.term, v, x.assay || ''); n++;
+      // a value the person changed here (Change) is theirs; one they accepted is the search's
+      if (setPv(x.term, v, x.assay || '', !el || el.value !== 'Change')) n++; else kept.push(x.term);
       const u = $('md-u' + i);
       if (u && u.value.trim()) { setPv(u.dataset.unit, u.value.trim(), x.assay || ''); units++; }
     });
     drawPv();
-    $('md-added').innerHTML = `<span class="added">✓ ${n} value${n === 1 ? '' : 's'}${units ? ` and ${units} unit${units === 1 ? '' : 's'}` : ''} added to 3c.</span>`;
+    $('md-added').innerHTML = `<span class="added">✓ ${n} value${n === 1 ? '' : 's'}${units ? ` and ${units} unit${units === 1 ? '' : 's'}` : ''} added to 3c.${esc(keptNote(kept))}</span>`;
     partState('p-primers', $('p-primers').classList.contains('done') ? 'done' : 'later'); partState('p-details', 'done'); partState('p-values', 'now');
   };
 };
-function setPv(term, value, assay) {
-  S.pv = S.pv.filter((p) => !(p.term === term && p.assay === assay));
-  S.pv.push({ term, value, assay });
+function setPv(term, value, assay, found) {
+  // a value the person typed or edited in 3c (byHand) stays when 3a or 3b adds one for the same term again
+  const had = S.pv.find((p) => p.term === term && p.assay === assay);
+  if (found && had?.byHand && String(had.value).trim() !== String(value).trim()) return false;
+  S.pv = S.pv.filter((p) => p !== had);
+  S.pv.push({ term, value, assay, byHand: !found, applies_to: had?.applies_to });
+  return true;
 }
+// the 3a and 3b messages: the values kept as the person gave them
+const keptNote = (kept) => kept.length ? ` Kept your own value${kept.length === 1 ? '' : 's'} in 3c for ${[...new Set(kept)].join(', ')}.` : '';
 // The values for the whole project in groups, by the checklist's sections, so a long list is easy to move
 // through; the primers and targets of each assay are a group of their own within their group
 const PV_GROUPS = [
@@ -1058,9 +1085,9 @@ function drawPv() {
   // each value's box as tall as its text, so a long value can be read whole
   const fit = (el) => { el.style.height = 'auto'; el.style.height = `${el.scrollHeight + 2}px`; };
   for (const el of document.querySelectorAll('.pvv')) {
-    el.onchange = () => { S.pv[el.dataset.i].value = el.value; };
+    el.oninput = el.onchange = () => { const p = S.pv[el.dataset.i]; p.value = el.value; p.byHand = true; };
     if (el.tagName !== 'TEXTAREA') continue;
-    el.oninput = () => fit(el);
+    el.addEventListener('input', () => fit(el));
     requestAnimationFrame(() => fit(el));
   }
   for (const el of $('pv-body').querySelectorAll('button')) el.onclick = () => { S.pv.splice(el.dataset.i, 1); drawPv(); };
@@ -1082,21 +1109,36 @@ function drawPv() {
   const units = S.pv.filter((p) => /^\s*[-+]?\d/.test(String(p.value)) && S.terms.some((t) => t.term === p.term + '_unit')
     && !S.pv.some((q) => q.term === p.term + '_unit' && (q.assay || '') === (p.assay || ''))).map((p) => [p.term + '_unit', p.assay || '']);
   // before the terms are read, or any value is given, there is nothing to say yet: the list comes with the values
-  $('pv-missing').innerHTML = !S.terms.length || !S.pv.length ? '' : (miss.length ? `<div class="msg bad"><strong>Mandatory terms with no value yet (${miss.length}).</strong> Give each below,
-    or a missing-value term such as <em>missing: not collected</em> if it was not recorded:<div class="row" style="margin:8px 0 0;gap:6px">${
-      miss.map(([t, a]) => `<button type="button" class="quiet small" data-miss="${esc(t)}" data-miss-assay="${esc(a)}">${esc(t)}${a ? ` for ${esc(a)}` : ''}</button>`).join('')}</div></div>`
+  // a box for each, filled in place: what is typed in one is kept while another is added
+  const missRow = ([t, a]) => `<div class="miss-row"><div class="miss-t">${termHtml(t)}${a ? `<div class="why">for ${esc(a)}</div>` : ''}</div>
+    <div class="miss-v"><input type="text" data-miss="${esc(t)}" data-miss-assay="${esc(a)}" value="${esc(S.missDraft[t + '|' + a] || '')}"
+      aria-label="Value of ${esc(t)}${a ? ` for ${esc(a)}` : ''}" placeholder="${ENVO_TERMS[t] ? 'a word to search ENVO, such as sea' : 'a value, or missing: not collected'}"${vocabAttrs(t)}></div>
+    <button type="button" class="quiet small" data-miss-add>Add</button></div>`;
+  $('pv-missing').innerHTML = !S.terms.length || !S.pv.length ? '' : (miss.length ? `<div class="msg bad"><strong>Mandatory terms with no value yet (${miss.length}).</strong> Give each here,
+    or a missing-value term such as <em>missing: not collected</em> if it was not recorded. You can also give them later, in step 5 (Check and download).
+    <div class="miss-list">${miss.map(missRow).join('')}</div>${miss.length > 1 ? '<div class="row" style="margin:8px 0 0"><button type="button" class="quiet" id="miss-all">Add all the values given here</button></div>' : ''}</div>`
       : '<div class="msg">Every mandatory project term has a value.</div>') +
-    (units.length ? `<div class="msg">A number with no unit: give the unit of each below.<div class="row" style="margin:8px 0 0;gap:6px">${
-      units.map(([t, a]) => `<button type="button" class="quiet small" data-miss="${esc(t)}" data-miss-assay="${esc(a)}">${esc(t)}${a ? ` for ${esc(a)}` : ''}</button>`).join('')}</div></div>` : '') +
+    (units.length ? `<div class="msg">A number with no unit: give the unit of each.<div class="miss-list">${units.map(missRow).join('')}</div></div>` : '') +
     (S.demo ? ' <button class="quiet" id="demo-pv">Add the example values</button>' : '');
-  for (const b of $('pv-missing').querySelectorAll('[data-miss]')) b.onclick = () => {
-    $('pv-term').value = b.dataset.miss; $('pv-assay').value = b.dataset.missAssay;
-    $('pv-term').dispatchEvent(new Event('change')); $('pv-value').focus();
+  const addMiss = (inputs) => {
+    let n = 0;
+    for (const i of inputs) {
+      const v = i.value.trim();
+      if (!v) continue;
+      setPv(i.dataset.miss, v, i.dataset.missAssay); delete S.missDraft[i.dataset.miss + '|' + i.dataset.missAssay]; n++;
+    }
+    if (n) { drawPv(); changed(); }
   };
+  for (const i of $('pv-missing').querySelectorAll('input[data-miss]')) {
+    for (const ev of ['input', 'change']) i.addEventListener(ev, () => { S.missDraft[i.dataset.miss + '|' + i.dataset.missAssay] = i.value; });
+    i.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addMiss([i]); } });
+  }
+  for (const b of $('pv-missing').querySelectorAll('[data-miss-add]')) b.onclick = () => addMiss([b.closest('.miss-row').querySelector('input')]);
+  if ($('miss-all')) $('miss-all').onclick = () => addMiss($('pv-missing').querySelectorAll('input[data-miss]'));
   if ($('demo-pv')) $('demo-pv').onclick = () => {
     // a value for one assay goes to it when that assay is in use, else to every assay
     const inUse = new Set(S.pv.map((p) => p.assay).filter(Boolean));
-    for (const [t, v, a] of DEMO.values) setPv(t, v, a && inUse.has(a) ? a : '');
+    for (const [t, v, a] of DEMO.values) setPv(t, v, a && inUse.has(a) ? a : '', true);
     for (const p of S.pv) if (p.term === 'ampliconSize' && p.value.startsWith('~')) p.value = '180-230';
     drawPv();
   };
@@ -1117,7 +1159,9 @@ $('pv-term').addEventListener('change', () => {
 $('pv-add').onclick = () => {
   const t = $('pv-term').value.trim(), v = $('pv-value').value.trim();
   if (!t || !v) return;
-  setPv(t, v, $('pv-assay').value.trim()); $('pv-term').value = $('pv-value').value = ''; drawPv();
+  setPv(t, v, $('pv-assay').value.trim()); $('pv-term').value = $('pv-value').value = '';
+  $('pv-term').dispatchEvent(new Event('change'));   // the value box forgets the last term's list and ENVO search
+  drawPv();
   $('pv-value').parentElement.querySelector('.envo-hits')?.replaceChildren();
 };
 
@@ -1508,7 +1552,8 @@ function drawCheck(c, note, vals) {
         if (m.sheet === 'projectMetadata' || (m.record === 'ALL' && !String(m.old || '').trim())) {
           const assay = m.sheet === 'projectMetadata' && !['ALL', 'project_level', ''].includes(m.record) ? m.record : '';
           const had = S.pv.filter((p) => p.term === m.term && (p.assay === assay || !assay));
-          if (had.length) for (const p of had) p.value = m.new; else S.pv.push({ term: m.term, value: m.new, assay });
+          // a correction made here is the person's own: a later 3a or 3b add does not replace it
+          if (had.length) for (const p of had) { p.value = m.new; p.byHand = true; } else S.pv.push({ term: m.term, value: m.new, assay, byHand: true });
           delete S.fixes[key]; pv = true;
         } else S.fixes[key] = m;
         S.buildDone = [...(S.buildDone || []), key];
