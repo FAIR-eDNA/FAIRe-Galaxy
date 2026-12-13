@@ -1,0 +1,4 @@
+term	value	assay
+env_broad_scale	Marine biome [ENVO:01000020]	
+env_medium	Seawater [ENVO:00002149]	
+env_local_scale	coral reef [ENVO:99999999]	

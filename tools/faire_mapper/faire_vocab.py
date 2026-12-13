@@ -63,6 +63,31 @@ def envo():
     return _ENVO
 
 
+ENVO_VALUE = re.compile(r'^(.*?)\s*\[\s*ENVO[:_]\s*(\d+)\s*\]$', re.I)
+
+
+def envo_mismatch(value):
+    """For a "label [ENVO:id]" value (or several joined by |), the parts whose identifier is not in the
+    bundled ENVO release, or whose label is not that class's label or one of its synonyms: a list of
+    (the part, what ENVO has). "Seawater [ENVO:00002149]" gives ('Seawater [ENVO:00002149]', "ENVO:00002149
+    is 'ocean water'"). Parts of other ontologies, and parts not in this form, are left alone."""
+    rows = envo()['rows']
+    out = []
+    for part in (x.strip() for x in str(value).split('|')):
+        m = ENVO_VALUE.match(part)
+        if not m:
+            continue
+        label, i = m.group(1).strip().lower(), f'ENVO:{m.group(2)}'
+        r = rows.get(i)
+        if r is None:
+            out.append((part, f'{i} is not in {envo()["release"]}'))
+            continue
+        names = {r['label'].lower()} | {x.strip().lower() for x in r.get('synonyms', '').split('|') if x.strip()}
+        if label not in names:
+            out.append((part, f"{i} is '{r['label']}'"))
+    return out
+
+
 def fits(branch, term):
     """'fits' when an ENVO class's branch suits the term, 'not usually for' when not, '' for other terms."""
     if term not in ENVO_FITS:

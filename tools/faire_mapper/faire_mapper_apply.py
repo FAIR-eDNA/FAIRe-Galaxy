@@ -46,6 +46,7 @@ import faire_mapper_otu as fo  # noqa: E402
 import faire_mapper_review as fr  # noqa: E402
 import faire_method_details as fmd  # noqa: E402
 import faire_primers as fp  # noqa: E402
+import faire_vocab as fv  # noqa: E402
 
 __version__ = fm.__version__
 CHECKLIST_VERSION_RE = re.compile(r'v(\d+(?:\.\d+)*)', re.I)
@@ -1522,6 +1523,15 @@ def build_workbook(args, df, rows, terms, by_name, log, others=()):
             checked.setdefault(term, []).append(value)
         for _, message in fmd.plausibility(checked):
             log.add('Warnings', f'project values: {message}')
+
+    # ---- ENVO values whose label and identifier disagree with the bundled ENVO release (a label from one
+    # class with another's identifier, say), or whose identifier is not in it: kept, with a warning
+    for term in fv.ENVO_FITS:
+        bad = Counter(x for v in sample_out.get(term, []) if not _blank(v) for x in fv.envo_mismatch(v))
+        if bad:
+            log.add('Warnings', f"{term}: values that do not match {fv.envo()['release']}: "
+                    + '; '.join(f"'{part}' ({k} row{'s' if k > 1 else ''}): {says}" for (part, says), k in bad.most_common(5))
+                    + '. Check which ENVO class you mean')
 
     # ---- the project contact: FAIRe's project_contact is the contact's email, and recordedBy the people
     # responsible for the dataset, so "Name (email)" fills both when recordedBy is not given

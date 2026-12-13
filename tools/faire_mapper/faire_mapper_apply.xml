@@ -326,6 +326,34 @@ python '$__tool_directory__/faire_mapper_apply.py'
                 </assert_contents>
             </output>
         </test>
+        <!-- ENVO values whose label and identifier disagree with the bundled ENVO release, or whose identifier
+             is not in it: written as given, with a warning. A synonym (Seawater for ocean water) is fine. -->
+        <test expect_num_outputs="2">
+            <param name="table" value="apply_reef.csv"/>
+            <param name="crosswalk" value="apply_reef.sssom.tsv" ftype="tabular"/>
+            <section name="study">
+                <param name="sample_types" value="Water"/>
+                <param name="project_id" value="lizard_test"/>
+                <param name="assay_name" value="COIElasmo"/>
+            </section>
+            <section name="project">
+                <param name="project_values" value="apply_envo_values.tsv" ftype="tabular"/>
+            </section>
+            <output name="workbook" ftype="xlsx">
+                <assert_contents>
+                    <has_archive_member path="xl/worksheets/sheet3.xml">
+                        <has_text text="Marine biome [ENVO:01000020]"/>
+                    </has_archive_member>
+                </assert_contents>
+            </output>
+            <output name="log">
+                <assert_contents>
+                    <has_text text="'Marine biome [ENVO:01000020]' (4 rows): ENVO:01000020 is 'estuarine biome'"/>
+                    <has_text text="ENVO:99999999 is not in ENVO"/>
+                    <not_has_text text="'Seawater [ENVO:00002149]' ("/>
+                </assert_contents>
+            </output>
+        </test>
         <!-- Matches for review and values for the whole project -->
         <test expect_num_outputs="2">
             <param name="table" value="apply_reef.csv"/>
