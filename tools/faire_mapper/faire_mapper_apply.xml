@@ -348,8 +348,8 @@ python '$__tool_directory__/faire_mapper_apply.py'
             </output>
             <output name="log">
                 <assert_contents>
-                    <has_text text="'Marine biome [ENVO:01000020]' (4 rows): ENVO:01000020 is 'estuarine biome'"/>
-                    <has_text text="ENVO:99999999 is not in ENVO"/>
+                    <has_text text="'Marine biome [ENVO:01000020]' (4 rows): the label says Marine biome, but ENVO:01000020 is estuarine biome; marine biome is ENVO:00000447"/>
+                    <has_text text="the label says coral reef, but ENVO:99999999 is not in ENVO"/>
                     <not_has_text text="'Seawater [ENVO:00002149]' ("/>
                 </assert_contents>
             </output>

@@ -1525,13 +1525,13 @@ def build_workbook(args, df, rows, terms, by_name, log, others=()):
             log.add('Warnings', f'project values: {message}')
 
     # ---- ENVO values whose label and identifier disagree with the bundled ENVO release (a label from one
-    # class with another's identifier, say), or whose identifier is not in it: kept, with a warning
+    # class with another's identifier, say), or whose identifier is not in it: kept, with a warning that
+    # names the class the label means, when ENVO has one
     for term in fv.ENVO_FITS:
         bad = Counter(x for v in sample_out.get(term, []) if not _blank(v) for x in fv.envo_mismatch(v))
         if bad:
-            log.add('Warnings', f"{term}: values that do not match {fv.envo()['release']}: "
-                    + '; '.join(f"'{part}' ({k} row{'s' if k > 1 else ''}): {says}" for (part, says), k in bad.most_common(5))
-                    + '. Check which ENVO class you mean')
+            log.add('Warnings', f'{term}: ' + '. '.join(
+                f"'{part}' ({k} row{'s' if k > 1 else ''}): {says}" for (part, says), k in bad.most_common(5)) + '.')
 
     # ---- the project contact: FAIRe's project_contact is the contact's email, and recordedBy the people
     # responsible for the dataset, so "Name (email)" fills both when recordedBy is not given

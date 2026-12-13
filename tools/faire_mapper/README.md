@@ -27,7 +27,7 @@ model is used, as agreed; the tools are built so one can be added later (see bel
 
 ## Status
 
-- Version 0.23.0. `planemo lint`: passes with no warnings. `pyflakes`: clean.
+- Version 0.23.1. `planemo lint`: passes with no warnings. `pyflakes`: clean.
 - Goes to Galaxy Australia as an early version with the wrapped FAIRe tools (decided 6 November
   2026). Each tool's help starts with a note saying so, which asks users to check the results and
   send problems to the Galaxy Australia help desk (to confirm with Galaxy Australia, question 8).
@@ -43,6 +43,10 @@ model is used, as agreed; the tools are built so one can be added later (see bel
 <details>
 <summary><b>Version history</b> (newest first, with the reviews and trials behind each change)</summary>
 
+- New in 0.23.1 (13 December 2026): the ENVO warning says what is wrong and what was probably meant:
+  "'Marine biome [ENVO:01000020]' (13 rows): the label says Marine biome, but ENVO:01000020 is
+  estuarine biome; marine biome is ENVO:00000447". The class the label names (by its label, or else a
+  synonym) is given when ENVO has one, also for an identifier that is not in the release.
 - New in 0.23.0 (13 December 2026): **ENVO values are checked against the bundled ENVO release.** A value
   of env_broad_scale, env_local_scale or env_medium whose label is not its identifier's label or one of
   its synonyms ("Marine biome [ENVO:01000020]", where ENVO:01000020 is estuarine biome), or whose
