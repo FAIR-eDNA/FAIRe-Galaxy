@@ -31,10 +31,13 @@ The page follows the FAIRe mapper's steps, then checks and exports the workbook:
    *None of these*; a number whose unit the search did not find has a box for the unit; the values
    to review come first, and those the search accepted are folded below them), then the
    values for the whole project. There, the
-   mandatory terms still missing are listed first, for each assay where a term is an assay's; boxes
+   mandatory terms still missing are listed first, for each assay where a term is an assay's, each with
+   a box to give its value in place (one at a time, or all at once); boxes
    for terms with a list offer FAIRe's values; and values for a sample term are in their own group,
    *For every sample*, each with a choice of rows: every sample including controls, the samples only,
    or none (you give it in your sample sheet). A number with no unit is listed with the missing terms.
+   A value you give or change here, or correct in step 5, is yours: adding the pairs or method details
+   again does not replace it, and the page says which values it kept.
    *Download these values* and *Add values from a file* keep the values for another time, in the
    tab-separated layout Galaxy and the Shiny app use.
 4. **Add DNA results and build the workbook.** A metabarcoding study gives its OTU or ASV tables

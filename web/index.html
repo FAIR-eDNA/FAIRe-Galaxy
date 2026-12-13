@@ -207,6 +207,9 @@ table.raw td:first-child{color:var(--mute);text-align:right;position:sticky;left
 .call{font-size:13px;padding:2px 8px;border-radius:10px;background:var(--sea2);white-space:nowrap}
 .call.review{background:var(--coral);color:#fff}.call.accept{background:var(--okbg);color:var(--ok)}.call.nomatch{background:var(--sea2);color:var(--mute)}
 .pv input.pvv,.pv select.pvs{width:100%}
+.miss-list{display:grid;gap:6px;margin-top:10px}
+.miss-row{display:grid;grid-template-columns:minmax(180px,1fr) minmax(0,2fr) auto;gap:10px;align-items:start;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.miss-row .miss-t{padding-top:10px;overflow-wrap:anywhere}.miss-row input{width:100%}.miss-row button{margin-top:2px}
 .calls{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 10px}.calls .call{font-size:14px;padding:3px 10px}
 .ex{color:var(--mute);font-size:14px;max-width:26ch;overflow-wrap:anywhere}
 .why{font-size:13px;color:var(--mute);margin-top:4px}
@@ -464,7 +467,7 @@ details.more{margin:8px 0 12px}details.more summary{cursor:pointer;font-weight:6
 {
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const S = { files: [], review: [], primers: [], details: [], pv: [], terms: [], termDef: {}, otus: [], amps: [], built: null, checked: null, demo: false,
+const S = { files: [], review: [], primers: [], details: [], pv: [], missDraft: {}, terms: [], termDef: {}, otus: [], amps: [], built: null, checked: null, demo: false,
   fixes: {} };   // fixes: the person's corrections to the workbook, kept to make again after a new build
 const SAMPLE_TYPES = ['Water', 'Soil', 'Sediment', 'Air', 'HostAssociated', 'MicrobialMatBiofilm', 'SymbiontAssociated', 'other'];
 
@@ -925,14 +928,15 @@ $('run-primers').onclick = async () => {
   partState('p-details', 'now');
   if ($('add-pairs')) $('add-pairs').onclick = () => {
     let n = 0;
+    const kept = [];
     for (const [x, i] of shown) if ($('pp' + i).checked) {
       // one pair can serve several assays (the same primers on two machines, say): one name each
       const names = $('pn' + i).value.split(',').map((a) => a.trim()).filter(Boolean);
       n++;
-      for (const a of names.length ? names : ['']) for (const f of S.primerFields) if ((x[f] || '').trim()) setPv(f, x[f], a);
+      for (const a of names.length ? names : ['']) for (const f of S.primerFields) if ((x[f] || '').trim() && !setPv(f, x[f], a, true)) kept.push(f);
     }
     drawPv();
-    $('pairs-added').innerHTML = `<span class="added">✓ ${n} pair${n === 1 ? '' : 's'} added to 3c. Now 3b: find method details.</span>`;
+    $('pairs-added').innerHTML = `<span class="added">✓ ${n} pair${n === 1 ? '' : 's'} added to 3c.${esc(keptNote(kept))} Now 3b: find method details.</span>`;
     partState('p-primers', 'done'); partState('p-details', 'now');
   };
 };
@@ -978,6 +982,7 @@ $('run-details').onclick = async () => {
   for (const sel of $('details-out').querySelectorAll('.md-dec')) sel.onchange = () => { $('md-ch' + sel.dataset.i).hidden = sel.value !== 'Change'; };
   $('add-md').onclick = () => {
     let n = 0, units = 0;
+    const kept = [];
     S.details.forEach((x, i) => {
       const el = $('md' + i);
       let v = '';
@@ -985,19 +990,26 @@ $('run-details').onclick = async () => {
       else if (el.value === 'Accept') v = x.value;
       else if (el.value === 'Change') v = $('md-ch' + i).value.trim();
       if (!v) return;
-      setPv(x.term, v, x.assay || ''); n++;
+      // a value the person changed here (Change) is theirs; one they accepted is the search's
+      if (setPv(x.term, v, x.assay || '', el.value !== 'Change')) n++; else kept.push(x.term);
       const u = $('md-u' + i);
       if (u && u.value.trim()) { setPv(u.dataset.unit, u.value.trim(), x.assay || ''); units++; }
     });
     drawPv();
-    $('md-added').innerHTML = `<span class="added">✓ ${n} value${n === 1 ? '' : 's'}${units ? ` and ${units} unit${units === 1 ? '' : 's'}` : ''} added to 3c.</span>`;
+    $('md-added').innerHTML = `<span class="added">✓ ${n} value${n === 1 ? '' : 's'}${units ? ` and ${units} unit${units === 1 ? '' : 's'}` : ''} added to 3c.${esc(keptNote(kept))}</span>`;
     partState('p-primers', $('p-primers').classList.contains('done') ? 'done' : 'later'); partState('p-details', 'done'); partState('p-values', 'now');
   };
 };
-function setPv(term, value, assay) {
-  S.pv = S.pv.filter((p) => !(p.term === term && p.assay === assay));
-  S.pv.push({ term, value, assay });
+function setPv(term, value, assay, found) {
+  // a value the person typed or edited in 3c (byHand) stays when 3a or 3b adds one for the same term again
+  const had = S.pv.find((p) => p.term === term && p.assay === assay);
+  if (found && had?.byHand && String(had.value).trim() !== String(value).trim()) return false;
+  S.pv = S.pv.filter((p) => p !== had);
+  S.pv.push({ term, value, assay, byHand: !found, applies_to: had?.applies_to });
+  return true;
 }
+// the 3a and 3b messages: the values kept as the person gave them
+const keptNote = (kept) => kept.length ? ` Kept your own value${kept.length === 1 ? '' : 's'} in 3c for ${[...new Set(kept)].join(', ')}.` : '';
 // The values for the whole project in groups, by the checklist's sections, so a long list is easy to move
 // through; the primers and targets of each assay are a group of their own within their group
 const PV_GROUPS = [
@@ -1058,9 +1070,9 @@ function drawPv() {
   // each value's box as tall as its text, so a long value can be read whole
   const fit = (el) => { el.style.height = 'auto'; el.style.height = `${el.scrollHeight + 2}px`; };
   for (const el of document.querySelectorAll('.pvv')) {
-    el.onchange = () => { S.pv[el.dataset.i].value = el.value; };
+    el.oninput = el.onchange = () => { const p = S.pv[el.dataset.i]; p.value = el.value; p.byHand = true; };
     if (el.tagName !== 'TEXTAREA') continue;
-    el.oninput = () => fit(el);
+    el.addEventListener('input', () => fit(el));
     requestAnimationFrame(() => fit(el));
   }
   for (const el of $('pv-body').querySelectorAll('button')) el.onclick = () => { S.pv.splice(el.dataset.i, 1); drawPv(); };
@@ -1082,21 +1094,36 @@ function drawPv() {
   const units = S.pv.filter((p) => /^\s*[-+]?\d/.test(String(p.value)) && S.terms.some((t) => t.term === p.term + '_unit')
     && !S.pv.some((q) => q.term === p.term + '_unit' && (q.assay || '') === (p.assay || ''))).map((p) => [p.term + '_unit', p.assay || '']);
   // before the terms are read, or any value is given, there is nothing to say yet: the list comes with the values
-  $('pv-missing').innerHTML = !S.terms.length || !S.pv.length ? '' : (miss.length ? `<div class="msg bad"><strong>Mandatory terms with no value yet (${miss.length}).</strong> Give each below,
-    or a missing-value term such as <em>missing: not collected</em> if it was not recorded:<div class="row" style="margin:8px 0 0;gap:6px">${
-      miss.map(([t, a]) => `<button type="button" class="quiet small" data-miss="${esc(t)}" data-miss-assay="${esc(a)}">${esc(t)}${a ? ` for ${esc(a)}` : ''}</button>`).join('')}</div></div>`
+  // a box for each, filled in place: what is typed in one is kept while another is added
+  const missRow = ([t, a]) => `<div class="miss-row"><div class="miss-t">${termHtml(t)}${a ? `<div class="why">for ${esc(a)}</div>` : ''}</div>
+    <div class="miss-v"><input type="text" data-miss="${esc(t)}" data-miss-assay="${esc(a)}" value="${esc(S.missDraft[t + '|' + a] || '')}"
+      aria-label="Value of ${esc(t)}${a ? ` for ${esc(a)}` : ''}" placeholder="${ENVO_TERMS[t] ? 'a word to search ENVO, such as sea' : 'a value, or missing: not collected'}"${vocabAttrs(t)}></div>
+    <button type="button" class="quiet small" data-miss-add>Add</button></div>`;
+  $('pv-missing').innerHTML = !S.terms.length || !S.pv.length ? '' : (miss.length ? `<div class="msg bad"><strong>Mandatory terms with no value yet (${miss.length}).</strong> Give each here,
+    or a missing-value term such as <em>missing: not collected</em> if it was not recorded. You can also give them later, in step 5 (Check and download).
+    <div class="miss-list">${miss.map(missRow).join('')}</div>${miss.length > 1 ? '<div class="row" style="margin:8px 0 0"><button type="button" class="quiet" id="miss-all">Add all the values given here</button></div>' : ''}</div>`
       : '<div class="msg">Every mandatory project term has a value.</div>') +
-    (units.length ? `<div class="msg">A number with no unit: give the unit of each below.<div class="row" style="margin:8px 0 0;gap:6px">${
-      units.map(([t, a]) => `<button type="button" class="quiet small" data-miss="${esc(t)}" data-miss-assay="${esc(a)}">${esc(t)}${a ? ` for ${esc(a)}` : ''}</button>`).join('')}</div></div>` : '') +
+    (units.length ? `<div class="msg">A number with no unit: give the unit of each.<div class="miss-list">${units.map(missRow).join('')}</div></div>` : '') +
     (S.demo ? ' <button class="quiet" id="demo-pv">Add the example values</button>' : '');
-  for (const b of $('pv-missing').querySelectorAll('[data-miss]')) b.onclick = () => {
-    $('pv-term').value = b.dataset.miss; $('pv-assay').value = b.dataset.missAssay;
-    $('pv-term').dispatchEvent(new Event('change')); $('pv-value').focus();
+  const addMiss = (inputs) => {
+    let n = 0;
+    for (const i of inputs) {
+      const v = i.value.trim();
+      if (!v) continue;
+      setPv(i.dataset.miss, v, i.dataset.missAssay); delete S.missDraft[i.dataset.miss + '|' + i.dataset.missAssay]; n++;
+    }
+    if (n) { drawPv(); changed(); }
   };
+  for (const i of $('pv-missing').querySelectorAll('input[data-miss]')) {
+    for (const ev of ['input', 'change']) i.addEventListener(ev, () => { S.missDraft[i.dataset.miss + '|' + i.dataset.missAssay] = i.value; });
+    i.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addMiss([i]); } });
+  }
+  for (const b of $('pv-missing').querySelectorAll('[data-miss-add]')) b.onclick = () => addMiss([b.closest('.miss-row').querySelector('input')]);
+  if ($('miss-all')) $('miss-all').onclick = () => addMiss($('pv-missing').querySelectorAll('input[data-miss]'));
   if ($('demo-pv')) $('demo-pv').onclick = () => {
     // a value for one assay goes to it when that assay is in use, else to every assay
     const inUse = new Set(S.pv.map((p) => p.assay).filter(Boolean));
-    for (const [t, v, a] of DEMO.values) setPv(t, v, a && inUse.has(a) ? a : '');
+    for (const [t, v, a] of DEMO.values) setPv(t, v, a && inUse.has(a) ? a : '', true);
     for (const p of S.pv) if (p.term === 'ampliconSize' && p.value.startsWith('~')) p.value = '180-230';
     drawPv();
   };
@@ -1117,7 +1144,9 @@ $('pv-term').addEventListener('change', () => {
 $('pv-add').onclick = () => {
   const t = $('pv-term').value.trim(), v = $('pv-value').value.trim();
   if (!t || !v) return;
-  setPv(t, v, $('pv-assay').value.trim()); $('pv-term').value = $('pv-value').value = ''; drawPv();
+  setPv(t, v, $('pv-assay').value.trim()); $('pv-term').value = $('pv-value').value = '';
+  $('pv-term').dispatchEvent(new Event('change'));   // the value box forgets the last term's list and ENVO search
+  drawPv();
   $('pv-value').parentElement.querySelector('.envo-hits')?.replaceChildren();
 };
 
@@ -1508,7 +1537,8 @@ function drawCheck(c, note, vals) {
         if (m.sheet === 'projectMetadata' || (m.record === 'ALL' && !String(m.old || '').trim())) {
           const assay = m.sheet === 'projectMetadata' && !['ALL', 'project_level', ''].includes(m.record) ? m.record : '';
           const had = S.pv.filter((p) => p.term === m.term && (p.assay === assay || !assay));
-          if (had.length) for (const p of had) p.value = m.new; else S.pv.push({ term: m.term, value: m.new, assay });
+          // a correction made here is the person's own: a later 3a or 3b add does not replace it
+          if (had.length) for (const p of had) { p.value = m.new; p.byHand = true; } else S.pv.push({ term: m.term, value: m.new, assay, byHand: true });
           delete S.fixes[key]; pv = true;
         } else S.fixes[key] = m;
         S.buildDone = [...(S.buildDone || []), key];
