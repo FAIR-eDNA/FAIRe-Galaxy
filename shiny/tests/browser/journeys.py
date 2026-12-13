@@ -224,12 +224,25 @@ with sync_playwright() as p:
     pg.click('#run_details')
     pg.wait_for_selector('#md_add', timeout=180000)
     pg.wait_for_timeout(1000)
+    # the env_ terms: one list each, None of these chosen, and the chosen class's ENVO definition below it
+    envs = pg.evaluate("() => Array.from(document.querySelectorAll('select.md-env')).map(s => [s.dataset.term, s.value, s.options.length])")
+    check(envs and all(v == '' and n > 1 for _, v, n in envs) and not pg.query_selector('#details_result input[type=radio]'),
+          f'method details: a list for each env_ term, with None of these chosen ({", ".join(t for t, _, _ in envs)})')
+    env_pick = None
+    if envs:
+        t = envs[-1][0]
+        pg.select_option(f'#md_env_{t}', index=1)
+        pg.wait_for_timeout(500)
+        env_pick = (t, pg.evaluate(f"() => document.getElementById('md_env_{t}').selectedOptions[0].text"))
+        check('ENVO:' in pg.inner_text(f'#md_env_about_{t}'), f'method details: the ENVO definition of the class chosen for {t} shows')
     pg.click('#md_add')
     pg.wait_for_timeout(2000)
     if pg.query_selector('.modal #md_add_confirm'):
         pg.click('#md_add_confirm')
         pg.wait_for_timeout(1500)
     expect_card(pg, 'Complete the mandatory project information', 'values found', 30000)
+    if env_pick:
+        check(env_pick[1] in pg.inner_text('#pv_table'), f'method details: the class chosen for {env_pick[0]} is a project value')
     n_missing = len(pg.query_selector_all('.mt-row'))
     check(f'{n_missing} mandatory term' in pg.inner_text('#next-step-side .ns-attention'),
           f'missing: the card states the number ({n_missing})')

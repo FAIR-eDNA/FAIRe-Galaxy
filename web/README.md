@@ -27,8 +27,8 @@ The page follows the FAIRe mapper's steps, then checks and exports the workbook:
    step 1 or with *Add one* here. *Download this review sheet*, below the table, keeps your decisions.
 3. **Methods and project**, in three parts in order: *Find primers* and choose the pairs, then
    *Find method details* and decide on each value: Accept, Change (to correct it) or Reject, as in
-   step 2 (those marked *accept* are set to Accept; each env_ term's options are one choice, with
-   *None of these*; a number whose unit the search did not find has a box for the unit; the values
+   step 2 (those marked *accept* are set to Accept; each env_ term's ENVO classes are one list, with
+   *None of these* chosen until you pick one, and the chosen class's ENVO definition and its sentence below it; a number whose unit the search did not find has a box for the unit; the values
    to review come first, and those the search accepted are folded below them), then the
    values for the whole project. There, the
    mandatory terms still missing are listed first, for each assay where a term is an assay's, each with

@@ -272,7 +272,7 @@ table.md{table-layout:fixed}.md td{overflow-wrap:anywhere}
 #sense-frame{width:100%;height:80vh;border:1px solid var(--line);border-radius:8px;margin-top:8px;background:#fff}
 .dwc-assays{border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:8px 0}.dwc-assays label{display:inline-flex;gap:6px;margin-right:16px;align-items:center}
 .md th:nth-child(1){width:24%}.md th:nth-child(3){width:118px}.md th:nth-child(4){width:210px}
-.md select,.md .md-ch,.md .md-unit input{width:100%}.md .md-ch{margin-top:6px}.md .md-unit{margin-top:6px;font-size:13px}.md label.pick{display:flex;gap:6px;align-items:center}
+.md select,.md .md-ch,.md .md-unit input{width:100%}.md .md-ch{margin-top:6px}.md .md-unit{margin-top:6px;font-size:13px}.md .md-env-pick{max-width:640px}.md .md-env-about{margin-top:4px}
 .added{font-weight:600;color:var(--ok)}
 .pair .top{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .pair .seq{font-family:"IBM Plex Mono",monospace;font-size:13px;overflow-wrap:anywhere;color:var(--mute)}
@@ -945,53 +945,68 @@ $('run-details').onclick = async () => {
   const r = await call('method_details', texts(), assayNames().join(','), $('m-type').value); busy('details-work');
   if (!r.ok) return fail('details-out', r);
   S.details = r.rows;
-  const nr = S.details.filter((x) => x.confidence === 'reliable').length;
-  // env_broad_scale, env_local_scale and env_medium come as a few options each: one choice per term, with
-  // "None of these" chosen until the person picks one, as several ENVO classes may fit and the choice is theirs
-  const lastOf = {};
-  S.details.forEach((x, i) => { if (ENVO_TERMS[x.term]) lastOf[x.term] = i; });
-  const envNote = Object.keys(lastOf).length ? ` For ${Object.keys(lastOf).join(', ')}, the search offers a few ENVO classes from the setting your methods describe: choose the one that best describes your samples, or None of these and choose your own later in 3c or on the Check page.` : '';
+  // env_broad_scale, env_local_scale and env_medium come as a few ENVO classes each: one list per term, with
+  // "None of these" chosen until the person picks one, as several classes may fit and the choice is theirs
+  const envOf = {};
+  S.details.forEach((x, i) => { if (ENVO_TERMS[x.term]) (envOf[x.term] = envOf[x.term] || []).push(i); });
+  const envNote = Object.keys(envOf).length ? ` For ${Object.keys(envOf).join(', ')}, the search offers a few ENVO classes from the setting your methods describe: choose the one that best describes your samples from its list (its ENVO definition shows below the list), or leave None of these and give your own later in 3c or on the Check page.` : '';
   // a number whose FAIRe term has a unit term the search did not find: a box for the unit beside it
   const unitFor = (x) => { const u = x.term + '_unit';
     return /^\s*[-+]?\d/.test(String(x.value)) && S.terms.some((t) => t.term === u)
       && !S.details.some((d) => d.term === u && (d.assay || '') === (x.assay || '')) ? u : ''; };
   const nu = S.details.filter(unitFor).length;
-  const mdRow = (x, i, lastOf) => {
-    const env = ENVO_TERMS[x.term], u = unitFor(x);
-    const dec = env ? `<label class="pick"><input type="radio" name="md-env-${esc(x.term)}" id="md${i}"> Use this</label>`
-      : `<select id="md${i}" class="md-dec" data-i="${i}" aria-label="Decision for ${esc(x.term)}"><option value="">No decision</option>${['Accept', 'Change', 'Reject'].map((d) => `<option${d === 'Accept' && x.confidence === 'reliable' ? ' selected' : ''}>${d}</option>`).join('')}</select>
+  // one row for an env_ term: a list of the classes found, with the chosen one's definition and sentence below
+  const envRow = (term) => `<tr class="md-env"><td>${termHtml(term)}</td><td colspan="2">
+    <select id="md-env-${esc(term)}" class="md-env-pick" data-term="${esc(term)}" aria-label="ENVO class for ${esc(term)}">
+      <option value="">None of these: I will give my own later</option>${envOf[term].map((i) => `<option value="${i}" title="${esc(S.details[i].definition || '')}">${esc(S.details[i].value)}</option>`).join('')}
+    </select><div class="md-env-about" id="md-env-about-${esc(term)}"></div></td>
+    <td><span class="call review">choose</span><div class="why">${envOf[term].length} ENVO class${envOf[term].length === 1 ? '' : 'es'} found</div></td></tr>`;
+  const envAbout = (sel) => {
+    const x = S.details[sel.value];
+    $('md-env-about-' + sel.dataset.term).innerHTML = !x
+      ? `<div class="why">Leave ${esc(sel.dataset.term)} for now, and give your own ENVO class in 3c or on the Check page, where you can search ENVO.</div>`
+      : `<div class="why"><strong>ENVO:</strong> ${esc(x.definition || 'no definition in ENVO')}</div><div class="why"><strong>From your methods:</strong> ${esc((x.evidence || '').slice(0, 240))}</div>`;
+  };
+  const mdRow = (x, i) => {
+    const u = unitFor(x);
+    const dec = `<select id="md${i}" class="md-dec" data-i="${i}" aria-label="Decision for ${esc(x.term)}"><option value="">No decision</option>${['Accept', 'Change', 'Reject'].map((d) => `<option${d === 'Accept' && x.confidence === 'reliable' ? ' selected' : ''}>${d}</option>`).join('')}</select>
         <input type="text" id="md-ch${i}" class="md-ch" value="${esc(x.value)}" aria-label="Your value for ${esc(x.term)}" hidden${vocabAttrs(x.term)}>
         ${u ? `<label class="f md-unit">Unit (${esc(u)})<input type="text" id="md-u${i}" data-unit="${esc(u)}"${vocabAttrs(u)} placeholder="e.g. ${esc((listFor(u) && $(listFor(u))?.options[0]?.value) || 'mL')}"></label>` : ''}`;
     const row = `<tr><td>${termHtml(x.term)}${x.assay ? `<div class="why">${esc(x.assay)}</div>` : ''}</td><td>${esc(x.value)}<div class="why">${esc((x.evidence || '').slice(0, 200))}</div></td><td><span class="call ${x.confidence === 'reliable' ? 'accept' : 'review'}">${x.confidence === 'reliable' ? 'accept' : 'review'}</span></td><td>${dec}</td></tr>`;
-    return row + (env && lastOf[x.term] === i ? `<tr><td>${termHtml(x.term)}</td><td>None of these<div class="why">Leave ${esc(x.term)} for now, and give your own ENVO class in 3c or on the Check page, where you can search ENVO.</div></td><td></td><td><label class="pick"><input type="radio" name="md-env-${esc(x.term)}" id="md-none-${esc(x.term)}" checked> None of these</label></td></tr>` : '');
+    return row;
   };
-  // the values to review first; those the search accepted folded away below them, open to check
-  const rev = S.details.map((x, i) => i).filter((i) => S.details[i].confidence !== 'reliable');
-  const acc = S.details.map((x, i) => i).filter((i) => S.details[i].confidence === 'reliable');
+  // the values to review first (with the env_ terms, which are always the person's choice); those the search
+  // accepted folded away below them, open to check
+  const isEnv = (i) => !!ENVO_TERMS[S.details[i].term];
+  const rev = S.details.map((x, i) => i).filter((i) => S.details[i].confidence !== 'reliable' || isEnv(i));
+  const acc = S.details.map((x, i) => i).filter((i) => S.details[i].confidence === 'reliable' && !isEnv(i));
   const mdTable = (idx, title) => {
     if (!idx.length) return '';
-    const last = {};
-    for (const i of idx) if (ENVO_TERMS[S.details[i].term]) last[S.details[i].term] = i;
-    return (title ? `<h4 class="md-h">${title} (${idx.length})</h4>` : '') + `<div class="scroll" style="max-height:520px;overflow-y:auto"><table class="md stack"><thead><tr><th>FAIRe term</th><th>Value found</th><th>Mapper's call</th><th>Your decision</th></tr></thead><tbody>${idx.map((i) => mdRow(S.details[i], i, last)).join('')}</tbody></table></div>`;
+    const n = nRows(idx);
+    const rows = idx.map((i) => !isEnv(i) ? mdRow(S.details[i], i) : envOf[S.details[i].term][0] === i ? envRow(S.details[i].term) : '');
+    return (title ? `<h4 class="md-h">${title} (${n})</h4>` : '') + `<div class="scroll" style="max-height:520px;overflow-y:auto"><table class="md stack"><thead><tr><th>FAIRe term</th><th>Value found</th><th>Mapper's call</th><th>Your decision</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
   };
-  $('details-out').innerHTML = `<div class="msg">${S.details.length} values found. Those to <span class="call review">review</span> (${S.details.length - nr}) come first: check each against the sentence they came from, shown below each value, and choose Accept, or Change to correct the value. The ${nr} that the search found in a clear statement are set to Accept, and folded below: open them to check.${nu ? ` ${nu === 1 ? 'One number has' : `${nu} numbers have`} no unit in the methods: give ${nu === 1 ? 'it' : 'each'} in the box beside it.` : ''}${envNote} Hover over a FAIRe term to read its definition.</div>
+  // a term's ENVO classes count once
+  const nRows = (idx) => idx.filter((i) => !isEnv(i)).length + new Set(idx.filter(isEnv).map((i) => S.details[i].term)).size;
+  $('details-out').innerHTML = `<div class="msg">${S.details.length} values found. Those to <span class="call review">review</span> (${nRows(rev)}) come first: check each against the sentence they came from, shown below each value, and choose Accept, or Change to correct the value. The ${acc.length} that the search found in a clear statement are set to Accept, and folded below: open them to check.${nu ? ` ${nu === 1 ? 'One number has' : `${nu} numbers have`} no unit in the methods: give ${nu === 1 ? 'it' : 'each'} in the box beside it.` : ''}${envNote} Hover over a FAIRe term to read its definition.</div>
   <dl class="legend"><div><dt>Accept</dt><dd>The value is added to the project values in 3c.</dd></div><div><dt>Change</dt><dd>Your corrected value is added instead.</dd></div><div><dt>Reject</dt><dd>The value is not added. No decision does the same.</dd></div></dl>
   ${mdTable(rev, 'To review')}
   ${acc.length ? `<details class="more"><summary>Accepted by the search (${acc.length}): set to Accept, open to check them</summary>${mdTable(acc, '')}</details>` : ''}
   <div class="row"><button class="quiet" id="add-md">Add the accepted and changed values to the project values</button><span id="md-added"></span></div>`;
   for (const sel of $('details-out').querySelectorAll('.md-dec')) sel.onchange = () => { $('md-ch' + sel.dataset.i).hidden = sel.value !== 'Change'; };
+  for (const sel of $('details-out').querySelectorAll('.md-env-pick')) { envAbout(sel); sel.addEventListener('change', () => envAbout(sel)); }
   $('add-md').onclick = () => {
     let n = 0, units = 0;
     const kept = [];
     S.details.forEach((x, i) => {
-      const el = $('md' + i);
+      const env = ENVO_TERMS[x.term], el = env ? null : $('md' + i);
       let v = '';
-      if (el.type === 'radio') v = el.checked ? x.value : '';
+      if (env) v = $('md-env-' + x.term)?.value === String(i) ? x.value : '';
       else if (el.value === 'Accept') v = x.value;
       else if (el.value === 'Change') v = $('md-ch' + i).value.trim();
       if (!v) return;
       // a value the person changed here (Change) is theirs; one they accepted is the search's
-      if (setPv(x.term, v, x.assay || '', el.value !== 'Change')) n++; else kept.push(x.term);
+      if (setPv(x.term, v, x.assay || '', !el || el.value !== 'Change')) n++; else kept.push(x.term);
       const u = $('md-u' + i);
       if (u && u.value.trim()) { setPv(u.dataset.unit, u.value.trim(), x.assay || ''); units++; }
     });

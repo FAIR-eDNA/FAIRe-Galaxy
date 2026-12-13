@@ -60,6 +60,14 @@ envo_table <- local({
   }
 })
 
+# The ENVO definition of a "label [ENVO:id]" value, or "" when it has none or the class is not in the release
+envo_definition <- function(value) {
+  m <- regmatches(value, regexec("\\[\\s*ENVO[:_]\\s*(\\d+)\\s*\\]\\s*$", value, ignore.case = TRUE))[[1]]
+  if (length(m) < 2) return("")
+  d <- envo_table()$rows
+  k <- match(paste0("ENVO:", m[2]), d$id)
+  if (is.na(k)) "" else d$definition[k]
+}
 envo_fits <- function(branch, term) {
   if (!term %in% names(ENVO_TERMS)) return(rep("", length(branch)))
   ok <- Reduce(`|`, lapply(ENVO_FITS[[term]], function(b) grepl(b, branch, fixed = TRUE)))

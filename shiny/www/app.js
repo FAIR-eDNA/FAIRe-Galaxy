@@ -5,10 +5,30 @@
     document.querySelectorAll('.md-keep:checked').forEach(function (el) {
       kept.push(parseInt(el.id.replace('md_keep_', ''), 10));
     });
+    // an env_ term's list gives the row of the ENVO class chosen, if any
+    document.querySelectorAll('select.md-env').forEach(function (el) {
+      if (el.value) kept.push(parseInt(el.value, 10));
+    });
     if (window.Shiny && Shiny.setInputValue) Shiny.setInputValue('md_kept', kept);
   }
+  // Below an env_ term's list: the chosen class's ENVO definition and its sentence from the methods
+  function about(sel) {
+    var box = document.getElementById('md_env_about_' + sel.dataset.term), o = sel.selectedOptions[0];
+    if (!box || !o) return;
+    box.textContent = '';
+    function line(label, text) {
+      var div = document.createElement('div'); div.className = 'md-note';
+      if (label) { var b = document.createElement('b'); b.textContent = label + ' '; div.appendChild(b); }
+      div.appendChild(document.createTextNode(text)); box.appendChild(div);
+    }
+    if (!o.value) { line('', o.dataset.none || ''); return; }
+    line('ENVO:', o.dataset.def || 'no definition in ENVO');
+    if (o.dataset.evidence) line('From your methods:', o.dataset.evidence);
+  }
   document.addEventListener('change', function (e) {
-    if (e.target && e.target.classList && e.target.classList.contains('md-keep')) report();
+    if (!e.target || !e.target.classList) return;
+    if (e.target.classList.contains('md-env')) about(e.target);
+    if (e.target.classList.contains('md-keep') || e.target.classList.contains('md-env')) report();
   });
   // Shiny announces its connection as a jQuery event, which addEventListener does not hear, so the handler is
   // registered once the page has loaded (Shiny takes handlers before it connects)
@@ -18,8 +38,8 @@
     document.querySelectorAll('.md-keep').forEach(function (el) {
       if (on === 'reliable') { if (el.dataset.tier === 'reliable') el.checked = true; } else { el.checked = !!on; }
     });
-    // an env_ term with none of its options chosen goes back to None of these
-    if (!on) document.querySelectorAll('.md-none').forEach(function (el) { el.checked = true; });
+    // an env_ term's list goes back to None of these
+    if (!on) document.querySelectorAll('select.md-env').forEach(function (el) { el.value = ''; about(el); });
     report();
   }
   document.addEventListener('DOMContentLoaded', function () {
@@ -27,7 +47,9 @@
   });
   // The values found reliably arrive ticked: report them once the list is on the page
   if (window.jQuery) jQuery(document).on('shiny:value', function (e) {
-    if (e.name === 'details_result') setTimeout(report, 0);
+    if (e.name === 'details_result') setTimeout(function () {
+      document.querySelectorAll('select.md-env').forEach(about); report();
+    }, 0);
   });
 })();
 
