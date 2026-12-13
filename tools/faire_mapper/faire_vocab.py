@@ -66,25 +66,47 @@ def envo():
 ENVO_VALUE = re.compile(r'^(.*?)\s*\[\s*ENVO[:_]\s*(\d+)\s*\]$', re.I)
 
 
+def _envo_names(r):
+    return {r['label'].lower()} | {x.strip().lower() for x in r.get('synonyms', '').split('|') if x.strip()}
+
+
+def envo_by_name(name):
+    """The ENVO classes whose label, or failing that a synonym, is this name (any case): [(id, label)]."""
+    if 'by_name' not in _ENVO:
+        by_label, by_synonym = {}, {}
+        for i, r in envo()['rows'].items():
+            by_label.setdefault(r['label'].lower(), []).append((i, r['label']))
+            for x in _envo_names(r) - {r['label'].lower()}:
+                by_synonym.setdefault(x, []).append((i, r['label']))
+        _ENVO['by_name'] = (by_label, by_synonym)
+    by_label, by_synonym = _ENVO['by_name']
+    n = name.strip().lower()
+    return by_label.get(n) or by_synonym.get(n, [])
+
+
 def envo_mismatch(value):
     """For a "label [ENVO:id]" value (or several joined by |), the parts whose identifier is not in the
     bundled ENVO release, or whose label is not that class's label or one of its synonyms: a list of
-    (the part, what ENVO has). "Seawater [ENVO:00002149]" gives ('Seawater [ENVO:00002149]', "ENVO:00002149
-    is 'ocean water'"). Parts of other ontologies, and parts not in this form, are left alone."""
+    (the part, what is wrong, in words). "Marine biome [ENVO:01000020]" gives ('Marine biome
+    [ENVO:01000020]', 'the label says Marine biome, but ENVO:01000020 is estuarine biome; marine biome is
+    ENVO:00000447'). The class the label names is given when ENVO has one. Synonyms pass ("Seawater
+    [ENVO:00002149]", for ocean water). Parts of other ontologies, and parts not in this form, are left alone."""
     rows = envo()['rows']
     out = []
     for part in (x.strip() for x in str(value).split('|')):
         m = ENVO_VALUE.match(part)
         if not m:
             continue
-        label, i = m.group(1).strip().lower(), f'ENVO:{m.group(2)}'
+        label, i = m.group(1).strip(), f'ENVO:{m.group(2)}'
         r = rows.get(i)
-        if r is None:
-            out.append((part, f'{i} is not in {envo()["release"]}'))
+        if r is not None and label.lower() in _envo_names(r):
             continue
-        names = {r['label'].lower()} | {x.strip().lower() for x in r.get('synonyms', '').split('|') if x.strip()}
-        if label not in names:
-            out.append((part, f"{i} is '{r['label']}'"))
+        said = (f'the label says {label}, but {i} is {r["label"]}' if r is not None
+                else f'the label says {label}, but {i} is not in {envo()["release"]}')
+        named = [(k, lab) for k, lab in envo_by_name(label) if k != i] if label else []
+        if named:
+            said += '; ' + ' or '.join(f'{lab} is {k}' for k, lab in named[:2])
+        out.append((part, said))
     return out
 
 
