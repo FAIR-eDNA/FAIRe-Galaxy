@@ -25,7 +25,7 @@ local({
   shiny::onStop(function() compiler::enableJIT(jit))
 })
 
-APP_VERSION <- "0.20.0"
+APP_VERSION <- "0.20.1"
 
 # Colours from the logo: petrol, teal, navy, red, orange and yellow (darkened where white text sits
 # on them, to keep it readable).
@@ -2259,6 +2259,8 @@ server <- function(input, output, session) {
       path = wb, time = Sys.time(), valid = isTRUE(s$valid),
       errors = sum(vapply(intersect(c("projectMetadata", "sampleMetadata", "experimentRunMetadata"), names(s)),
                           function(sh) as.numeric(s[[sh]]$errors %||% 0), numeric(1))))
+    # the sense check of the same workbook, drawn with each check, as on the web page
+    rv$res$sense_check <- with_run("Drawing the data", run_sense_check(sd, wb))
     invisible(res)
   }
   # Repositories refuse a dataset without every mandatory term: said on the Convert page, more strongly
