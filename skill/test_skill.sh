@@ -153,7 +153,12 @@ if $S --work "$W" convert gbif > "$out/khapra_convert.txt" 2>&1; then echo "FAIL
 grep -q "need at least every mandatory FAIRe term" "$out/khapra_convert.txt" && grep -q "recordedBy" "$out/khapra_convert.txt" \
     || { echo "FAIL khapra: convert did not say which mandatory terms are empty"; cat "$out/khapra_convert.txt"; fail=1; }
 [ ! -e "$W/convert/gbif" ] || { echo "FAIL khapra: a conversion was written"; fail=1; }
+# the sense check: negative controls that amplified are flagged, and the page goes in the handover
+$S --work "$W" sense-check > "$out/khapra_sense.txt"
+grep -q "check (qPCR): .*negative controls amplified" "$out/khapra_sense.txt" && ls "$W"/sense/*_sense_check.html > /dev/null \
+    || { echo "FAIL khapra: sense check"; cat "$out/khapra_sense.txt"; fail=1; }
 $S --work "$W" summary > /dev/null
+ls "$W"/handover/*_sense_check.html > /dev/null 2>&1 || { echo "FAIL khapra: the sense check is not in the handover"; fail=1; }
 check_pass "$W" khapra ran
 
 echo "== 3. eelgrass (no sample table)"

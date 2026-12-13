@@ -118,6 +118,9 @@ step('Add DNA results and build the workbook', E.build(json.dumps(settings)), le
 step('FAIRe-fier', E.check(), lambda r: None if all(r['summary'].get(s, {}).get('valid')
                                                     for s in ('projectMetadata', 'sampleMetadata'))
      else 'the workbook fails')
+step('Sense check', E.sense_check(),
+     lambda r: None if Path(r['page']).exists() and 'Sense check:' in Path(r['page']).read_text()
+     and any(f['area'] == 'Controls' for f in r['flags']) else 'no page, or the controls with reads not flagged')
 
 
 def corrected(r):

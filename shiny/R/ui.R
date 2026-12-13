@@ -670,6 +670,21 @@ check_page <- function() {
         run_button("run_fairefier", "Check the workbook")
       ),
       result_panel("has_fairefier", card_header("Result"), uiOutput("fairefier_result"))
+    ),
+    layout_columns(
+      col_widths = c(4, 8),
+      card(
+        card_header(task_header("Look over the data", "Sense check")),
+        step_intro("The sense check draws the workbook's data in a few pictures and lists what looks wrong."),
+        more_about(
+          "FAIRe-fier checks the format; the sense check asks whether the data look right. It maps the samples,",
+          "counts them by date, shows the reads per sample, the controls with reads, what was detected and, for",
+          "qPCR, the Cq values, and flags samples plotted on land, dates in the future, reads in negative controls",
+          "and Cq values above the cycles run. It checks the workbook chosen above. The page opens in any browser,",
+          "and printing it gives the PDF; the PDF is also written when WeasyPrint is installed."),
+        run_button("run_sense_check", "Look over the data")
+      ),
+      result_panel("has_sense_check", card_header("Sense check"), uiOutput("sense_check_result"))
     )
   )
 }

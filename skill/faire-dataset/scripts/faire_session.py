@@ -99,7 +99,8 @@ NEEDED = [('pandas', 'pandas', ''), ('openpyxl', 'openpyxl', ''), ('numpy', 'num
           ('pypdf', 'pypdf', 'reading methods given as PDF; text files still work'),
           ('pydantic', 'pydantic', 'FAIRe-fier, the check step'),
           ('jinja2', 'jinja2', "FAIRe-fier's highlighted workbook, in the check step"),
-          ('yaml', 'pyyaml', 'the NCBI conversion, in the convert step')]
+          ('yaml', 'pyyaml', 'the NCBI conversion, in the convert step'),
+          ('weasyprint', 'weasyprint', "the sense check's PDF copy (the page works without it)")]
 TESTED = 'Python 3.10, 3.12 and 3.13; pandas 2.2.2, 2.2.3 and 3.0; numpy 1.26 and 2; openpyxl 3.1.5; pypdf 5.1 and 6.17; pydantic 2'
 
 VALUES_HEAD = ['term', 'value', 'assay', 'status', 'source']
@@ -1793,6 +1794,38 @@ def cmd_check(args):
     return 0
 
 
+def cmd_sense_check(args):
+    """The sense check: the workbook's data in pictures (an HTML page, and a PDF when WeasyPrint is there),
+    and a list of things that look wrong, for the assistant to go through with the researcher."""
+    w = work_dir(args)
+    s = load_state(w)
+    wbk = Path(args.workbook).resolve() if args.workbook else Path(s.get('workbook', ''))
+    if not wbk or not wbk.exists():
+        raise Stop('No workbook to look over. Run build first (or give --workbook).')
+    d = w / 'sense'
+    if d.exists():
+        shutil.rmtree(d)
+    d.mkdir(parents=True)
+    page, pdf = d / f'{wbk.stem}_sense_check.html', d / f'{wbk.stem}_sense_check.pdf'
+    code, out = run_tool(TOOLS / 'faire_sense_check' / 'faire_sense_check.py',
+                         [wbk, '--output', page, '--flags', d / 'flags.tsv', '--pdf', pdf, '--name', wbk.name], d)
+    rows = read_tsv(d / 'flags.tsv') if (d / 'flags.tsv').exists() else []
+    s['sense_checked'] = dict(when=dt.datetime.now().isoformat(timespec='seconds'), workbook=str(wbk),
+                              counts={lv: sum(r['level'] == lv for r in rows) for lv in ('problem', 'check', 'note')})
+    save_state(w, s)
+    log_event(w, 'sense-check', json.dumps(s['sense_checked']['counts']))
+    c = s['sense_checked']['counts']
+    print(f"Sense check of {wbk.name}: {c['problem']} problem(s), {c['check']} thing(s) to check, {c['note']} note(s).")
+    for r in rows:
+        print(f"  - {r['level']} ({r['area']}): {r['message']}")
+    print(f'\nThe page: sense/{page.name} (opens in any browser; hover over a mark to name its samples).'
+          + (f' The PDF: sense/{pdf.name}.' if pdf.exists() else
+             ' No PDF here (WeasyPrint is not installed): printing the page from a browser gives one.'))
+    print('Go through the problems and checks with the researcher, one at a time: say what each means and ask '
+          'whether it is right. A problem cannot be right as it stands; a check may be fine. Offer the page.')
+    return 0
+
+
 # ---------------------------------------------------------------- convert
 
 CONVERT_NOTES = {
@@ -2205,6 +2238,8 @@ def cmd_summary(args):
         take(w / 'check' / f)
     if s.get('workbook'):
         take(w / 'check' / 'fairefier_highlighted.xlsx', f"{Path(s['workbook']).stem}_highlighted.xlsx")
+    for f in sorted((w / 'sense').glob('*_sense_check.*')) if (w / 'sense').exists() else []:
+        take(f)
     for target, info in (s.get('converted') or {}).items():
         for f in info.get('files', []):
             src = w / 'convert' / target / f
@@ -2509,6 +2544,10 @@ def main(argv=None):
     p.add_argument('--workbook')
     p.add_argument('--show', type=int, default=25, help='issues to print')
     p.set_defaults(fn=cmd_check)
+
+    p = sub.add_parser('sense-check', help='the workbook in pictures, with a list of things that look wrong')
+    p.add_argument('--workbook')
+    p.set_defaults(fn=cmd_sense_check)
 
     p = sub.add_parser('convert', help='convert the checked workbook for a database or archive')
     p.add_argument('target', choices=['check', 'ncbi', 'ena', 'gbif', 'qiime'],

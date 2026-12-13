@@ -243,6 +243,8 @@ ol.parts{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:0}
 .pair{border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;gap:6px;margin:8px 0}
 /* method details fit the width, so the reliability pill sits beside the value it describes */
 table.md{table-layout:fixed}.md td{overflow-wrap:anywhere}
+.sense{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:16px 0}.sense h3{margin:0 0 6px}
+#sense-frame{width:100%;height:80vh;border:1px solid var(--line);border-radius:8px;margin-top:8px;background:#fff}
 .dwc-assays{border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:8px 0}.dwc-assays label{display:inline-flex;gap:6px;margin-right:16px;align-items:center}
 .md th:nth-child(1){width:24%}.md th:nth-child(3){width:118px}.md th:nth-child(4){width:210px}
 .md select,.md .md-ch,.md .md-unit input{width:100%}.md .md-ch{margin-top:6px}.md .md-unit{margin-top:6px;font-size:13px}.md label.pick{display:flex;gap:6px;align-items:center}
@@ -349,6 +351,12 @@ details.more{margin:8px 0 12px}details.more summary{cursor:pointer;font-weight:6
   <div id="check-out" class="note">Build the workbook first.</div>
   <div class="also"><span class="note">Also:</span><button class="quiet" id="dl-hl" hidden>FAIRe-fier's marked copy, with its findings coloured</button><button class="quiet" id="dl-rv" disabled>Your step 2 review sheet, to reuse your decisions</button><button class="quiet" id="up-wb" disabled>Check a corrected copy of the workbook</button><input type="file" id="up-wb-file" accept=".xlsx" hidden></div>
   <p class="note" id="up-wb-note" hidden>To correct cells in Excel instead: download the workbook, correct it, save it, and check the corrected copy here. Corrections made in Excel are not kept if you build the workbook again.</p>
+  <div id="sense" class="sense" hidden>
+    <h3>Sense check</h3>
+    <p class="note">FAIRe-fier checks the format. The sense check draws the data in a few pictures (where and when the samples were taken, reads per sample, controls with reads, what was detected, qPCR) and lists what looks wrong, such as samples plotted on land or reads in a negative control.</p>
+    <div class="row"><button class="quiet" id="sense-run">Look over the data</button><span id="sense-msg" class="note"></span></div>
+    <div id="sense-out"></div>
+  </div>
   <div id="check-next"></div>
   <p class="note" id="about">The same tools run in Galaxy and the FAIRe tools app, from <a href="https://github.com/FAIR-eDNA/FAIRe-Galaxy">FAIR-eDNA/FAIRe-Galaxy</a>.</p>
 </section>
@@ -1286,6 +1294,8 @@ document.addEventListener('click', (e) => {
 });
 async function runCheck(note) {
   $('check-out').innerHTML = '<span class="work">FAIRe-fier is checking the workbook</span>';
+  // a sense check of an earlier workbook no longer applies
+  $('sense').hidden = false; $('sense-out').innerHTML = ''; $('sense-msg').textContent = ''; $('sense-run').textContent = 'Look over the data';
   const c = await call('check'); S.checked = c; done('check');
   drawDwcAssays();
   const counts = {};
@@ -1396,6 +1406,22 @@ const EXPORTS = {
   qiime: () => ['to_qiime', v('x-q-col'), v('x-q-dir')],
   dwc: () => ['to_darwin_core', v('x-d-target'), v('x-d-cc').toUpperCase(), v('x-d-title'), v('x-d-abs'), '', v('x-d-given'), v('x-d-sur'), v('x-d-org'), v('x-d-email'), $('x-d-abs0').checked, dwcAssays()],
 };
+// The sense check: the page in place, with its flags counted, and the page to download or open in a tab
+$('sense-run').onclick = async () => {
+  $('sense-out').innerHTML = '<span class="work">Drawing the data</span>';
+  const r = await call('sense_check');
+  if (!r.ok) { $('sense-out').innerHTML = `<div class="msg bad">The sense check stopped: ${esc((r.log || '').split('\n').filter((l) => /ERROR|Error/.test(l)).slice(-1)[0] || 'see the log')}</div>`; return; }
+  const n = (lv) => (r.flags || []).filter((f) => f.level === lv).length;
+  const html = new TextDecoder().decode(await post({ read: r.page }));
+  const name = r.page.split('/').pop();
+  $('sense-msg').textContent = `${n('problem')} problem${n('problem') === 1 ? '' : 's'}, ${n('check')} thing${n('check') === 1 ? '' : 's'} to check, ${n('note')} note${n('note') === 1 ? '' : 's'}.`;
+  $('sense-run').textContent = 'Draw it again';
+  $('sense-out').innerHTML = `<div class="row"><button class="quiet small" id="sense-dl">Download the page</button><button class="quiet small" id="sense-tab">Open it in a new tab, to print or save as PDF</button></div><iframe id="sense-frame" title="Sense check of the workbook" sandbox="allow-scripts"></iframe>`;
+  $('sense-frame').srcdoc = html;
+  $('sense-dl').onclick = () => saveBytes(new TextEncoder().encode(html), name);
+  $('sense-tab').onclick = () => { const u = URL.createObjectURL(new Blob([html], { type: 'text/html' })); window.open(u, '_blank'); setTimeout(() => URL.revokeObjectURL(u), 60000); };
+};
+
 // The assays to publish, when the workbook has more than one: all, unless some are unticked
 const dwcAssays = () => { const b = [...$('x-d-assays').querySelectorAll('input')];
   return b.length && b.some((c) => !c.checked) ? b.filter((c) => c.checked).map((c) => c.value).join(',') : ''; };
