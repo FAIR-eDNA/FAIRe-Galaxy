@@ -67,6 +67,14 @@ testServer(app, {
   session$setInputs(ck_wb = "__current__", ck_version = "auto", run_fairefier = 1)
   cat(grep("Success|Error", strsplit(rv$res$fairefier$log, "\n")[[1]], value = TRUE), sep = "\n")
   next_is(journey_now(), if (isTRUE(rv$checked$valid)) "Convert it, if you need to" else "Correct the errors and check again")
+  # the sense check of the same workbook: the page, the flags, and the PDF when WeasyPrint is there
+  session$setInputs(run_sense_check = 1)
+  sc <- rv$res$sense_check
+  fl <- utils::read.delim(sc$outputs$flags, colClasses = "character")
+  cat("sense check:", nrow(fl), "flags;", paste(fl$area, collapse = ", "), "\n")
+  expect(isTRUE(sc$ok) && file.exists(sc$outputs$page) && any(grepl("Sense check:", readLines(sc$outputs$page, warn = FALSE))),
+         "eelgrass: the sense check writes its page")
+  expect(any(fl$area == "When" & grepl("dated by a period", fl$message)), "eelgrass: the sense check notes samples dated by a period")
   w <- DEMOS$eelgrass$dwc
   session$setInputs(cv_wb = "__current__", dw_assays = NULL, dw_taxa = "eelgrass_taxa.tsv", dw_target = "gbif", dw_country_code = "",
                     dw_absences = TRUE, dw_title = w$title, dw_abstract = w$abstract, dw_keywords = w$keywords, dw_given = w$given,

@@ -1,0 +1,139 @@
+<tool id="faire_sense_check" name="FAIRe sense check" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="23.0" license="MIT">
+    <description>FAIRe step 6: look over a FAIRe workbook in pictures, with a list of things that look wrong</description>
+    <macros>
+        <token name="@TOOL_VERSION@">0.2.0</token>
+        <token name="@VERSION_SUFFIX@">0</token>
+        <import>faire_guide.xml</import>
+    </macros>
+    <creator>
+        <person givenName="Oliver" familyName="Berry" url="https://github.com/ollybolly"/>
+        <person givenName="Miwa" familyName="Takahashi"/>
+        <organization name="CSIRO" url="https://www.csiro.au"/>
+    </creator>
+    <requirements>
+        <requirement type="package" version="3.12">python</requirement>
+        <requirement type="package" version="2.2.3">pandas</requirement>
+        <requirement type="package" version="3.1.5">openpyxl</requirement>
+        <requirement type="package" version="70.0">weasyprint</requirement>
+    </requirements>
+    <version_command>python '$__tool_directory__/faire_sense_check.py' --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+ln -s '$workbook' workbook.xlsx &&
+python '$__tool_directory__/faire_sense_check.py' workbook.xlsx
+    --name '$workbook.element_identifier'
+    --output '$page'
+    --flags '$flags'
+    #if $pdf:
+        --pdf '$pdf_copy'
+    #end if
+    ]]></command>
+    <inputs>
+        <param name="workbook" type="data" format="xlsx" label="FAIRe workbook"
+            help="A workbook from FAIRe mapper or FAIRe-ator, ideally one that FAIRe-fier accepts."/>
+        <param name="pdf" type="boolean" checked="true" label="Also write a PDF copy"
+            help="The flags and pictures laid out for printing, without the tables behind them. Galaxy may show the HTML page without its hover details; the PDF shows the same pictures."/>
+    </inputs>
+    <outputs>
+        <data name="page" format="html" label="${tool.name} on ${on_string}: page"/>
+        <data name="pdf_copy" format="pdf" label="${tool.name} on ${on_string}: PDF">
+            <filter>pdf</filter>
+        </data>
+        <data name="flags" format="tabular" label="${tool.name} on ${on_string}: things to look at"/>
+    </outputs>
+    <tests>
+        <!-- One of each problem: positions that cannot be right, a future date, a negative depth, an OTU
+             column with no sample, a control with reads, human reads -->
+        <test expect_num_outputs="3">
+            <param name="workbook" value="sense_problems.xlsx"/>
+            <output name="page" ftype="html">
+                <assert_contents>
+                    <has_text text="Sense check: TEST"/>
+                    <has_text text="6 problems"/>
+                    <has_text text="Where the samples were taken"/>
+                    <has_text text="&lt;svg"/>
+                </assert_contents>
+            </output>
+            <output name="pdf_copy" ftype="pdf">
+                <assert_contents>
+                    <has_size min="10000"/>
+                </assert_contents>
+            </output>
+            <output name="flags" ftype="tabular">
+                <assert_contents>
+                    <has_text text="S3: coordinates 0, 0 cannot be right."/>
+                    <has_text text="latitude and longitude swapped?"/>
+                    <has_text text="S5: eventDate 2099-01-01 is in the future."/>
+                    <has_text text="1 sample described as marine plots on land"/>
+                    <has_text text="otuFinal_A1: 1 column not in sampleMetadata: X9."/>
+                    <has_text text="reads of Homo sapiens"/>
+                </assert_contents>
+            </output>
+        </test>
+        <!-- A targeted (qPCR) workbook, HTML only -->
+        <test expect_num_outputs="2">
+            <param name="workbook" value="targeted_two_assays.xlsx"/>
+            <param name="pdf" value="false"/>
+            <output name="page" ftype="html">
+                <assert_contents>
+                    <has_text text="Sense check:"/>
+                    <has_text text="0 problems"/>
+                </assert_contents>
+            </output>
+            <output name="flags" ftype="tabular">
+                <assert_contents>
+                    <has_text text="level&#009;area&#009;message"/>
+                </assert_contents>
+            </output>
+        </test>
+    </tests>
+    <help><![CDATA[
+**What it does**
+
+Draws a FAIRe workbook in a few small pictures and lists the things that look wrong, so that a
+large mistake shows at a glance before the data go to a repository: samples plotted on land, a
+date in the future, reads in a negative control, a Cq value above the number of cycles run. It
+sits beside **FAIRe-fier**, which checks each value against the FAIRe checklist. A pass from
+FAIRe-fier means the format is right; the sense check asks whether the data look right.
+
+-----
+
+**Input**
+
+- **FAIRe workbook**: from FAIRe mapper or FAIRe-ator, metabarcoding or targeted.
+
+**Outputs**
+
+- **Page** (HTML): the flags, most serious first, then the pictures. Hovering over a mark names the
+  samples behind it, and clicking it opens the chart's table at their rows, with the row numbers
+  and column letters of the workbook's sheets. Galaxy may remove the page's small script when it
+  shows the page; the marks then show the same text as plain tooltips. To get the full page,
+  download it and open it in a browser.
+- **PDF** (optional): the flags and pictures laid out for printing.
+- **Things to look at** (tabular): level (problem, check or note), area and message, one per row.
+
+**What it shows**
+
+- **Where the samples were taken**: a map of the positions, samples and controls (for qPCR,
+  detected and not detected). Flags positions that cannot be right (0, 0, latitude and longitude
+  swapped), marine samples more than 10 km inland, and land or freshwater samples more than 10 km
+  out to sea. Positions withheld with a missing-value term (*missing: restricted access*) are a note.
+- **When**: samples per day, month or year. Flags future dates and samples with no date.
+- **Samples and controls**, and **measured values** (depth, temperature, salinity, volumes).
+- **Links between the sheets**: sample names across sampleMetadata, the OTU tables,
+  experimentRunMetadata and ampData.
+- **Reads per sample** and **controls with reads**.
+- **What was detected**: reads by class, the share named at each rank, the share in the assay's
+  target group, and reads of people or domestic animals.
+- **qPCR**: Cq values against the cycles run, negative controls that amplified and positive
+  controls that did not.
+- **What GBIF or OBIS would receive**, and **how complete** the workbook is by requirement level.
+
+Three levels: **Problem** (cannot be right), **Check** (worth a look; may be fine) and **Note**.
+The coastline is Natural Earth 1:50 million land (public domain).
+
+@HELP_FAIRE_GUIDE@
+    ]]></help>
+    <citations>
+        <citation type="doi">10.1002/edn3.70100</citation>
+    </citations>
+</tool>

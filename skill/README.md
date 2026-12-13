@@ -107,14 +107,16 @@ cannot run code, so use advisor mode."*
    reliable values as a list and the others one at a time.
 6. The mandatory terms still empty are asked about in plain words. Highly recommended terms that the
    methods answer are offered as one optional checklist.
-7. The workbook is built with the OTU tables or qPCR results, and checked with FAIRe-fier.
+7. The workbook is built with the OTU tables or qPCR results, and checked with FAIRe-fier. The sense
+   check then draws the data in pictures and lists what looks wrong, which the assistant goes through
+   with the researcher.
 8. Once every mandatory term is filled and FAIRe-fier finds no errors, the assistant offers to
    convert the workbook: a Darwin Core archive for GBIF or OBIS,
    BioSample and SRA tables for NCBI, sample XML for ENA, or QIIME 2 metadata. It asks for what each
    needs (licence and contact, Webin centre name, metagenome) and goes through the converter's
    messages. FAIRe2MDT and edna2obis need R or web services, so they stay in the Shiny app and Galaxy.
 9. The researcher gets a zip of the workbook, a copy with FAIRe-fier's problem cells highlighted,
-   the review sheets, logs, converted files and a README of provenance. Uploading stays with them.
+   the review sheets, the sense check page, logs, converted files and a README of provenance. Uploading stays with them.
 
 If the assistant cannot run code, it follows `references/advisor-mode.md`: the researcher runs the
 tools in the Shiny app or Galaxy, and the assistant helps with each decision.

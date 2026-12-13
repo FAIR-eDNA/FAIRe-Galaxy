@@ -122,7 +122,8 @@ build --otu PATH [assay=NAME] [run=RUN_ID] [stage=final|raw] [sequences=FASTA] [
 | Command | What it does |
 |---|---|
 | `check [--show N]` | Runs FAIRe-fier on the workbook and lists the errors and warnings, grouped. The full list is in `faire_work/check/fairefier_issues.tsv`, and `fairefier_highlighted.xlsx` there is the workbook with each problem cell filled yellow (warning) or red (error), each extra column (a note: kept under the researcher's own heading) blue, and a note giving the message. |
-| `summary` | Writes `faire_work/handover/` (workbook, review sheets, values, logs, FAIRe-fier results, converted files and a README of where every value came from) and a zip of it. |
+| `sense-check [--workbook PATH]` | Draws the workbook's data in a few pictures and lists what looks wrong (problems, checks and notes): samples plotted on land, dates in the future, reads in negative controls, Cq values above the cycles run. Writes `faire_work/sense/<workbook>_sense_check.html`, a PDF beside it when WeasyPrint is installed, and `flags.tsv`. |
+| `summary` | Writes `faire_work/handover/` (workbook, review sheets, values, logs, FAIRe-fier results, the sense check, converted files and a README of where every value came from) and a zip of it. |
 
 ## Converting
 

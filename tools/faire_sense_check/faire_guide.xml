@@ -1,0 +1,28 @@
+<!-- The same guide is in every tool folder of this repository (each folder is its own ToolShed
+     repository). Edit dev/faire_guide/faire_guide.xml, then run dev/faire_guide/sync.py to copy it
+     into each folder. @HELP_FAIRE_GUIDE@ is a short version that links to the full guide,
+     docs/faire_tools_guide.md. -->
+<macros>
+    <token name="@HELP_FAIRE_GUIDE@"><![CDATA[
+-----
+
+**Using the FAIRe tools in Galaxy**
+
+Each FAIRe tool does one step of the job. Make the metadata workbook, either with **FAIRe-ator**
+(a blank template) or with the **FAIRe mapper** tools (from your own sample table). Check it with
+**FAIRe-fier**, then convert it for where you are depositing your data: GBIF, OBIS, NCBI, ENA or
+QIIME 2. Each tool's description gives its step.
+
+The full guide, with the steps in order and which tool to use when:
+https://github.com/FAIR-eDNA/FAIRe-Galaxy/blob/main/docs/faire_tools_guide.md
+    ]]></token>
+    <!-- At the top of each converter's help -->
+    <token name="@HELP_BEFORE_CONVERTING@"><![CDATA[
+.. class:: warningmark
+
+**Before you convert:** GBIF, OBIS, NCBI and ENA accept a dataset only when every mandatory FAIRe
+term has a value, or a FAIRe missing-value term where it is truly unknown (such as *missing: not
+collected* or *not applicable*). Check the workbook with **FAIRe-fier** first, and fix its errors
+and any mandatory term with no value, or the files this tool writes are likely to be refused.
+]]></token>
+</macros>

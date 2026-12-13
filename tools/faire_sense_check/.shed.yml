@@ -1,0 +1,15 @@
+name: faire_sense_check
+owner: fair-edna
+description: A visual sense check of a FAIRe eDNA workbook, with a list of things that look wrong
+long_description: |
+  Draws a FAIR eDNA (FAIRe) workbook in a few small pictures (a map of the samples, sampling dates,
+  samples and controls, measured values, reads per sample, controls with reads, what was detected,
+  qPCR Cq values) and lists what looks wrong: samples plotted on land, dates in the future, reads
+  in negative controls, Cq values above the cycles run. An HTML page and a PDF copy. It sits beside
+  FAIRe-fier, which checks each value against the checklist.
+homepage_url: https://github.com/FAIR-eDNA/FAIRe-Galaxy/tree/main/tools/faire_sense_check
+remote_repository_url: https://github.com/FAIR-eDNA/FAIRe-Galaxy/tree/main/tools/faire_sense_check
+type: unrestricted
+categories:
+  - Ecology
+  - Visualization

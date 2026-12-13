@@ -524,6 +524,19 @@ def use_workbook(name):
     return json.dumps({'ok': True, 'workbook': str(dest), 'log': '', 'own': True})
 
 
+def sense_check():
+    """The sense check of the workbook: its data in pictures, and a list of things that look wrong."""
+    d = WORK / 'sense'
+    for old in d.glob('*') if d.exists() else []:
+        old.unlink()
+    wb = Path(_workbook())
+    page = d / f'{wb.stem}_sense_check.html'
+    ok, log, secs = _script(TOOLS / 'faire_sense_check' / 'faire_sense_check.py',
+                            [wb, '--output', page, '--flags', d / 'flags.tsv', '--name', wb.name], d)
+    flags = _tsv(d / 'flags.tsv') if (d / 'flags.tsv').exists() else []
+    return _done(ok and page.exists(), log, secs, page=str(page), flags=flags)
+
+
 def workbook_assays():
     """The assays of the workbook, as FAIRe to Darwin Core reads them from projectMetadata."""
     import pandas as pd

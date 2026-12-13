@@ -8,6 +8,7 @@ three sets, and each set has one image:
 - python: the Python FAIRe tools (FAIRe mapper, FAIRe-fier, FAIRe2NCBI, FAIRe2ENA, FAIRe2QIIME, faire2dwc)
 - r: the R tools (FAIRe-ator, FAIRe2MDT)
 - edna2obis: edna2obis, whose packages would make the Python image much larger
+- sense_check: FAIRe sense check, whose PDF needs WeasyPrint (and its drawing libraries)
 
 Each Tool Shed repository is a folder of its own, so each folder carries its own copy of its set,
 in its macros.xml or in the tool. This script checks the copies against the sets below. To change
@@ -29,10 +30,11 @@ SETS = {
     'edna2obis': [('python', '3.12'), ('pandas', '2.2.3'), ('numpy', '2.5.4'), ('openpyxl', '3.1.5'),
                   ('pyyaml', '6.0.3'), ('pyworms', '0.3.0'), ('pygbif', '0.6.5'), ('multiprocess', '0.70.19'),
                   ('requests', '2.34.2'), ('rich', '15.0.0'), ('pyfiglet', '1.0.3')],
+    'sense_check': [('python', '3.12'), ('pandas', '2.2.3'), ('openpyxl', '3.1.5'), ('weasyprint', '70.0')],
 }
 FOLDERS = {'faire_mapper': 'python', 'fairefier': 'python', 'faire2ncbi': 'python', 'faire2ena': 'python',
            'faire2qiime': 'python', 'faire2dwc': 'python', 'faireator': 'r', 'faire2mdt': 'r',
-           'edna2obis': 'edna2obis'}
+           'edna2obis': 'edna2obis', 'faire_sense_check': 'sense_check'}
 
 
 def folder_requirements(folder):

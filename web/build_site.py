@@ -28,7 +28,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / 'web'
 PYODIDE = 'https://cdn.jsdelivr.net/pyodide/v314.0.8/full/'
-TOOLS = ['faire_mapper', 'fairefier', 'faire2ncbi', 'faire2ena', 'faire2qiime', 'faire2dwc']
+TOOLS = ['faire_mapper', 'fairefier', 'faire2ncbi', 'faire2ena', 'faire2qiime', 'faire2dwc', 'faire_sense_check']
 DEMO = ['SEA-MES_10L_samples.csv', '4_SEA-MES_16S_ASV_level_output_with_seq.csv',
         '5_SEA_MES_Fish16S_Tax_Feb_27_2025.csv', 'methods.txt', 'SEA-MES_notes.md',
         'filereport_read_run_PRJNA1263580.tsv']

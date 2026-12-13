@@ -47,6 +47,9 @@ The page follows the FAIRe mapper's steps, then checks and exports the workbook:
    release in `tools/faire_mapper/envo/`), with the options *Find method details* found in the methods
    as buttons above the search. To correct the workbook in Excel instead, download it and check the
    corrected copy with *Check a corrected copy of the workbook*.
+   *Sense check*, below FAIRe-fier's findings, draws the data in a few pictures (where and when the
+   samples were taken, reads per sample, controls with reads, what was detected, qPCR) and lists what
+   looks wrong. The page shows in place; download it, or open it in a new tab to print or save as PDF.
 
 *FAIRe terms and resources*, in the header, opens every term of the checklist, searchable, with its
 definition, whether it is needed, its format and allowed values (with an ENVO search for the env_

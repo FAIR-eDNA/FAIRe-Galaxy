@@ -25,7 +25,7 @@ local({
   shiny::onStop(function() compiler::enableJIT(jit))
 })
 
-APP_VERSION <- "0.19.0"
+APP_VERSION <- "0.20.0"
 
 # Colours from the logo: petrol, teal, navy, red, orange and yellow (darkened where white text sits
 # on them, to keep it readable).
@@ -554,7 +554,7 @@ server <- function(input, output, session) {
       input$fa_project_fields, input$fa_sample_fields, input$fa_run_fields %||% ""))
   })
   # Whether each side panel has a result to show (result_panel): set once its tool has run
-  for (k in c("faireator", "map", "apply", "fairefier")) local({
+  for (k in c("faireator", "map", "apply", "fairefier", "sense_check")) local({
     tool <- k
     flag <- paste0("has_", tool)
     output[[flag]] <- reactive(!is.null(rv$res[[tool]]))
@@ -2274,6 +2274,25 @@ server <- function(input, output, session) {
         if (failed) tags$b("The last FAIRe-fier check did not pass: fix its errors and the mandatory terms with no value,",
                            "then check again, or the files written here are likely to be refused.")
         else "Check the workbook with FAIRe-fier first (6. Check), and fix its errors and any mandatory term with no value.")
+  })
+  observeEvent(input$run_sense_check, {
+    wb <- picked_workbook("ck_wb")
+    if (is.null(wb)) return(notify_error("Choose a workbook.", "ck_wb"))
+    rv$res$sense_check <- with_run("Drawing the data", run_sense_check(sd, wb))
+  })
+  output$sense_check_result <- renderUI({
+    res <- rv$res$sense_check
+    if (is.null(res)) return(NULL)
+    page <- res$outputs$page %||% ""
+    fl <- if (file.exists(res$outputs$flags %||% "")) utils::read.delim(res$outputs$flags, colClasses = "character") else NULL
+    n <- function(lv) if (is.null(fl)) 0 else sum(fl$level == lv)
+    tagList(
+      result_ui(res),
+      if (!is.null(fl)) help_text(sprintf("%s, %s to check, %s.", count_of(n("problem"), "problem"),
+                                          count_of(n("check"), "thing"), count_of(n("note"), "note"))),
+      if (file.exists(page))
+        tags$iframe(class = "sense-frame", title = "Sense check of the workbook", sandbox = "allow-scripts",
+                    srcdoc = paste(readLines(page, warn = FALSE, encoding = "UTF-8"), collapse = "\n")))
   })
   output$fairefier_result <- renderUI({
     res <- rv$res$fairefier

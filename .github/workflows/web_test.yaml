@@ -11,6 +11,7 @@ on:
       - 'tools/faire2ena/**'
       - 'tools/faire2qiime/**'
       - 'tools/faire2dwc/**'
+      - 'tools/faire_sense_check/**'
       - 'web/**'
       - 'shiny/demo/seames/**'
       - '.github/workflows/web*.yaml'

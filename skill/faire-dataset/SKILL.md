@@ -243,14 +243,15 @@ Ask for what the options need: the sequencing run ID of each table (OTU tables f
 stay separate), whether a table is raw or final (curated), and the FASTA file or taxonomy table if
 they are separate. `references/commands.md` has every option. Tell the researcher, in plain words,
 about the warnings, the commonly confused terms and any mandatory term still empty; fix what you can
-with them, and build again. Ask them to look over the workbook's *What the mapper changed* sheet:
-each converted value beside what their table said.
+with them, and build again. Ask them to look over the workbook's *What the mapper changed* sheet.
 
 Then run `check` (FAIRe-fier). Explain errors and the most common warnings in a sentence each, and
-give the researcher `check/fairefier_highlighted.xlsx` (problem cells yellow or red, each with a
-note). Fix what can be fixed, build and check again. Coordinates with fewer than five decimal places and similar
-warnings can stay if the data were recorded that way. Notes (blue) mark the researcher's own
+give the researcher `check/fairefier_highlighted.xlsx`. Fix what can be fixed, build and check again. Warnings such as coordinates with under five decimal places
+can stay if the data were recorded that way. Notes (blue) mark the researcher's own
 columns: ask if each should stay, as some repositories refuse extra terms.
+
+Then run `sense-check` (the data in pictures, and what looks wrong). Go through its flags one at a
+time, and give the researcher the page.
 
 ## Step 8. Offer conversion
 
@@ -274,7 +275,7 @@ workbook (`set`, `build`, `check`), or the option (`--mandatory_fill` with a mis
 choose, `--duplicates_column` with a column that tells samples apart). A default a converter fills,
 such as a depth of 0, would be wrong: tell the researcher and offer to fill the real value.
 
-Uploading stays with the researcher, on their own accounts: say so, and do not offer to submit. For
+Uploading stays with the researcher: say so, and do not offer to submit. For
 metabarcoding data with read counts, GBIF's Metabarcoding Data Toolkit (FAIRe2MDT) and edna2obis
 (for OBIS) give fuller records than `convert gbif`; they run in the FAIRe tools Shiny app or the
 Galaxy eDNA Lab, as they need R or the WoRMS and GBIF web services. ENA experiments and runs come
@@ -283,8 +284,8 @@ after the samples are registered, as they need the receipt; they run there too.
 ## Step 9. Hand over
 
 Run `summary`. It writes `faire_work/handover/` and a zip with the workbook, the review sheets, the
-values given, the logs, the FAIRe-fier results, any converted files, and a README that says where
-every value came from. Give the researcher the zip (or the files) in whatever way your platform
+values given, the logs, the FAIRe-fier results and sense check, any converted files, and a README that says where
+every value came from. Give the researcher the zip in whatever way your platform
 offers. Close with a few sentences: what is done, what still needs their checking, and the next
 steps (submitting the converted files, or the conversions still to run in the Shiny app or Galaxy).
 Tell them to keep the review sheet: next time, `map TABLE --earlier_review review_sheet.xlsx`

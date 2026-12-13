@@ -237,6 +237,20 @@ run_fairefier <- function(session_dir, workbook, checklist_version = "auto", str
                   warn_error = o("fairefier_warn_error.xlsx"), metadata = o("fairefier_metadata.xlsx")))
 }
 
+# The sense check: the workbook's data in pictures, with a list of things that look wrong. The PDF copy
+# needs WeasyPrint; without it the page and the flags are written, with a warning.
+run_sense_check <- function(session_dir, workbook) {
+  d <- new_run_dir(session_dir, "sense_check")
+  stem <- tools::file_path_sans_ext(basename(workbook))
+  page <- file.path(d, paste0(stem, "_sense_check.html"))
+  pdf <- file.path(d, paste0(stem, "_sense_check.pdf"))
+  s <- run_python(tool_path("faire_sense_check", "faire_sense_check.py"),
+                  c(normalizePath(workbook), "--output", page, "--flags", file.path(d, "flags.tsv"),
+                    "--pdf", pdf, "--name", basename(workbook)), d)
+  run_result("sense_check", "Sense check", d, list(s),
+             list(page = page, pdf = pdf, flags = file.path(d, "flags.tsv")))
+}
+
 # ---------------------------------------------------------------- sequence archives
 
 link_input <- function(d, workbook) {

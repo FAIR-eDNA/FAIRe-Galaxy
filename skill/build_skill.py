@@ -11,6 +11,7 @@ Writes OUTDIR/faire-dataset/ and OUTDIR/faire-dataset.zip (one top-level folder,
 and Microsoft 365 Copilot expect for an uploaded skill), and OUTDIR/faire-dataset-plugin.zip, the same
 skill as a plugin for claude.ai's Customize > Plugins > Add > Upload plugin.
 """
+import gzip
 import hashlib
 import json
 import re
@@ -46,6 +47,7 @@ CONVERTERS = {
     'faire2dwc': ['faire2dwc.py', 'faire2dwc_terms.tsv', 'LICENSE'],
     'faire2qiime': ['faire2qiime.py', 'faire2qiime_by_assay.py', 'faire2qiime_run.py', 'normalise_faire.py',
                     'LICENSE', 'LICENSE.upstream'],
+    'faire_sense_check': ['faire_sense_check.py', 'LICENSE'],   # and its coastline, unzipped (below)
 }
 
 
@@ -133,6 +135,10 @@ def main(outdir=None):
                 shutil.copytree(src, tools / tool / f, ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))
             else:
                 shutil.copy(src, tools / tool / f)
+    # the sense check's coastline as plain JSON: Copilot takes no .gz files
+    (tools / 'faire_sense_check' / 'data').mkdir(parents=True, exist_ok=True)
+    with gzip.open(REPO / 'tools' / 'faire_sense_check' / 'data' / 'ne_50m_land.json.gz', 'rb') as f:
+        (tools / 'faire_sense_check' / 'data' / 'ne_50m_land.json').write_bytes(f.read())
     # the ENVO table the mapper reads (envo/) is the one already in assets/, for the envo command
     layout, by_hash = {}, {hashlib.sha1((pkg / 'assets' / 'envo-terms.tsv').read_bytes()).hexdigest():
                            'assets/envo-terms.tsv'}
@@ -211,7 +217,7 @@ def main(outdir=None):
         shutil.rmtree(plug)
     (plug / '.claude-plugin').mkdir(parents=True)
     shutil.copytree(pkg, plug / 'skills' / 'faire-dataset')
-    version = '1.5.10'
+    version = '1.6.0'
     (plug / '.claude-plugin' / 'plugin.json').write_text(json.dumps({
         'name': 'faire-dataset', 'displayName': 'FAIRe dataset assistant', 'version': version,
         'description': 'Helps eDNA researchers turn their sample sheets, methods and OTU or qPCR tables into a FAIRe '
