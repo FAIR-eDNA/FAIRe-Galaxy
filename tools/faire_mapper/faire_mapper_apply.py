@@ -2019,7 +2019,7 @@ def build_workbook(args, df, rows, terms, by_name, log, others=()):
                       "drop-down of these terms, to pick one where one is meant"
                     + ('. FAIRe asks for ENVO layer terms here (marine pelagic zone, for example); biome terms '
                        'belong in env_broad_scale' if t == 'env_local_scale' and any('biome' in x.lower() for x in parts)
-                       else ''))
+                       else '') + '.')
         dd = pd.DataFrame(rows_dd)
     ws = wb.create_sheet('Drop-down values')
     for row in dd.itertuples(index=False):

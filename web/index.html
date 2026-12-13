@@ -149,6 +149,11 @@ label.f{display:grid;gap:4px;font-size:14px;color:var(--mute)}
 <main>
 
 <style>
+.box{border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:0 0 14px}.box h3{margin:0 0 4px;font-size:18px}
+.starts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:6px 0 10px}
+.start{border:1px solid var(--line);border-radius:12px;padding:16px 18px;display:grid;gap:8px;align-content:start;justify-items:start}
+.start.main{grid-column:1/-1;border:2px solid var(--sea)}.start h3{margin:0;font-size:18px}.start p{margin:0}
+@media(max-width:700px){.starts{grid-template-columns:1fr}}
 .drop{border:2px dashed var(--line);border-radius:12px;padding:28px;display:grid;gap:12px;justify-items:start;background:var(--sea2)}
 .drop.over{border-color:var(--sea)}
 .drop input{max-width:100%}
@@ -163,19 +168,31 @@ table.raw td:first-child{color:var(--mute);text-align:right;position:sticky;left
 </style>
 <section class="step" id="files">
   <h2>1. Your files</h2>
-  <p class="lead">Add your sample sheet, OTU or ASV tables (with taxonomy if you have it), your methods as text, Word or PDF, and a sequencing run report if you have one. Nothing is uploaded: the files go only to the Python running in this page. Use <em>Preview</em> to check a file's layout, such as which row holds the headings.</p>
-  <div class="drop" id="drop">
-    <strong>Drop files here, or choose them</strong>
-    <input type="file" id="pick" multiple>
-    <div class="row" style="margin:0"><button class="quiet" id="demo">Use the SEA-MES example</button>
-    <span class="note">13 seawater samples, a 16S fish ASV table and the methods (Deagle et al. 2025)</span></div>
+  <p class="lead">Nothing is uploaded: your files go only to the Python running in this page. Start in one of three ways.</p>
+  <div class="starts">
+    <div class="start main">
+      <h3>Build a workbook from your files</h3>
+      <p class="note">Your sample sheet; your DNA results (OTU or ASV tables, with taxonomy if you have it, or qPCR or ddPCR results); your methods as text, Word or PDF; and a sequencing run report if you have one. Steps 2 to 6 follow.</p>
+      <div class="drop" id="drop">
+        <strong>Drop files here, or choose them</strong>
+        <input type="file" id="pick" multiple>
+        <div class="row" style="margin:0"><button class="quiet" id="demo">Use the SEA-MES example</button>
+        <span class="note">13 seawater samples, a 16S fish ASV table and the methods (Deagle et al. 2025)</span></div>
+      </div>
+    </div>
+    <div class="start">
+      <h3>Check a FAIRe workbook you have</h3>
+      <p class="note">One you filled in yourself, or made in Galaxy or the FAIRe tools app. It goes straight to step 5, to check, and step 6, to convert.</p>
+      <button class="quiet" id="own-wb">Choose the workbook</button>
+      <input type="file" id="own-wb-file" accept=".xlsx" hidden>
+    </div>
+    <div class="start">
+      <h3>Start from a blank template</h3>
+      <p class="note">The FAIRe template with every term, to fill in by hand and check here later. FAIRe-ator, in Galaxy and the FAIRe tools app, makes one with only the terms for your sample types and assays.</p>
+      <button class="quiet" id="dl-template">Download the template</button>
+    </div>
   </div>
-  <div class="row" style="margin:10px 0 0;gap:8px">
-    <span class="note">Already have a FAIRe workbook?</span><button class="quiet" id="own-wb">Check and convert it</button>
-    <input type="file" id="own-wb-file" accept=".xlsx" hidden>
-    <span class="note">Starting from scratch?</span><button class="quiet" id="dl-template">Download a blank FAIRe template</button>
-  </div>
-  <p class="note" style="margin-top:4px">The blank template has every FAIRe term. FAIRe-ator, in the FAIRe tools app and Galaxy, makes one with only the terms for your sample types and assays.</p>
+  <p class="note">Use <em>Preview</em> beside a file to check its layout, such as which row holds the headings.</p>
   <div id="files-out"></div>
 </section>
 
@@ -204,26 +221,31 @@ table.raw td:first-child{color:var(--mute);text-align:right;position:sticky;left
 </style>
 <section class="step" id="map">
   <h2>2. Map sample information</h2>
-  <p class="lead">The mapper matches each column of your sample sheet to a FAIRe term. Check every match. Those marked <span class="call review">review</span> need your decision. Matches the mapper accepted are used as proposed unless you decide otherwise. Hover over a FAIRe term, or tab to it, to read its definition.</p>
-  <dl class="legend">
-    <div><dt>Accept</dt><dd>Your column is written under the proposed FAIRe term.</dd></div>
-    <div><dt>Reject</dt><dd>Your column keeps its own heading, at the right of sampleMetadata. FAIRe-fier notes it as an extra column, and some repositories will not accept extra terms.</dd></div>
-    <div><dt>Change</dt><dd>Your column is written under a FAIRe term you choose.</dd></div>
-  </dl>
-  <div class="row">
-    <label class="f">Sample sheet<select id="m-table"></select></label>
-    <button class="quiet small" data-peek="m-table" data-out="m-peek">Preview</button>
-    <label class="f">Header row<input type="number" id="m-header" value="1" min="1" style="width:6em"></label>
-    <label class="f">Assay type<select id="m-type"><option value="metabarcoding">Metabarcoding</option><option value="targeted">Targeted (qPCR or ddPCR)</option></select></label>
-    <label class="f">Earlier review sheet (optional)<select id="m-earlier"><option value="">None</option></select></label>
-    <button class="quiet small" id="m-earlier-add">Add one</button><input type="file" id="m-earlier-file" accept=".xlsx" hidden>
+  <p class="lead">First say what kind of study it is. Then the mapper matches each column of your sample sheet to a FAIRe term, and you check every match.</p>
+  <div class="box">
+    <h3>About your study</h3>
+    <p class="note">These decide which FAIRe terms the workbook has, what step 3 looks for and which results step 4 asks for.</p>
+    <div class="row"><label class="f">Assay type<select id="m-type"><option value="metabarcoding">Metabarcoding (OTU or ASV tables)</option><option value="targeted">Targeted (qPCR or ddPCR results)</option></select></label></div>
+    <div class="f note" style="margin-bottom:6px">Sample types</div>
+    <div class="chips" id="m-st"></div>
+    <p class="note" style="margin-top:4px">Other includes all the sample-type-specific fields in the workbook.</p>
   </div>
-  <div id="m-peek"></div>
-  <p class="note" style="margin-top:-6px">An earlier review sheet, from this page, Galaxy or the FAIRe tools app, carries its decisions over: only new columns, and those whose proposed term has changed, are left for you. Add it with your files in step 1, or here. To keep your decisions for next time, download the review sheet below the table.</p>
-  <div class="f note" style="margin-bottom:6px">Sample types</div>
-  <div class="chips" id="m-st"></div>
-  <p class="note" style="margin-top:4px">Other includes all the sample-type-specific fields in the workbook.</p>
+  <div class="box">
+    <h3>Your sample sheet</h3>
+    <div class="row">
+      <label class="f">Sample sheet<select id="m-table"></select></label>
+      <button class="quiet small" data-peek="m-table" data-out="m-peek">Preview</button>
+      <label class="f">Header row<input type="number" id="m-header" value="1" min="1" style="width:6em"></label>
+      <label class="f">Earlier review sheet (optional)<select id="m-earlier"><option value="">None</option></select></label>
+      <button class="quiet small" id="m-earlier-add">Add one</button><input type="file" id="m-earlier-file" accept=".xlsx" hidden>
+    </div>
+    <div id="m-peek"></div>
+    <p class="note" style="margin:0">An earlier review sheet, from this page, Galaxy or the FAIRe tools app, carries its decisions over: only new columns, and those whose proposed term has changed, are left for you. To keep your decisions for next time, download the review sheet below the table.</p>
+  </div>
   <div class="row"><button id="run-map" disabled>Map sample information</button><span id="map-work"></span></div>
+  <div id="map-legend" hidden>
+    <p class="note">Those marked <span class="call review">review</span> need your decision. Matches the mapper accepted are used as proposed unless you decide otherwise. Hover over a FAIRe term, or tab to it, to read its definition.</p>
+  </div>
   <div id="map-out"></div>
 </section>
 
@@ -307,16 +329,24 @@ input.missing{border:2px solid var(--coral);box-shadow:0 0 0 3px var(--coralbg)}
 <style>.otu{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;align-items:end;padding:12px 0;border-bottom:1px solid var(--line)}.otu .btns{display:flex;gap:8px}.otu .peekat{grid-column:1/-1}</style>
 <section class="step" id="build">
   <h2>4. Add DNA results and build the workbook</h2>
-  <p class="lead">Name the study, then give each OTU or ASV table with what it holds. The workbook follows the FAIRe template, with your sample sheet as sampleMetadata.</p>
+  <p class="lead">Name the study, then give your DNA results: the OTU or ASV tables of a metabarcoding study, or the qPCR or ddPCR results of a targeted one. The workbook follows the FAIRe template, with your sample sheet as sampleMetadata.</p>
   <div class="row">
     <label class="f">Project ID<input type="text" id="b-pid" placeholder="e.g. SEA-MES_eDNA"></label>
     <div class="f">Assays in this study<div id="b-assays" class="assays"></div></div>
   </div>
-  <p class="note" style="margin-top:-6px">The assays are those of the primer pairs you added in step 3. Each table below says which assay it holds; a new name typed there is added to the list.</p><datalist id="assay-names"></datalist>
+  <p class="note" style="margin-top:-6px">The assays are those of the primer pairs you added in step 3<span class="for-tg" hidden>, and those in your qPCR or ddPCR results</span>.<span class="for-mb"> Each OTU table below says which assay it holds; a new name typed there is added to the list.</span></p><datalist id="assay-names"></datalist>
+  <div class="for-mb">
   <h3>OTU or ASV tables</h3><div id="otus"></div>
   <div class="row"><button class="quiet" id="add-otu">Add a table</button></div>
   <h3>Sequencing run report <small class="note">(optional)</small></h3>
   <div class="otu"><label class="f">File<select id="lib-file"></select></label><label class="f">Assay<input type="text" id="lib-assay" list="assay-names"></label><label class="f">Rows for this assay contain<input type="text" id="lib-filter"></label></div>
+  </div>
+  <div class="for-tg" hidden>
+  <h3>qPCR or ddPCR results</h3>
+  <p class="note">One row per reaction, with the sample, the assay and the Cq (or the copies, for ddPCR). Choose the column that names each reaction's assay: its values are the study's assays, and each needs its primers in step 3.</p>
+  <div id="amps"></div>
+  <div class="row"><button class="quiet" id="add-amp">Add a results table</button></div>
+  </div>
   <div class="row"><button id="run-build" disabled>Build the workbook</button><span id="build-work"></span></div>
   <div id="build-out"></div>
 </section>
@@ -367,6 +397,8 @@ details.more{margin:8px 0 12px}details.more summary{cursor:pointer;font-weight:6
 .ex-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:18px}
 .card{border:1px solid var(--line);border-radius:12px;padding:18px;display:grid;gap:12px;align-content:start}
 .card h3{font-size:20px}
+[hidden]{display:none!important}
+.ex-group{margin:22px 0 8px;font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--sea)}
 .card .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px}
 .card textarea{font:inherit;font-size:16px;min-height:72px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;width:100%}
 .card input[type=text],.card select{width:100%}
@@ -374,32 +406,9 @@ details.more{margin:8px 0 12px}details.more summary{cursor:pointer;font-weight:6
 </style>
 <section class="step" id="export" style="border:0">
   <h2>6. Export</h2>
-  <p class="lead">Convert the workbook for a database or for analysis. Each export downloads as a zip of the files to submit or use. edna2obis is not offered here: it looks names up in WoRMS and GBIF in a way that cannot run in a web browser. Use FAIRe to Darwin Core for OBIS or GBIF, or edna2obis in Galaxy or the FAIRe tools app.</p>
+  <p class="lead">Convert the workbook for a database or for analysis. Each export downloads as a zip of the files to submit or use.</p>
+  <h3 class="ex-group">Biodiversity databases</h3>
   <div class="ex-grid">
-    <div class="card" data-ex="biosample"><h3>NCBI BioSample</h3>
-      <p class="note">A batch table of samples for NCBI's BioSample submission portal.</p>
-      <div class="fields">
-        <label class="f">Organism for samples with none<select id="x-bs-org"></select></label>
-        <label class="f">BioProject (if registered)<input type="text" id="x-bs-proj" placeholder="PRJNA…"></label>
-        <label class="f">Empty mandatory fields<select id="x-bs-fill"><option value="stop">Stop and list them</option><option>not collected</option><option>not provided</option><option>not applicable</option><option>missing</option></select></label>
-        <label class="f">Field that tells apart identical samples<input type="text" id="x-bs-dup" placeholder="e.g. replicate"></label>
-      </div><div class="row" style="margin:0"><button data-run="biosample">Make the BioSample table</button></div><div class="res"></div></div>
-    <div class="card" data-ex="sra"><h3>NCBI SRA</h3>
-      <p class="note">The SRA metadata table that links each sequencing library to its BioSample.</p>
-      <div class="fields"><label class="f">Organism<select id="x-sra-org"></select></label></div>
-      <div class="row" style="margin:0"><button data-run="sra">Make the SRA table</button></div><div class="res"></div></div>
-    <div class="card" data-ex="ena"><h3>ENA samples</h3>
-      <p class="note">Sample XML for ENA's Webin. Experiments and runs need the receipt ENA returns, so make those in Galaxy or the FAIRe tools app.</p>
-      <div class="fields">
-        <label class="f">Centre name, as on your Webin account<input type="text" id="x-ena-centre" placeholder="e.g. CSIRO"></label>
-        <label class="f">Sample taxon<select id="x-ena-taxon"><option value="408172">marine metagenome (408172)</option><option value="449393">freshwater metagenome (449393)</option><option value="1169740">aquatic metagenome (1169740)</option></select></label>
-      </div><div class="row" style="margin:0"><button data-run="ena">Make the ENA sample XML</button></div><div class="res"></div></div>
-    <div class="card" data-ex="qiime"><h3>QIIME 2</h3>
-      <p class="note">A sample metadata file and a manifest of sequence files for each assay, ready for QIIME 2.</p>
-      <div class="fields">
-        <label class="f">Sample IDs from<select id="x-q-col"><option value="lib_id">lib_id (one per library)</option><option value="samp_name">samp_name</option></select></label>
-        <label class="f">Folder holding the sequence files<input type="text" id="x-q-dir" value="/path/to/sequences"></label>
-      </div><div class="row" style="margin:0"><button data-run="qiime">Make the QIIME 2 files</button></div><div class="res"></div></div>
     <div class="card" data-ex="dwc"><h3>Darwin Core for GBIF or OBIS</h3>
       <p class="note">A Darwin Core Archive of occurrences with their DNA data, and a report of what to check before you publish.</p>
       <div class="fields">
@@ -412,9 +421,40 @@ details.more{margin:8px 0 12px}details.more summary{cursor:pointer;font-weight:6
         <label class="f">Email<input type="text" id="x-d-email"></label>
       </div>
       <label class="f">Abstract<textarea id="x-d-abs"></textarea></label>
-      <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="x-d-abs0" checked style="width:20px;height:20px">Include absences (targeted assays)</label>
+      <div class="for-tg" hidden><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="x-d-abs0" checked style="width:20px;height:20px">Include absences: the samples where an assay did not detect its target</label></div>
       <div id="x-d-assays"></div>
       <div class="row" style="margin:0"><button data-run="dwc">Make the Darwin Core Archive</button></div><div class="res"></div></div>
+  </div>
+  <p class="note">edna2obis, the other route to OBIS, looks names up in WoRMS and GBIF in a way that cannot run in a web browser: use it in Galaxy or the FAIRe tools app.</p>
+  <h3 class="ex-group">Sequence archives</h3>
+  <div class="ex-grid">
+    <div class="card" data-ex="biosample"><h3>NCBI BioSample</h3>
+      <p class="note">A batch table of samples for NCBI's BioSample submission portal.</p>
+      <div class="fields">
+        <label class="f">Organism for samples with none<select id="x-bs-org"></select></label>
+        <label class="f">BioProject (if registered)<input type="text" id="x-bs-proj" placeholder="PRJNA…"></label>
+        <label class="f">Empty mandatory fields<select id="x-bs-fill"><option value="stop">Stop and list them</option><option>not collected</option><option>not provided</option><option>not applicable</option><option>missing</option></select></label>
+        <label class="f">Field that tells apart identical samples<input type="text" id="x-bs-dup" placeholder="e.g. replicate"></label>
+      </div><div class="row" style="margin:0"><button data-run="biosample">Make the BioSample table</button></div><div class="res"></div></div>
+    <div class="card for-mb" data-ex="sra"><h3>NCBI SRA</h3>
+      <p class="note">The SRA metadata table that links each sequencing library to its BioSample.</p>
+      <div class="fields"><label class="f">Organism<select id="x-sra-org"></select></label></div>
+      <div class="row" style="margin:0"><button data-run="sra">Make the SRA table</button></div><div class="res"></div></div>
+    <div class="card" data-ex="ena"><h3>ENA samples</h3>
+      <p class="note">Sample XML for ENA's Webin. Experiments and runs need the receipt ENA returns, so make those in Galaxy or the FAIRe tools app.</p>
+      <div class="fields">
+        <label class="f">Centre name, as on your Webin account<input type="text" id="x-ena-centre" placeholder="e.g. CSIRO"></label>
+        <label class="f">Sample taxon<select id="x-ena-taxon"><option value="408172">marine metagenome (408172)</option><option value="449393">freshwater metagenome (449393)</option><option value="1169740">aquatic metagenome (1169740)</option></select></label>
+      </div><div class="row" style="margin:0"><button data-run="ena">Make the ENA sample XML</button></div><div class="res"></div></div>
+  </div>
+  <h3 class="ex-group for-mb">Analysis</h3>
+  <div class="ex-grid for-mb">
+    <div class="card for-mb" data-ex="qiime"><h3>QIIME 2</h3>
+      <p class="note">A sample metadata file and a manifest of sequence files for each assay, ready for QIIME 2.</p>
+      <div class="fields">
+        <label class="f">Sample IDs from<select id="x-q-col"><option value="lib_id">lib_id (one per library)</option><option value="samp_name">samp_name</option></select></label>
+        <label class="f">Folder holding the sequence files<input type="text" id="x-q-dir" value="/path/to/sequences"></label>
+      </div><div class="row" style="margin:0"><button data-run="qiime">Make the QIIME 2 files</button></div><div class="res"></div></div>
   </div>
 </section>
 </main></div>
@@ -424,7 +464,7 @@ details.more{margin:8px 0 12px}details.more summary{cursor:pointer;font-weight:6
 {
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const S = { files: [], review: [], primers: [], details: [], pv: [], terms: [], termDef: {}, otus: [], built: null, checked: null, demo: false,
+const S = { files: [], review: [], primers: [], details: [], pv: [], terms: [], termDef: {}, otus: [], amps: [], built: null, checked: null, demo: false,
   fixes: {} };   // fixes: the person's corrections to the workbook, kept to make again after a new build
 const SAMPLE_TYPES = ['Water', 'Soil', 'Sediment', 'Air', 'HostAssociated', 'MicrobialMatBiofilm', 'SymbiontAssociated', 'other'];
 
@@ -482,6 +522,7 @@ async function onReady() {
   S.sampleTerm = new Set(S.terms.filter((t) => t.sheet.includes('sampleMetadata')).map((t) => t.term));
   S.projectOnly = new Set(S.terms.filter((t) => !t.sheet.includes('sampleMetadata')).map((t) => t.term));
   try { S.otherTerms = new Set(await call('other_terms')); } catch { S.otherTerms = new Set(); }
+  drawPv();
   $('proj-terms').innerHTML = S.terms.filter((t) => t.sheet.includes('projectMetadata')).map((t) => `<option value="${esc(t.term)}">`).join('');
   $('samp-terms').innerHTML = S.terms.filter((t) => t.sheet.includes('sampleMetadata')).map((t) => `<option value="${esc(t.term)}">`).join('');
   for (const id of ['run-map', 'run-primers', 'run-details', 'run-build']) $(id).disabled = false;
@@ -694,6 +735,7 @@ $('m-earlier-file').onchange = async (e) => {
 };
 // What each file is used as, with the step it goes to: the search's guess, which the person can change
 const KIND_USE = [['sample table', 'Sample table', 'step 2, the table to map'], ['OTU or ASV table', 'OTU or ASV table', 'step 4'],
+  ['qPCR results', 'qPCR or ddPCR results', 'step 4 (targeted assays)'],
   ['taxonomy table', 'Taxonomy table', 'step 4, beside its OTU table'], ['library table', 'Library table', 'step 4'],
   ['text', 'Methods text', 'step 3'], ['crosswalk', 'Earlier review sheet', 'step 2'], ['not recognised', 'Not used', '']];
 function kindChoice(file, kind) {
@@ -711,6 +753,8 @@ document.addEventListener('change', (e) => {
   S.kinds[f] = k;
   S.otus = S.otus.filter((o) => o.file !== f || k === 'OTU or ASV table');
   if (k === 'OTU or ASV table' && !S.otus.some((o) => o.file === f)) S.otus.push({ file: f, stage: 'final', run: '', taxa: '', sequences: '' });
+  S.amps = S.amps.filter((o) => o.file !== f || k === 'qPCR results');
+  if (k === 'qPCR results' && !S.amps.some((o) => o.file === f)) { S.amps.push({ file: f, assay_column: '' }); if ($('m-type').value !== 'targeted') { $('m-type').value = 'targeted'; showForType(); } }
   const place = (KIND_USE.find(([x]) => x === k) || [])[2];
   sel.nextElementSibling?.classList.contains('why') ? (sel.nextElementSibling.textContent = place ? `In ${place}` : '')
     : place && sel.insertAdjacentHTML('afterend', `<div class="why">In ${esc(place)}</div>`);
@@ -725,7 +769,10 @@ function fillFileChoices() {
     .map((f) => `<label><input type="checkbox" value="${esc(f)}" checked>${esc(f)}</label>`).join('') || '<span class="note">No text files yet.</span>';
   $('lib-file').innerHTML = opt(['library table'], true);
   if (!S.otus.length) for (const f of S.files.filter((f) => S.kinds?.[f] === 'OTU or ASV table')) S.otus.push({ file: f, stage: 'final', run: '', taxa: '', sequences: '' });
-  drawOtus();
+  if (!S.amps.length) for (const f of S.files.filter((f) => S.kinds?.[f] === 'qPCR results')) S.amps.push({ file: f, assay_column: '' });
+  // qPCR results make it a targeted study, unless it has OTU tables too
+  if (S.amps.length && !S.otus.length && $('m-type').value !== 'targeted') { $('m-type').value = 'targeted'; showForType(); }
+  drawOtus(); drawAmps();
 }
 const readFiles = async (fl) => Promise.all([...fl].map(async (f) => ({ name: f.name, data: await f.arrayBuffer() })));
 $('pick').onchange = async (e) => addFiles(await readFiles(e.target.files));
@@ -754,7 +801,8 @@ $('demo').onclick = async () => {
   const list = await Promise.all(DEMO.files.map(async (f) => ({ name: f, data: await get(f) })));
   for (const c of $('m-st').querySelectorAll('input')) c.checked = c.value === 'Water';
   $('b-pid').value = 'SEA-MES_eDNA';
-  $('x-bs-org').value = $('x-sra-org').value = 'seawater metagenome'; $('x-bs-fill').value = 'not collected'; $('x-bs-dup').value = 'replicate';
+  // the organism as the authors' sample sheet gives it
+  $('x-bs-org').value = $('x-sra-org').value = 'marine metagenome'; $('x-bs-fill').value = 'not collected'; $('x-bs-dup').value = 'replicate';
   $('x-ena-centre').value = 'CSIRO'; $('x-d-cc').value = 'AU'; $('x-d-title').value = 'Fish eDNA from SEA-MES seawater samples';
   $('x-d-given').value = 'Bruce'; $('x-d-sur').value = 'Deagle'; $('x-d-org').value = 'CSIRO'; $('lib-assay').value = 'Fish16S'; $('lib-filter').value = '16SFish';
   S.otus = [{ file: '4_SEA-MES_16S_ASV_level_output_with_seq.csv', stage: 'raw', run: 'AGRF_2024-12', taxa: '', sequences: '', assay: 'Fish16S' },
@@ -771,6 +819,7 @@ $('run-map').onclick = async () => {
   const r = await call('map_table', $('m-table').value, $('m-type').value, st, $('m-header').value, $('m-earlier').value);
   busy('map-work');
   if (!r.ok) return fail('map-out', r);
+  $('map-legend').hidden = false;
   // Mapping the same table again (a corrected copy, say) keeps the decisions already made on this page
   const before = S.mapTable === $('m-table').value ? Object.fromEntries((S.review || []).filter((x) => x.decision).map((x) => [x['Input term'], x])) : {};
   S.review = r.review.map((x) => {
@@ -826,7 +875,7 @@ function drawReview(secs) {
   $('map-out').innerHTML = (S.tableReplaced ? `<div class="msg bad"><strong>You added a new copy of ${esc(S.mapTable)}.</strong> The matches below are from the old copy. Map it again (the button above): your decisions are kept.</div>` : '') +
     (rep ? `<div class="msg bad"><strong>Repeated sample names:</strong> ${esc(rep.rows)} in column ${esc(rep.columns.replace(/^\*/, ''))}, counting rows as your sheet does (the header is row 1). FAIRe-fier will not check a workbook until each sample has its own name. Correct the names in your sample sheet and add it again in step 1 (it replaces this copy), then map it again: your decisions are kept, so you can carry on reviewing meanwhile.</div>` : '') +
     (S.keptNote ? `<div class="msg">${esc(S.keptNote)}</div>` : '') + (S.examples ? `<div class="msg">The example decisions are filled in, each with its reason. They are the review from our trial of this dataset, based on the authors' NCBI submission, data record and answers to our questions. Look them over before you go on.</div>` : '') + `<div class="row"><span id="count">${n ? `${n} decision${n > 1 ? 's' : ''} still needed` : 'No decisions still needed'}</span>${S.demo ? '<button class="quiet" id="authors">Fill in example decisions</button>' : ''}<button class="quiet small" id="rv-dl">Download this review sheet</button>${secs ? `<span class="note">Mapped in ${secs} s.</span>` : ''}</div>
-  <details class="more" id="dec-help"${S.decHelp ? ' open' : ''}><summary>What the decisions do</summary><ul>
+  <details class="more" id="dec-help"${S.decHelp !== false ? ' open' : ''}><summary>What the decisions do</summary><ul>
     <li><b>Accept</b> writes the column as the proposed FAIRe term.</li>
     <li><b>Change</b> writes it as another term, which you type or choose from the list.</li>
     <li><b>Reject</b> keeps the column under your own heading, as a user-defined field. FAIRe-fier notes it as an extra column.</li>
@@ -865,16 +914,22 @@ $('run-primers').onclick = async () => {
   if (!r.ok) return fail('primers-out', r);
   S.primers = r.rows; S.primerFields = r.fields;
   const shown = S.primers.map((x, i) => [x, i]).filter(([x]) => likely(x) !== 'less likely');
+  const ampNames = $('m-type').value === 'targeted' ? [...new Set(S.amps.flatMap((o) => o.info?.assays || []))] : [];
   $('primers-out').innerHTML = shown.length ? shown.map(([x, i]) => `<div class="pair"><div class="top"><input type="checkbox" id="pp${i}" ${likely(x) === 'exact match' && (!S.demo || pairName(x) === 'Fish16S') ? 'checked' : ''}><label for="pp${i}"><strong>${esc(x.pcr_primer_name_forward)} / ${esc(x.pcr_primer_name_reverse)}</strong> · ${esc(x.target_gene)}</label> <span class="pill ${likely(x) === 'exact match' ? 'ok' : 'check'}">${esc(likely(x))}</span></div>
     <div class="note">${esc(x.how_likely)}</div><div class="seq">${esc(x.pcr_primer_forward)}<br>${esc(x.pcr_primer_reverse)}</div>
-    <label class="f">Add under the assay name<input type="text" id="pn${i}" value="${esc(pairName(x))}"></label></div>`).join('') + '<div class="row"><button class="quiet" id="add-pairs">Add the ticked pairs to the project values</button><span id="pairs-added"></span></div>'
+    <label class="f">Add under the assay name${ampNames.length ? 's, separated by commas' : ''}<input type="text" id="pn${i}" value="${esc(ampNames.length ? '' : pairName(x))}"${ampNames.length ? ` placeholder="e.g. ${esc(ampNames.slice(0, 2).join(', '))}"` : ''}></label></div>`).join('')
+    + (S.demo ? '<p class="note">The example has only the fish (16S) results, so the COI pair the methods also describe is left unticked.</p>' : '')
+    + (ampNames.length ? `<p class="note">Your qPCR results name these assays: ${ampNames.map((a) => `<span class="pill">${esc(a)}</span>`).join(' ')}. Give each pair under every assay that used it, such as one pair run on two machines.</p>` : '')
+    + '<div class="row"><button class="quiet" id="add-pairs">Add the ticked pairs to the project values</button><span id="pairs-added"></span></div>'
     : '<p>No primer pairs found in these files. Give the primers in the project values (3c), or go on to 3b.</p>';
   partState('p-details', 'now');
   if ($('add-pairs')) $('add-pairs').onclick = () => {
     let n = 0;
     for (const [x, i] of shown) if ($('pp' + i).checked) {
-      const a = $('pn' + i).value.trim(); n++;
-      for (const f of S.primerFields) if ((x[f] || '').trim()) setPv(f, x[f], a);
+      // one pair can serve several assays (the same primers on two machines, say): one name each
+      const names = $('pn' + i).value.split(',').map((a) => a.trim()).filter(Boolean);
+      n++;
+      for (const a of names.length ? names : ['']) for (const f of S.primerFields) if ((x[f] || '').trim()) setPv(f, x[f], a);
     }
     drawPv();
     $('pairs-added').innerHTML = `<span class="added">✓ ${n} pair${n === 1 ? '' : 's'} added to 3c. Now 3b: find method details.</span>`;
@@ -897,18 +952,28 @@ $('run-details').onclick = async () => {
     return /^\s*[-+]?\d/.test(String(x.value)) && S.terms.some((t) => t.term === u)
       && !S.details.some((d) => d.term === u && (d.assay || '') === (x.assay || '')) ? u : ''; };
   const nu = S.details.filter(unitFor).length;
-  $('details-out').innerHTML = `<div class="msg">${S.details.length} values found. Those marked <span class="call accept">accept</span> (${nr}) are set to Accept: the search found each in a clear statement, so it proposes them with confidence. Check the others, marked <span class="call review">review</span>, against the sentence they came from, shown below each value, and choose Accept, or Change to correct the value.${nu ? ` ${nu === 1 ? 'One number has' : `${nu} numbers have`} no unit in the methods: give ${nu === 1 ? 'it' : 'each'} in the box beside it.` : ''}${envNote} Hover over a FAIRe term to read its definition.</div>
+  const mdRow = (x, i, lastOf) => {
+    const env = ENVO_TERMS[x.term], u = unitFor(x);
+    const dec = env ? `<label class="pick"><input type="radio" name="md-env-${esc(x.term)}" id="md${i}"> Use this</label>`
+      : `<select id="md${i}" class="md-dec" data-i="${i}" aria-label="Decision for ${esc(x.term)}"><option value="">No decision</option>${['Accept', 'Change', 'Reject'].map((d) => `<option${d === 'Accept' && x.confidence === 'reliable' ? ' selected' : ''}>${d}</option>`).join('')}</select>
+        <input type="text" id="md-ch${i}" class="md-ch" value="${esc(x.value)}" aria-label="Your value for ${esc(x.term)}" hidden${vocabAttrs(x.term)}>
+        ${u ? `<label class="f md-unit">Unit (${esc(u)})<input type="text" id="md-u${i}" data-unit="${esc(u)}"${vocabAttrs(u)} placeholder="e.g. ${esc((listFor(u) && $(listFor(u))?.options[0]?.value) || 'mL')}"></label>` : ''}`;
+    const row = `<tr><td>${termHtml(x.term)}${x.assay ? `<div class="why">${esc(x.assay)}</div>` : ''}</td><td>${esc(x.value)}<div class="why">${esc((x.evidence || '').slice(0, 200))}</div></td><td><span class="call ${x.confidence === 'reliable' ? 'accept' : 'review'}">${x.confidence === 'reliable' ? 'accept' : 'review'}</span></td><td>${dec}</td></tr>`;
+    return row + (env && lastOf[x.term] === i ? `<tr><td>${termHtml(x.term)}</td><td>None of these<div class="why">Leave ${esc(x.term)} for now, and give your own ENVO class in 3c or on the Check page, where you can search ENVO.</div></td><td></td><td><label class="pick"><input type="radio" name="md-env-${esc(x.term)}" id="md-none-${esc(x.term)}" checked> None of these</label></td></tr>` : '');
+  };
+  // the values to review first; those the search accepted folded away below them, open to check
+  const rev = S.details.map((x, i) => i).filter((i) => S.details[i].confidence !== 'reliable');
+  const acc = S.details.map((x, i) => i).filter((i) => S.details[i].confidence === 'reliable');
+  const mdTable = (idx, title) => {
+    if (!idx.length) return '';
+    const last = {};
+    for (const i of idx) if (ENVO_TERMS[S.details[i].term]) last[S.details[i].term] = i;
+    return (title ? `<h4 class="md-h">${title} (${idx.length})</h4>` : '') + `<div class="scroll" style="max-height:520px;overflow-y:auto"><table class="md stack"><thead><tr><th>FAIRe term</th><th>Value found</th><th>Mapper's call</th><th>Your decision</th></tr></thead><tbody>${idx.map((i) => mdRow(S.details[i], i, last)).join('')}</tbody></table></div>`;
+  };
+  $('details-out').innerHTML = `<div class="msg">${S.details.length} values found. Those to <span class="call review">review</span> (${S.details.length - nr}) come first: check each against the sentence they came from, shown below each value, and choose Accept, or Change to correct the value. The ${nr} that the search found in a clear statement are set to Accept, and folded below: open them to check.${nu ? ` ${nu === 1 ? 'One number has' : `${nu} numbers have`} no unit in the methods: give ${nu === 1 ? 'it' : 'each'} in the box beside it.` : ''}${envNote} Hover over a FAIRe term to read its definition.</div>
   <dl class="legend"><div><dt>Accept</dt><dd>The value is added to the project values in 3c.</dd></div><div><dt>Change</dt><dd>Your corrected value is added instead.</dd></div><div><dt>Reject</dt><dd>The value is not added. No decision does the same.</dd></div></dl>
-  <div class="scroll" style="max-height:520px;overflow-y:auto"><table class="md stack"><thead><tr><th>FAIRe term</th><th>Value found</th><th>Mapper's call</th><th>Your decision</th></tr></thead><tbody>${
-    S.details.map((x, i) => {
-      const env = ENVO_TERMS[x.term], u = unitFor(x);
-      const dec = env ? `<label class="pick"><input type="radio" name="md-env-${esc(x.term)}" id="md${i}"> Use this</label>`
-        : `<select id="md${i}" class="md-dec" data-i="${i}" aria-label="Decision for ${esc(x.term)}"><option value="">No decision</option>${['Accept', 'Change', 'Reject'].map((d) => `<option${d === 'Accept' && x.confidence === 'reliable' ? ' selected' : ''}>${d}</option>`).join('')}</select>
-          <input type="text" id="md-ch${i}" class="md-ch" value="${esc(x.value)}" aria-label="Your value for ${esc(x.term)}" hidden${vocabAttrs(x.term)}>
-          ${u ? `<label class="f md-unit">Unit (${esc(u)})<input type="text" id="md-u${i}" data-unit="${esc(u)}"${vocabAttrs(u)} placeholder="e.g. ${esc((listFor(u) && $(listFor(u))?.options[0]?.value) || 'mL')}"></label>` : ''}`;
-      const row = `<tr><td>${termHtml(x.term)}${x.assay ? `<div class="why">${esc(x.assay)}</div>` : ''}</td><td>${esc(x.value)}<div class="why">${esc((x.evidence || '').slice(0, 200))}</div></td><td><span class="call ${x.confidence === 'reliable' ? 'accept' : 'review'}">${x.confidence === 'reliable' ? 'accept' : 'review'}</span></td><td>${dec}</td></tr>`;
-      return row + (env && lastOf[x.term] === i ? `<tr><td>${termHtml(x.term)}</td><td>None of these<div class="why">Leave ${esc(x.term)} for now, and give your own ENVO class in 3c or on the Check page, where you can search ENVO.</div></td><td></td><td><label class="pick"><input type="radio" name="md-env-${esc(x.term)}" id="md-none-${esc(x.term)}" checked> None of these</label></td></tr>` : '');
-    }).join('')}</tbody></table></div>
+  ${mdTable(rev, 'To review')}
+  ${acc.length ? `<details class="more"><summary>Accepted by the search (${acc.length}): set to Accept, open to check them</summary>${mdTable(acc, '')}</details>` : ''}
   <div class="row"><button class="quiet" id="add-md">Add the accepted and changed values to the project values</button><span id="md-added"></span></div>`;
   for (const sel of $('details-out').querySelectorAll('.md-dec')) sel.onchange = () => { $('md-ch' + sel.dataset.i).hidden = sel.value !== 'Change'; };
   $('add-md').onclick = () => {
@@ -1016,7 +1081,8 @@ function drawPv() {
   // a number given for a term with a unit term (samp_size and samp_size_unit), and no unit for it
   const units = S.pv.filter((p) => /^\s*[-+]?\d/.test(String(p.value)) && S.terms.some((t) => t.term === p.term + '_unit')
     && !S.pv.some((q) => q.term === p.term + '_unit' && (q.assay || '') === (p.assay || ''))).map((p) => [p.term + '_unit', p.assay || '']);
-  $('pv-missing').innerHTML = (miss.length ? `<div class="msg bad"><strong>Mandatory terms with no value yet (${miss.length}).</strong> Give each below,
+  // before the terms are read, or any value is given, there is nothing to say yet: the list comes with the values
+  $('pv-missing').innerHTML = !S.terms.length || !S.pv.length ? '' : (miss.length ? `<div class="msg bad"><strong>Mandatory terms with no value yet (${miss.length}).</strong> Give each below,
     or a missing-value term such as <em>missing: not collected</em> if it was not recorded:<div class="row" style="margin:8px 0 0;gap:6px">${
       miss.map(([t, a]) => `<button type="button" class="quiet small" data-miss="${esc(t)}" data-miss-assay="${esc(a)}">${esc(t)}${a ? ` for ${esc(a)}` : ''}</button>`).join('')}</div></div>`
       : '<div class="msg">Every mandatory project term has a value.</div>') +
@@ -1040,7 +1106,7 @@ function drawPv() {
     if (S.review.length) setNext('build', S.stale ? 'Build the workbook again' : '');
   }
 }
-$('m-type').onchange = drawPv;
+$('m-type').onchange = () => { showForType(); drawPv(); };
 // The value box offers the chosen term's values: its list, or a search of ENVO for the env_ terms
 $('pv-term').addEventListener('change', () => {
   const t = $('pv-term').value.trim(), v = $('pv-value'), l = listFor(t);
@@ -1089,7 +1155,8 @@ $('pv-up-file').onchange = async (e) => {
 // ---- 4. build
 // The assays: those named in the project values (the primer pairs added in step 3) and those typed here
 const pvAssays = () => [...new Set(S.pv.map((p) => (p.assay || '').trim()).filter(Boolean))];
-const assayNames = () => [...new Set([...pvAssays(), ...S.otus.map((o) => (o.assay || '').trim()), $('lib-assay').value.trim()].filter(Boolean))];
+const assayNames = () => [...new Set([...pvAssays(), ...S.otus.map((o) => (o.assay || '').trim()), $('lib-assay').value.trim(),
+  ...S.amps.flatMap((o) => o.info?.assays || [])].filter(Boolean))];
 function syncIds() {
   // step 4's boxes take what step 3 has: the assays named there, and a project_id given as a value
   const pid = S.pv.find((p) => p.term === 'project_id' && String(p.value).trim());
@@ -1107,12 +1174,11 @@ function stop(msg, id) {
 }
 function drawOtus() {
   const names = assayNames();
-  const fo = (sel, blank) => (blank ? '<option value="">None</option>' : '') + S.files.map((f) => `<option${f === sel ? ' selected' : ''}>${esc(f)}</option>`).join('');
-  $('otus').innerHTML = S.otus.map((o, i) => `<div class="otu"><label class="f">Table<select id="otu${i}" data-i="${i}" data-k="file">${fo(o.file)}</select></label>
+  $('otus').innerHTML = S.otus.map((o, i) => `<div class="otu"><label class="f">Table<select id="otu${i}" data-i="${i}" data-k="file">${filesOf(['OTU or ASV table'], o.file)}</select></label>
     <label class="f">Stage<select data-i="${i}" data-k="stage"><option value="final"${o.stage === 'final' ? ' selected' : ''}>Final (curated)</option><option value="raw"${o.stage === 'raw' ? ' selected' : ''}>Raw</option></select></label>
     <label class="f">Assay<input type="text" id="otua${i}" data-i="${i}" data-k="assay" list="assay-names" value="${esc(o.assay || (names.length === 1 ? names[0] : ''))}" placeholder="${names.length > 1 ? 'which assay?' : 'e.g. Fish16S'}"></label>
     <label class="f">Sequencing run ID<input type="text" data-i="${i}" data-k="run" value="${esc(o.run)}"></label>
-    <label class="f">Taxonomy table (if separate)<select data-i="${i}" data-k="taxa">${fo(o.taxa, true)}</select></label>
+    <label class="f">Taxonomy table (if separate)<select data-i="${i}" data-k="taxa">${filesOf(['taxonomy table'], o.taxa, true)}</select></label>
     <div class="btns"><button class="quiet small" data-peek="otu${i}" data-out="otup${i}">Preview</button><button class="quiet small" data-x="${i}">Remove</button></div>
     <div class="peekat" id="otup${i}"></div></div>`).join('') || '<p class="note">No OTU tables yet.</p>';
   for (const el of $('otus').querySelectorAll('[data-k]')) el.onchange = () => {
@@ -1122,11 +1188,48 @@ function drawOtus() {
   S.otus.forEach((o, i) => { if (!o.assay && names.length === 1) o.assay = names[0]; });
   for (const el of $('otus').querySelectorAll('[data-x]')) el.onclick = () => { S.otus.splice(el.dataset.x, 1); drawOtus(); };
 }
-$('add-otu').onclick = () => { S.otus.push({ file: S.files[0] || '', stage: 'final', run: '', taxa: '', sequences: '' }); drawOtus(); };
+$('add-otu').onclick = () => { S.otus.push({ file: S.files.find((f) => S.kinds?.[f] === 'OTU or ASV table') || '', stage: 'final', run: '', taxa: '', sequences: '' }); drawOtus(); };
+// The files to offer for a table in step 4: those used as that kind in step 1, and the one chosen; if none is,
+// the tables (not texts or the sample sheet), so a file read wrongly in step 1 can still be chosen
+function filesOf(kinds, sel, blank) {
+  let fs = S.files.filter((f) => kinds.includes(S.kinds?.[f]) || f === sel);
+  if (!fs.length) fs = S.files.filter((f) => !['text', 'sample table', 'crosswalk', 'library table', 'qPCR results'].includes(S.kinds?.[f]));
+  return (blank ? '<option value="">None</option>' : '') + fs.map((f) => `<option${f === sel ? ' selected' : ''}>${esc(f)}</option>`).join('');
+}
+// qPCR or ddPCR results: the table, the column that names each reaction's assay, and the assays found in it
+function drawAmps() {
+  $('amps').innerHTML = S.amps.map((o, i) => `<div class="otu"><label class="f">Results table<select id="amp${i}" data-a="${i}" data-k="file">${filesOf(['qPCR results'], o.file)}</select></label>
+    <label class="f">Column that names the assay<select data-a="${i}" data-k="assay_column">${(o.info?.columns || []).map((c) => `<option${c === o.assay_column ? ' selected' : ''}>${esc(c)}</option>`).join('') || '<option value="">(reading the table)</option>'}</select></label>
+    <div class="f">Assays in it<div class="assays">${o.info ? (o.info.ok ? (o.info.assays.map((a) => `<span class="pill">${esc(a)}</span>`).join(' ') || '<span class="note">none found</span>') + `<div class="why">${o.info.reactions} reactions</div>` : `<span class="bad">${esc(o.info.log)}</span>`) : ''}</div></div>
+    <div class="btns"><button class="quiet small" data-peek="amp${i}" data-out="ampp${i}">Preview</button><button class="quiet small" data-ax="${i}">Remove</button></div>
+    <div class="peekat" id="ampp${i}"></div></div>`).join('') || '<p class="note">No qPCR or ddPCR results yet: add the file in step 1.</p>';
+  for (const el of $('amps').querySelectorAll('[data-a]')) el.onchange = async () => {
+    const o = S.amps[el.dataset.a];
+    o[el.dataset.k] = el.value;
+    if (el.dataset.k === 'file') { o.assay_column = ''; o.info = null; }
+    await readAmp(o); changed();
+  };
+  for (const el of $('amps').querySelectorAll('[data-ax]')) el.onclick = () => { S.amps.splice(el.dataset.ax, 1); drawAmps(); syncIds(); changed(); };
+  for (const o of S.amps) if (o.file && !o.info && !o.reading) readAmp(o);
+}
+async function readAmp(o) {
+  o.reading = true;
+  o.info = await call('amp_assays', o.file, o.assay_column || '');
+  o.reading = false;
+  if (o.info.ok) o.assay_column = o.info.column;
+  drawAmps(); syncIds();
+}
+$('add-amp').onclick = () => { S.amps.push({ file: S.files.find((f) => S.kinds?.[f] === 'qPCR results') || '', assay_column: '' }); drawAmps(); };
+// Step 4 asks for the results a study of this type has: OTU tables (metabarcoding) or qPCR results (targeted)
+function showForType() {
+  const tg = $('m-type').value === 'targeted';
+  for (const el of document.querySelectorAll('.for-mb')) el.hidden = tg;
+  for (const el of document.querySelectorAll('.for-tg')) el.hidden = !tg;
+}
 // A workbook out of date: once built, any change to the decisions, project values, tables or settings in
 // steps 2 to 4 means the workbook (and FAIRe-fier's findings on it) no longer has everything, until it is
 // built again. Step 4 and step 5 say so, and the next step becomes building it again.
-const CHANGES = '#run-map, #authors, #pv-add, #pv-body button, #add-pairs, #add-md, #demo-pv, #add-otu, #otus [data-x]';
+const CHANGES = '#run-map, #authors, #pv-add, #pv-body button, #add-pairs, #add-md, #demo-pv, #add-otu, #otus [data-x], #add-amp';
 function changed() {
   if (!S.built || S.stale) return;
   S.stale = true;
@@ -1144,7 +1247,12 @@ $('run-build').onclick = async () => {
   if (!S.review.length) return stop('Map your sample information in step 2 first.');
   if (!pid) return stop('Give a project ID in the box above: it names the workbook and every record. Use letters, digits, hyphens and underscores, such as Daynight_eDNA.', 'b-pid');
   if (!/^[A-Za-z0-9_-]+$/.test(pid)) return stop('Use only letters, digits, hyphens and underscores in the project ID (no spaces).', 'b-pid');
-  const tables = S.otus.filter((o) => o.file);
+  const tg = $('m-type').value === 'targeted';
+  const tables = tg ? [] : S.otus.filter((o) => o.file), amps = tg ? S.amps.filter((o) => o.file) : [];
+  const badAmp = amps.find((o) => o.info && !o.info.ok);
+  if (badAmp) return stop(`${esc(badAmp.file)} could not be read as qPCR or ddPCR results: ${esc(badAmp.info.log)}`, 'amp' + S.amps.indexOf(badAmp));
+  const noCol = amps.find((o) => o.info?.ok && !o.info.column && names.length !== 1);
+  if (noCol) return stop(`Choose the column of ${esc(noCol.file)} that names each reaction's assay.`, 'amp' + S.amps.indexOf(noCol));
   const noAssay = tables.findIndex((o) => !o.assay && names.length !== 1);
   if (noAssay >= 0) return stop(`Say which assay ${esc(tables[noAssay].file)} holds${names.length ? ` (${names.map(esc).join(' or ')})` : ''}.`, 'otua' + S.otus.indexOf(tables[noAssay]));
   const pairs = pvAssays(), odd = tables.find((o) => o.assay && pairs.length && !pairs.includes(o.assay));
@@ -1156,7 +1264,8 @@ $('run-build').onclick = async () => {
     sample_types: [...$('m-st').querySelectorAll('input:checked')].map((c) => c.value).join(','), project_id: pid, assay_name: assay,
     date_order: 'stop', utc_offset: S.utc || '', project_values: S.pv.filter((p) => p.term !== 'project_id'),
     otu: tables.map((o) => ({ ...o, assay: o.assay || (names.length === 1 ? names[0] : '') })),
-    library: $('lib-file').value ? [{ file: $('lib-file').value, assay: $('lib-assay').value.trim() || (names.length === 1 ? names[0] : ''), filter: $('lib-filter').value.trim() }] : [] };
+    amp: amps.map((o) => ({ file: o.file, assay_column: o.assay_column || '' })),
+    library: !tg && $('lib-file').value ? [{ file: $('lib-file').value, assay: $('lib-assay').value.trim() || (names.length === 1 ? names[0] : ''), filter: $('lib-filter').value.trim() }] : [] };
   const r = await call('build', JSON.stringify(settings)); busy('build-work');
   if (!r.ok) return fail('build-out', r);
   S.built = r; S.stale = false; S.buildDone = []; done('build');
@@ -1227,10 +1336,33 @@ function buildFindings() {
       }
     } else if (/^eventDate: the times (have no UTC offset|are in UTC)/.test(x)) {
       out.push({ worksheet: 'sampleMetadata', level: 'warning', record: 'ALL', term: 'eventDate', input: S.utc || '', message: cap(x), source: BUILD, kind: 'utc' });
-    } else out.push({ worksheet: '', level: 'warning', record: '', term: '', input: '', message: cap(x), source: BUILD, kind: 'info' });
+    } else if (envoMismatch(x)) {
+      // an ENVO value whose label and identifier disagree: one row for each value, with the class the label
+      // names to use in one click (it replaces that value in every sample that has it)
+      out.push(...envoMismatch(x));
+    } else {
+      // "term: what was found": the term in its column, and the rest as the message
+      const t = /^([A-Za-z][A-Za-z0-9_]*): (.+)$/.exec(x), def = t && S.terms.find((d) => d.term === t[1]);
+      out.push({ worksheet: def ? def.sheet : '', level: 'warning', record: def && def.sheet !== 'projectMetadata' ? 'ALL' : '', term: def ? t[1] : '', input: '',
+        message: def ? cap(t[2]) : cap(x), source: BUILD, kind: 'info' });
+    }
   }
-  // corrected here since the workbook was built: no longer listed
-  return out.filter((x) => x.kind === 'info' || !(S.buildDone || []).includes(fixKey(x)));
+  // corrected here since the workbook was built, or corrected again after it was built: no longer listed
+  return out.filter((x) => x.kind === 'info' || !((S.buildDone || []).includes(fixKey(x))
+    || (x.input && String(S.fixes[fixKey(x)]?.old || '') === String(x.input))));
+}
+// "env_broad_scale: 'Marine biome [ENVO:01000020]' (13 rows): the label says Marine biome, but ENVO:01000020 is
+// estuarine biome; marine biome is ENVO:00000447." as findings: one for each value, with the class to use
+function envoMismatch(line) {
+  const m = /^(env_broad_scale|env_local_scale|env_medium): ('.*)$/.exec(line);
+  if (!m) return null;
+  const parts = m[2].replace(/\.$/, '').split(/\. (?=')/).map((p) => /^'(.+)' \((\d+) rows?\): (.+)$/.exec(p)).filter(Boolean);
+  if (!parts.length) return null;
+  return parts.map(([, value, n, says]) => {
+    const named = /; (.+?) is (ENVO:\d+)(?: or |$)/.exec(says);
+    return { worksheet: 'sampleMetadata', level: 'warning', record: 'ALL', term: m[1], input: value, kind: 'value', source: BUILD,
+      message: `${value} (${n} sample${n === '1' ? '' : 's'}): ${says}.`, suggested: named ? `${named[1]} [${named[2]}]` : '', valueFix: true };
+  });
 }
 // Terms that hold a different value for each sample (or library): one value for several is not offered
 const PER_SAMPLE = new Set(['samp_name', 'materialSampleID', 'sample_id', 'lib_id', 'eventDate', 'eventTime', 'decimalLatitude',
@@ -1282,7 +1414,7 @@ function fixCell(x, i) {
     (x.kind === 'utc' ? '' : vocabHint(x.term)) +
     (x.suggested && String(x.suggested).trim() ? `<div class="row" style="margin:6px 0 0"><button class="quiet small" data-use="${i}">Use ${esc(x.suggested)}</button></div>` : '') +
     (now && (!all || x.kind === 'utc') ? `<div class="now">Now: ${esc(now)}</div>` : '') +
-    (k >= 0 ? `<div class="now">From your column <span class="term">${esc(col)}</span>: if the match is wrong, <button class="linkish" data-review="${k}">change it in step 2</button>.</div>` : '');
+    (k >= 0 && !x.valueFix ? `<div class="now">From your column <span class="term">${esc(col)}</span>: if the match is wrong, <button class="linkish" data-review="${k}">change it in step 2</button>.</div>` : '');
 }
 // Back to a row of the review in step 2: brought into view, ringed and its decision focused
 document.addEventListener('click', (e) => {
@@ -1343,7 +1475,7 @@ function drawCheck(c, note, vals) {
     (dup ? '' : `<div class="sum">${card('projectMetadata', 'pm')}${card('sampleMetadata', 'sm')}</div>`) +
     (issues.length ? `<p class="note">Errors must be corrected before GBIF, OBIS, NCBI or ENA will take the data. Warnings are worth a look. Notes mark columns kept under your own headings, which don't map to FAIRe or MIxS: check you want to include each, as some repositories will not accept extra terms. ${S.built.own ? 'To drop one, delete its column from your workbook.' : 'To drop one, choose Leave out for it in step 2 and build again.'}${fixable ? ' Type a correction beside a problem, then apply your corrections: the page changes the workbook and checks it again.' : ''}</p>
     <div class="scroll" style="max-height:560px;overflow-y:auto"><table class="iss stack"><thead><tr><th>Level</th><th>Where</th><th>FAIRe term</th><th>What was found</th><th>Your correction</th></tr></thead><tbody>${
-      issues.map((x, i) => `<tr class="${S.fixes[fixKey(x)] ? 'fixed' : ''}"><td><span class="pill ${esc(x.level)}">${esc(x.level)}</span></td><td>${brk(x.worksheet)}<div class="why">${where(x)}</div></td><td>${x.terms ? x.terms.map((t) => `<span class="term">${brk(t)}</span>`).join(', ') : termHtml(x.term)}</td><td>${esc(problem(x))}${x.why ? `<div class="why">${esc(x.why)}</div>` : ''}<div class="why">Found by ${esc(x.source || 'FAIRe-fier')}</div></td><td>${fixCell(x, i)}</td></tr>`).join('')}</tbody></table></div>` +
+      issues.map((x, i) => `<tr class="${S.fixes[fixKey(x)] ? 'fixed' : ''}"><td><span class="pill ${esc(x.level)}">${esc(x.level)}</span></td><td>${brk(x.worksheet)}<div class="why">${where(x)}</div></td><td>${x.terms ? x.terms.map((t) => `<span class="term">${brk(t)}</span>`).join(', ') : termHtml(x.term)}</td><td>${esc(problem(x))}${x.why ? `<div class="why">${esc(x.why)}</div>` : ''}<div class="why">${x.source === BUILD ? 'Found when the workbook was built' : `Found by ${esc(x.source || 'FAIRe-fier')}`}</div></td><td>${fixCell(x, i)}</td></tr>`).join('')}</tbody></table></div>` +
       (fixable ? `<div class="row"><button id="apply-fixes">Apply my corrections and check again</button><span id="fix-work"></span></div>
       ${S.built.own ? '<p class="note">Each correction goes into your workbook. Download it when you are done.</p>' : `<p class="note">Each correction goes into the workbook and back to where its value comes from, so the workbook keeps it when it is built again: a value for the project, or for every sample or library, joins the project values in step 3; a UTC offset is used to build the workbook again. A value for one sample is made again each time you build: to keep it for good, correct your sample sheet too.</p>`}` : '') : '') +
     `<p class="note">Checked in ${c.seconds} s.</p>`;
@@ -1371,7 +1503,9 @@ function drawCheck(c, note, vals) {
       // a workbook of the person's own is not built here, so its corrections stay in the workbook only
       for (const m of S.built.own ? [] : f.made) {
         const key = `${m.sheet}|${m.record}|${m.term}`;
-        if (m.sheet === 'projectMetadata' || m.record === 'ALL') {
+        // a value for the project, or for every sample that has none, joins the project values; a value that
+        // replaces one from the sample sheet (old) is made again after each build, as the sheet still has it
+        if (m.sheet === 'projectMetadata' || (m.record === 'ALL' && !String(m.old || '').trim())) {
           const assay = m.sheet === 'projectMetadata' && !['ALL', 'project_level', ''].includes(m.record) ? m.record : '';
           const had = S.pv.filter((p) => p.term === m.term && (p.assay === assay || !assay));
           if (had.length) for (const p of had) p.value = m.new; else S.pv.push({ term: m.term, value: m.new, assay });
@@ -1502,7 +1636,7 @@ $('dl-template').onclick = async () => save((await call('blank_template')).path,
 document.querySelector('#rail-wb button').onclick = saveWorkbook;
 $('dl-hl').onclick = () => save(S.checked.highlighted, 'fairefier_marked.xlsx');
 $('dl-rv').onclick = () => save('/work/review/review_sheet_reviewed.xlsx', 'review_sheet.xlsx');
-drawPv();
+drawPv(); showForType();
 }
 </script>
 </body>

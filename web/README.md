@@ -12,12 +12,14 @@ visits. To try it first, press *Use the SEA-MES example*.
 
 The page follows the FAIRe mapper's steps, then checks and exports the workbook:
 
-1. **Your files.** It works out what each file is (*Prepare files*), and *Use it as* lets you change it,
-   which changes where the file is offered. *Preview* shows the first rows of a table, or lines of a
-   text, so you can check its layout. Below the files: *Check and convert it* takes a FAIRe workbook
-   you already have straight to steps 5 and 6, and *Download a blank FAIRe template* gives the
-   checklist's full template (FAIRe-ator, in Galaxy and the Shiny app, makes one with only your terms).
-2. **Map sample information.** You review the proposed matches on the page: Accept, Change, Reject
+1. **Your files.** Three ways to start: build a workbook from your files, check a FAIRe workbook you
+   already have (straight to steps 5 and 6), or download a blank FAIRe template (the checklist's full
+   template; FAIRe-ator, in Galaxy and the Shiny app, makes one with only your terms). For your files,
+   it works out what each is (*Prepare files*), and *Use it as* lets you change it, which changes
+   where the file is offered. *Preview* shows the first rows of a table, or lines of a text, so you
+   can check its layout. qPCR or ddPCR results make the study a targeted one.
+2. **Map sample information.** *About your study* comes first: the assay type and sample types, which
+   decide the FAIRe terms, what step 3 looks for and which results step 4 asks for. Then you review the proposed matches on the page: Accept, Change, Reject
    (kept under your own heading) or Leave out (dropped from the workbook). *What the decisions do*
    explains each, and each decision says what it will do to the column; it writes the same review sheet as Galaxy, which you can download.
    The mapper's calls are counted and coloured above the table: review (coral), no match (grey) and accept (green).
@@ -26,7 +28,8 @@ The page follows the FAIRe mapper's steps, then checks and exports the workbook:
 3. **Methods and project**, in three parts in order: *Find primers* and choose the pairs, then
    *Find method details* and decide on each value: Accept, Change (to correct it) or Reject, as in
    step 2 (those marked *accept* are set to Accept; each env_ term's options are one choice, with
-   *None of these*; a number whose unit the search did not find has a box for the unit), then the
+   *None of these*; a number whose unit the search did not find has a box for the unit; the values
+   to review come first, and those the search accepted are folded below them), then the
    values for the whole project. There, the
    mandatory terms still missing are listed first, for each assay where a term is an assay's; boxes
    for terms with a list offer FAIRe's values; and values for a sample term are in their own group,
@@ -34,7 +37,11 @@ The page follows the FAIRe mapper's steps, then checks and exports the workbook:
    or none (you give it in your sample sheet). A number with no unit is listed with the missing terms.
    *Download these values* and *Add values from a file* keep the values for another time, in the
    tab-separated layout Galaxy and the Shiny app use.
-4. **Add DNA results and build the workbook.**
+4. **Add DNA results and build the workbook.** A metabarcoding study gives its OTU or ASV tables
+   (each with its stage, assay and run, and a taxonomy table if separate) and a sequencing run report;
+   a targeted study gives its qPCR or ddPCR results, with the column that names each reaction's assay.
+   The assays in that column are the study's assays (in step 3, one primer pair can go under several
+   of them, separated by commas). Each table is offered only the files used as that kind in step 1.
 5. **Check and download.** The workbook is shown first, with its download button. FAIRe-fier's
    findings and the warnings from building the workbook are in one list, each with a box to correct
    it where it is shown. The page changes the workbook's cells and checks it again. A value for the
@@ -45,7 +52,8 @@ The page follows the FAIRe mapper's steps, then checks and exports the workbook:
    list of values offers FAIRe's values and the missing-value terms, and the boxes for env_broad_scale,
    env_local_scale and env_medium search ENVO as you type (the tools' `faire_vocab.py`, with the ENVO
    release in `tools/faire_mapper/envo/`), with the options *Find method details* found in the methods
-   as buttons above the search. To correct the workbook in Excel instead, download it and check the
+   as buttons above the search. Warnings from building name their term; an ENVO value whose label and
+   identifier disagree offers the class the label names, in one click. To correct the workbook in Excel instead, download it and check the
    corrected copy with *Check a corrected copy of the workbook*.
    With each check, the *sense check* draws the data in a few pictures (where and when the samples
    were taken, reads per sample, controls with reads, what was detected, qPCR) and lists what looks
@@ -59,9 +67,11 @@ page opens it there.
 
 Hovering over a FAIRe term (or tabbing to it) shows its definition from the checklist. The next step
 is always a violet button, at the end of the step you finish and in the step list beside the page.
-6. **Export.** NCBI BioSample and SRA tables, ENA sample XML, QIIME 2 metadata and manifests, and a
-   Darwin Core Archive for GBIF or OBIS (FAIRe to Darwin Core). For a workbook with more than one
-   assay, *Assays to publish* lets you leave some out, as in Galaxy and the Shiny app.
+6. **Export**, grouped by where the files go. Biodiversity databases: a Darwin Core Archive for GBIF
+   or OBIS (FAIRe to Darwin Core); for a workbook with more than one assay, *Assays to publish* lets
+   you leave some out, and a targeted study can leave out its absences. Sequence archives: NCBI
+   BioSample and SRA tables, and ENA sample XML. Analysis: QIIME 2 metadata and manifests. SRA and
+   QIIME 2 are shown for metabarcoding studies only.
 
 It does not include FAIRe-ator or FAIRe2MDT (written in R), edna2obis (it looks names up in WoRMS and
 GBIF with packages that do not run in a browser), ENA experiments and runs (they need ENA's receipt
