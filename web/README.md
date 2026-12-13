@@ -56,7 +56,8 @@ page opens it there.
 Hovering over a FAIRe term (or tabbing to it) shows its definition from the checklist. The next step
 is always a violet button, at the end of the step you finish and in the step list beside the page.
 6. **Export.** NCBI BioSample and SRA tables, ENA sample XML, QIIME 2 metadata and manifests, and a
-   Darwin Core Archive for GBIF or OBIS (FAIRe to Darwin Core).
+   Darwin Core Archive for GBIF or OBIS (FAIRe to Darwin Core). For a workbook with more than one
+   assay, *Assays to publish* lets you leave some out, as in Galaxy and the Shiny app.
 
 It does not include FAIRe-ator or FAIRe2MDT (written in R), edna2obis (it looks names up in WoRMS and
 GBIF with packages that do not run in a browser), ENA experiments and runs (they need ENA's receipt

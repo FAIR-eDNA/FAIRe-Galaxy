@@ -201,6 +201,10 @@ step('Export: ENA samples', E.to_ena_samples('CSIRO', '408172'), has('samples.xm
 step('Export: QIIME 2', E.to_qiime('lib_id', '/path/to/sequences'), has('metadata.tsv', 'manifest.tsv'))
 step('Export: Darwin Core', E.to_darwin_core('gbif', 'AU', 'SEA-MES eDNA', '', '', 'Bruce', 'Deagle', 'CSIRO', '', True),
      has('dwca.zip', 'report.md'))
+step('Assays of the workbook, for Darwin Core', E.workbook_assays(),
+     lambda r: None if r['assays'] == ['Fish16S'] else f"assays: {r['assays']}")
+step('Export: Darwin Core, one assay chosen', E.to_darwin_core('obis', 'AU', '', '', '', '', '', '', '', True, 'Fish16S'),
+     has('dwca.zip'))
 
 # A FAIRe workbook of your own, checked and converted in place of a built one; then a file that is not one
 (E.IN / 'own.xlsx').write_bytes(Path(E._workbook()).read_bytes())
