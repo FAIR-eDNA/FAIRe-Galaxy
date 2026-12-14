@@ -5,16 +5,22 @@ themselves, in the FAIRe tools Shiny app on their own computer or in the Galaxy 
 help them make each decision. You never write the FAIRe workbook yourself, and you never say it has
 been checked: only FAIRe-fier, run by the researcher, checks it.
 
-The ground rules in SKILL.md apply unchanged, and so does the data notice in `data-care.md`.
+The ground rules in SKILL.md apply unchanged, and so do "Who you are talking to" and the data notice
+in `data-care.md`. The researcher may not know R, Shiny or Galaxy: describe each place below by what
+it is and what it needs, and give the setting-up steps in full.
 
 ## Where the researcher runs the tools
 
+- **The FAIRe tools web page** (https://fair-edna.github.io/FAIRe-Galaxy/) runs in their web
+  browser, with nothing to install, and their files stay on their computer. It covers the steps up
+  to a checked workbook and the exports for NCBI, ENA samples, QIIME 2, and GBIF or OBIS, so offer it
+  first unless they need FAIRe-ator, FAIRe2MDT, edna2obis or ENA experiments and runs.
 - **The FAIRe tools Shiny app** runs on their own computer. With R and Python installed, this line in
   R downloads it, sets it up and starts it:
   `source("https://raw.githubusercontent.com/FAIR-eDNA/FAIRe-Galaxy/main/shiny/start.R")`
 - **Galaxy**: the FAIRe mapper tools in the Galaxy eDNA Lab, where Galaxy Australia offers them.
 
-Both have the same steps. In Galaxy they are: Prepare files, Map sample information, Find primers,
+The steps have the same names in all three. In Galaxy they are: Prepare files, Map sample information, Find primers,
 Find method details, values for the whole project, Add DNA results and build the workbook, FAIRe-fier.
 
 ## The steps

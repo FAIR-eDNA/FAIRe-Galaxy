@@ -49,6 +49,17 @@ The script prints `STOPPED:` and the reason when something needs fixing, and exi
 Give each `table` change a `--reason`; corrections are logged in `faire_work/table/corrections.tsv`
 and listed in the handover.
 
+### Corrections for the additional checks
+
+- A sample name typed twice: `table set COLUMN --value NEW --where 'COLUMN=OLD' --nth 2`.
+- Controls named but not marked: `table add-column "Sample type"`, then `table set` with
+  `--where "Sample ID~^Blank"`, and a `Control type` column the same way.
+- Notes that describe the whole study: `table drop-column`, then record what FAIRe needs from them
+  with `set`.
+- Dates that read either way: ask, then `start --date_order dmy` or `mdy`.
+- qPCR results with no assay name on each row:
+  `table add-column assay_name --file RESULTS.csv --template '{Assay}{machine}'`.
+
 ## Methods and primers
 
 | Command | What it does |

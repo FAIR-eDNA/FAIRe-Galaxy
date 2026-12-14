@@ -2335,7 +2335,8 @@ def cmd_summary(args):
             L.append(f'- Commonly confused term to double-check: {short(e, 300)}')
     else:
         L.append('- The workbook has not been written in this session. Load the review sheet, the method details '
-                 'review sheet and project_values.tsv into Add DNA results and build the workbook (Shiny app or Galaxy), with the '
+                 'review sheet and project_values.tsv into the step Add DNA results and build the workbook, in the FAIRe tools app on '
+                 'your computer (https://github.com/FAIR-eDNA/FAIRe-Galaxy#start-with-the-shiny-app) or in Galaxy, with the '
                  'full sample table and OTU tables.')
     c = s.get('checked')
     if c and c.get('ran'):
@@ -2345,8 +2346,8 @@ def cmd_summary(args):
                      'filled yellow (warning) or red (error), each extra column blue (a note), with a note on the '
                      'cell giving the message.')
     else:
-        L.append('- FAIRe-fier has NOT been run on this workbook in this session. Run it in the Shiny app or Galaxy '
-                 'before sharing the data.')
+        L.append('- FAIRe-fier, the FAIRe checking tool, has NOT been run on this workbook in this session. Run it in the FAIRe '
+                 'tools web page (https://fair-edna.github.io/FAIRe-Galaxy/), the FAIRe tools app or Galaxy before sharing the data.')
     conv = s.get('converted') or {}
     if conv:
         L += ['', '## Conversions', '']
@@ -2358,7 +2359,8 @@ def cmd_summary(args):
           '- Open the workbook and check it, especially the values marked for checking and the terms still empty.',
           '- Keep the review sheet: give it as the earlier review if you map a changed or larger table later.',
           '- To share the data: FAIRe2MDT (GBIF), edna2obis (OBIS and GBIF), FAIRe2ENA or FAIRe2NCBI (sequence '
-          'archives), in the FAIRe tools Shiny app or the Galaxy eDNA Lab.', '',
+          'archives), in the FAIRe tools app on your computer or the Galaxy eDNA Lab '
+          '(https://github.com/FAIR-eDNA/FAIRe-Galaxy#four-ways-to-use-the-tools).', '',
           '## Files', ''] + [f'- {c}' for c in copies]
     (h / 'README.md').write_text('\n'.join(L) + '\n', encoding='utf-8')
     zpath = w / f"{s.get('project_id') or 'faire'}_handover.zip"

@@ -119,7 +119,12 @@ cannot run code, so use advisor mode."*
    the review sheets, the sense check page, logs, converted files and a README of provenance. Uploading stays with them.
 
 If the assistant cannot run code, it follows `references/advisor-mode.md`: the researcher runs the
-tools in the Shiny app or Galaxy, and the assistant helps with each decision.
+tools in the web page, the Shiny app or Galaxy, and the assistant helps with each decision.
+
+The skill is written for researchers who use it, not for the people who build it. The assistant
+runs the tools out of sight, names a tool only with what it does, makes the technical choices itself
+and asks only what a researcher can answer from their study. It does this for everyone, including
+the tools' own developers, so testing it shows what a researcher would see.
 
 ## What is in it
 

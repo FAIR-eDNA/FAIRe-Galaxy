@@ -81,6 +81,10 @@ Always ask the question that tells these apart, however strong the match:
   material sampled (water, soil, dust). `set` stops on an identifier that is not in ENVO or does not
   match its label, and notes a class from an unusual branch. A newer ENVO release may have terms the
   bundled one lacks; the researcher can check https://www.ebi.ac.uk/ols4/ontologies/envo.
+  Search before proposing: `envo WORDING ... --term env_medium`, with several wordings (the
+  material, the place, synonyms, a broader word: `envo dust "house dust" particulate`). Show the
+  closest few with their definitions and narrower terms, and propose the most specific class the
+  study supports.
 - **People and contacts**: only as the researcher gives them. recordedBy lists names separated by
   ` | `; project_contact is an email.
 
