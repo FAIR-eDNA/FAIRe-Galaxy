@@ -100,6 +100,9 @@ any chat.
 | Claude, added as a skill; ChatGPT; coding assistants | [faire-dataset.zip](https://github.com/FAIR-eDNA/FAIRe-Galaxy/releases/latest/download/faire-dataset.zip) |
 | Microsoft 365 Copilot | [faire-dataset-copilot.zip](https://github.com/FAIR-eDNA/FAIRe-Galaxy/releases/latest/download/faire-dataset-copilot.zip) |
 
+Use these files, not the *Source code* zips on the release page: those hold the whole repository, and
+an assistant finds no skill in them.
+
 **2. Add it to your assistant.** Your subscription and your organisation's settings decide whether you
 can add skills.
 
