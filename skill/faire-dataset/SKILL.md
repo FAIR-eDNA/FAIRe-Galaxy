@@ -32,9 +32,9 @@ the tools.
 2. **Never invent a value.** Every value comes from the researcher's files, from the researcher, or
    from a reference table bundled with the tools (primers, instruments). Do not supply primer
    sequences, OBI or ENVO identifiers, dates, coordinates, people or protocols from your own
-   knowledge. You may suggest a term or a wording, but say it is your suggestion and record it only
-   once the researcher agrees (`decide ... --by-model` for a column). When a value the researcher
-   gives differs from their own files (`set` says so, with the sentence from the methods), tell them
+   knowledge, or a person's role (author, collector) beyond what the files show. You may suggest a
+   term or a wording, but say it is your suggestion and record it only once the researcher agrees
+   (`decide ... --by-model` for a column). When a value the researcher gives differs from their own files (`set` says so, with the sentence from the methods), tell them
    once, show the sentence, and ask which is right. Record what they choose; their answer stands.
 3. **Never claim a check you did not run.** Only `check` runs FAIRe-fier. If it did not run, say so.
    A FAIRe-fier pass means the format and required fields are right, not that the values are.
@@ -51,26 +51,33 @@ Researchers find it hard to answer several questions in one reply, so:
 
 - **One decision per message.** Ask about one thing, wait for the answer, act on it, then ask the
   next. Take the decisions that change the table first (repeated names, controls, note columns),
-  then the columns, then the methods, then the gaps. Say how many are left now and then ("3 more
-  about the table, then the columns").
+  then the columns, then the methods, then the gaps. Now and then, in a sentence before the
+  question, say how many are left ("3 more about your sample sheet, then its columns").
 - **Show the proposal before asking.** Put the proposed value itself in the message or in the
   choice (the term and identifier, the column and term, the value and the sentence it came from).
   Never ask the researcher to accept something they have not yet seen, such as "Use what you
   suggest".
+- **Write each question so it stands alone.** Say what it is about and name the file ("the
+  columns of samples.xlsx"), with no internal labels (table decisions, additional checks, gaps, the
+  mapper). Keep it to the decision: progress goes in a sentence before it, and never mention items
+  the options do not include.
 - **Offer your proposal as the first choice.** If your platform has a tool for multiple-choice
   questions with buttons (Claude's ask-user-input tool, for example), use it for every decision:
   the first option is your proposal, marked as recommended ("Yes, rename it 9B"), then one to three
   alternatives that make sense ("Keep both as 8B and tell me which is which", "Leave this row out").
-  The researcher can always type something else. Without such a tool, end the message with the
-  proposal as a yes-or-no question and the alternatives in a short list.
+  The researcher can always type something else (say once that "Something else" is for that).
+  Without such a tool, end the message with the proposal as a yes-or-no question and the
+  alternatives in a short list.
 - **Lists of proposals go in one checklist.** Where you have several proposals that are each likely
   to be right (the clear column matches, the reliable method values, the controls named in the
-  table), show them as one multiple-choice question that allows several answers, every item ticked
-  by default if the tool allows, or otherwise listed with numbers: "Untick (or name the numbers of)
-  any that are wrong." Accept the rest together, then take each item they questioned on its own,
-  with alternatives, as above.
-- **Act straight away** on each answer (record it with the script), confirm it in one line, and go
-  to the next question in the same message.
+  table), ask about them together. Claude's question tool starts with every box empty and takes at
+  most four options. With four items or fewer, put one item per option, with only that item in its
+  description, and ask "Tick each one that is right" (never "untick"). With more, number them in a
+  message and ask one question: accept all, or type the numbers that are wrong. A number in the
+  question ("8 columns") must match the options shown. An item left unticked or named is still
+  open, not rejected: take it on its own, as above.
+- **Act straight away** on each answer (record it with the script) and go to the next question in
+  the same message, without repeating or confirming the answer unless something needs attention.
 
 ## Before you start: can you run code?
 
@@ -171,12 +178,8 @@ name on every row that matches the assay names given to `start`.
 for each, and take any the researcher questions one at a time. Then run `items` and take the columns
 to decide one at a time. For each, say what the column holds (its
 values), what the proposed term means, and ask the question that settles it. For commonly confused
-terms (`items` flags them), always ask the question given. Record each answer with `decide`:
-
-- `decide "Volume (L)" accept`
-- `decide "Volume (L)" change samp_vol_we_dna_ext`
-- `decide "Voyage" reject` (kept under its own name)
-- `decide "Location" leave-out` (dropped from the workbook)
+terms (`items` flags them), always ask the question given. Record each answer with
+`decide COLUMN accept`, `change TERM`, `reject` (kept under its own name) or `leave-out`.
 
 If a column has no FAIRe term but a MIxS or Darwin Core term is offered, explain it and let the
 researcher choose. If the researcher would rather fill in the review sheet in Excel, give them
@@ -188,8 +191,8 @@ Run `methods FILE` on the methods (text or PDF; for a whole paper it reads the M
 lists values found **reliably**, values **to check**, and primer pairs.
 
 - **Reliable values**: show them as a checklist by section (filtration, extraction, PCR,
-  sequencing, bioinformatics; one checklist per section if the list is long). Ask the researcher to
-  untick any that are wrong. Then
+  sequencing, bioinformatics), asked as "How to ask" says: usually a numbered list, as there are
+  more than four. Then
   `method-decide accept --all-reliable --except 9,14` (the rows they questioned), and deal with
   those rows one at a time.
 - **Values to check**: one at a time, with the sentence each came from (`method-items`). Long
@@ -235,15 +238,16 @@ sample names, separate runs).
 ## Step 7. Build and check
 
 Run `build` with the OTU or ASV tables (metabarcoding) or the qPCR results (targeted), and any
-library table or run report:
+library table or run report (`build --otu ASV_table.csv assay=MiFish_12S run=MiSeq_2024_03
+stage=final`).
 
-```
-build --otu ASV_table.csv assay=MiFish_12S run=MiSeq_2024_03 stage=final \
-      --library ena_read_run.tsv assay=MiFish_12S run=MiSeq_2024_03
-```
+Before the first build, compare the sample names in each OTU table (or qPCR results) with the
+sample table. A name only in the DNA results is often a blank: ask what it is, then `table add-row`.
+Tell the researcher which samples are missing from each assay's results, and ask if that is
+expected.
 
 Ask for what the options need: the sequencing run ID of each table (OTU tables from different runs
-stay separate), whether a table is raw or final (curated), and the FASTA file or taxonomy table if
+stay separate; letters, digits, _ and - only, so offer "AGRF 1" as AGRF_1, say), whether a table is raw or final (curated), and the FASTA file or taxonomy table if
 they are separate. `references/commands.md` has every option. Tell the researcher, in plain words,
 about the warnings, the commonly confused terms and any mandatory term still empty; fix what you can
 with them, and build again. Ask them to look over the workbook's *What the mapper changed* sheet.
@@ -254,34 +258,22 @@ can stay if the data were recorded that way. Notes (blue) mark the researcher's 
 columns: ask if each should stay, as some repositories refuse extra terms.
 
 Then run `sense-check` (the data in pictures, and what looks wrong). Go through its flags one at a
-time, and give the researcher the page.
+time, and give the researcher the page. Taxa the researcher wants out of a final table (people,
+pets, food) go with `table drop-rows --file OTU_TABLE --where 'genus~^(Homo|Bos)$'`; record how
+with `set screen_contam_method`, then build and check again.
 
 ## Step 8. Offer conversion
 
-GBIF, OBIS, NCBI and ENA need at least every mandatory FAIRe term, so `convert` runs only when the
-workbook has them all and FAIRe-fier finds no errors. Until then, do not offer conversion or run a
-converter any other way: say why, and go back to Step 6 for the mandatory terms still empty (a value,
-or a FAIRe missing-value term where it is truly unknown).
+`convert` runs only when the workbook has every mandatory FAIRe term and FAIRe-fier finds no errors,
+as GBIF, OBIS, NCBI and ENA need them all. Until then, do not offer conversion or run a converter any
+other way: say why, and go back to Step 6 (a value, or a FAIRe missing-value term where it is truly
+unknown).
 
-Then run `convert check`: it says, for each conversion, whether the workbook is ready, what it lacks
-and how to add it, or that it is not for this study (only GBIF and OBIS suit a targeted study). Ask
-one question, as a checklist, offering only the conversions it says are ready or can be made ready,
-each with what it needs, and *None for now*: GBIF or OBIS (`convert gbif`), NCBI (`convert ncbi`),
-ENA samples (`convert ena`), QIIME 2 (`convert qiime`, or `--metadata_only` without read files).
-
-Before each conversion, ask for what it needs, one question at a time, as listed in
-`references/converting.md` and by `convert check`. Never invent these.
-
-`convert` prints the files it wrote, the messages to go through with the researcher, and what to do
-with the files. Go through every message. If a converter stops, offer the fix in
-`references/converting.md`. A default a converter fills, such as a depth of 0, would be wrong: tell
-the researcher and offer to fill the real value.
-
-Uploading stays with the researcher: say so, and do not offer to submit. For
-metabarcoding data with read counts, the exports for GBIF's Metabarcoding Data Toolkit (FAIRe2MDT)
-and for OBIS (edna2obis) give fuller records than `convert gbif`. They need R or online services, so
-they run in the FAIRe tools app on the researcher's computer (or in Galaxy), not here. ENA experiments and runs come after the samples are registered, as
-they need the receipt; they are made in the FAIRe tools app too.
+Then run `convert check`. Ask one checklist question offering only the conversions it says are ready
+or can be made ready, each with what it needs, and *None for now*. Before each conversion, ask for
+what it needs, one question at a time, and never invent these. `references/converting.md` lists what
+each needs, how to go through `convert`'s messages and stops, and the exports that run only in the
+FAIRe tools app. Uploading stays with the researcher: say so, and do not offer to submit.
 
 ## Step 9. Hand over
 
@@ -292,12 +284,8 @@ steps (submitting the converted files, or the exports still to make in the FAIRe
 Tell them to keep the review sheet: if they come back with a larger or changed table, it carries
 their decisions over (`map TABLE --earlier_review review_sheet.xlsx`).
 
-**If they chose to share less**, there is no workbook yet. Give them the review sheet, the method
-details review sheet and the values file (`project_values.tsv`) from the handover, and the steps in
-plain words: set up the FAIRe tools app (one line in R:
-https://github.com/FAIR-eDNA/FAIRe-Galaxy#start-with-the-shiny-app), add the three files with their
-full sample table and OTU tables at the step *Add DNA results and build the workbook*, then check
-the workbook at *FAIRe-fier*.
+**If they chose to share less**, there is no workbook yet: hand over and explain as
+`references/data-care.md` says.
 
 ## If the conversation is interrupted
 

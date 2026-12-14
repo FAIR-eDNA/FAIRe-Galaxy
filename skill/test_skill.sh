@@ -52,6 +52,11 @@ $S --work "$W" table add-row --cells "Sample ID=Extbl19_4" "Sample type=negative
 for c in "Collected by" "Filtered by" "Information:"; do $S --work "$W" table drop-column "$c" --reason notes > /dev/null; done
 $S --work "$W" table add-column Country --value Australia > /dev/null
 $S --work "$W" map --again > /dev/null
+# a clear match the researcher accepts counts as their decision, and still does after map --again
+$S --work "$W" decide Country accept > /dev/null
+$S --work "$W" map --again > /dev/null
+grep -q "1 decided by the researcher (1 of them clear matches accepted)" <<< "$($S --work "$W" items --all | tail -1)" \
+    || { echo "FAIL day-night: items does not count a clear match the researcher accepted"; fail=1; }
 $S --work "$W" methods "$D/methods.txt" > /dev/null
 $S --work "$W" method-decide accept --all-reliable --except 9 > /dev/null
 $S --work "$W" method-decide reject --row 9 > /dev/null
@@ -90,6 +95,20 @@ grep -q "samp_vol_we_dna_ext:" <<< "$gaps" || { echo "FAIL day-night: gaps --rec
 ! grep -q "probeReporter" <<< "$gaps" || { echo "FAIL day-night: gaps --recommended lists qPCR probe terms"; fail=1; }
 $S --work "$W" set samp_vol_we_dna_ext 500 --source "methods: half of each 1 L filter was extracted" > /dev/null
 $S --work "$W" set samp_vol_we_dna_ext_unit mL > /dev/null
+# taxa the researcher leaves out (likely contaminants, say) come out of a copy of the OTU table, in a
+# session of its own so the workbook below keeps every taxon
+X="$out/daynight_droprows"; rm -rf "$X"
+$S --work "$X" start --assay_type metabarcoding --assays 16S_Fish --project_id DropRows > /dev/null
+dropped=$($S --work "$X" table drop-rows --file "$D/Day_night_16S_LCA_output.txt" --where 'genus~^(Trachinops|Notolabrus)$' \
+    --reason "taxa left out")
+if grep -q "9 row(s) removed" <<< "$dropped" \
+   && ! cut -f6 "$X/table/Day_night_16S_LCA_output_corrected.txt" | grep -qx -E "Trachinops|Notolabrus" \
+   && grep -q "9 row(s) removed" "$X/table/corrections.tsv"; then
+    echo "ok   day-night: drop-rows removes taxa from a copy of an OTU table, and logs it"
+else echo "FAIL day-night: drop-rows"; fail=1; fi
+if $S --work "$X" table drop-rows --file "$D/Day_night_16S_LCA_output.txt" > /dev/null 2>&1; then
+    echo "FAIL day-night: drop-rows ran without --where"; fail=1
+fi
 $S --work "$W" build \
     --otu "$D/Day_night_16S_LCA_output.txt" assay=16S_Fish run=AGRF_NovaSeq6000_SP sequences="$D/Day_night_16S_ASV.fasta" \
     --otu "$D/Day_night_COI_LCA_output.txt" assay=COI_Leray run=AGRF_NovaSeq6000_SP sequences="$D/Day_night_COI_ASV.fasta" \

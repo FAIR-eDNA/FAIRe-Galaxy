@@ -10,10 +10,13 @@ file has the background to it, and what to do when the researcher chooses to sha
   form, so coordinates can be rounded or replaced with made-up values of the same form.
 - Corrections you make with `table` change only the copy here. Tell the researcher each correction
   so they can make it in their own file too (the handover README lists them under the session log).
-- Skip `build` and `check`. At the end, hand over the review sheet, the method details review sheet
-  and the values file, and give the steps for building the workbook in the FAIRe tools app on their
-  own computer (SKILL.md Step 9). Describe the app by what it is (a free program that needs R and
-  Python), as the researcher may not know R, Shiny or Galaxy.
+- Skip `build` and `check`. At the end (SKILL.md Step 9), there is no workbook yet. Give the
+  researcher the review sheet, the method details review sheet and the values file
+  (`project_values.tsv`) from the handover, and the steps in plain words: set up the FAIRe tools app
+  (one line in R: https://github.com/FAIR-eDNA/FAIRe-Galaxy#start-with-the-shiny-app), add the three
+  files with their full sample table and OTU tables at the step *Add DNA results and build the
+  workbook*, then check the workbook at *FAIRe-fier*. Describe the app by what it is (a free program
+  that needs R and Python), as the researcher may not know R, Shiny or Galaxy.
 
 ## Data that should be generalised in the published record
 

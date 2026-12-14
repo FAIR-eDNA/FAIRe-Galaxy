@@ -13,7 +13,8 @@ Steps, in order (python faire_session.py STEP --help for each):
   start          record the study's settings (assay type, sample types, assays, project ID ...)
   identify       say what each uploaded file is and where it goes
   map            propose FAIRe terms for the columns of the sample table
-  table          correct a copy of the sample table (the original is never changed)
+  table          correct a copy of the sample table, or of another table such as an OTU table (the
+                 original is never changed)
   items          list the columns still to decide, with the facts needed to decide them
   decide         record the researcher's decision on one column
   load-review    take back a review sheet the researcher filled in themselves
@@ -514,6 +515,11 @@ def show_review(w, s, only_open=True, brief=False):
     accepted = [r for r in rows if r.get("Reviewer's decision") == 'Accept' and r.get("Mapper's call") == 'accept']
     open_rows = [r for r in rows if not r.get("Reviewer's decision")]
     decided = [r for r in rows if r.get("Reviewer's decision") and r not in accepted]
+    # Columns the researcher has decided with decide (kept in decisions.tsv, which map --again leaves in place):
+    # a clear match they accepted counts as theirs, not only the mapper's.
+    by_researcher = researcher_decided(w)
+    confirmed = [r for r in accepted if str(r['Input term']).strip() in by_researcher]
+    accepted_only = [r for r in accepted if r not in confirmed]
     if brief:
         if accepted:
             examples = table_examples(s)
@@ -571,7 +577,22 @@ def show_review(w, s, only_open=True, brief=False):
                 print(f"  - {r['check']}: {short(r['columns'], 60)}; {short(r['rows'], 120)}. "
                       f"{short(r['what_to_do'], 260)}")
     n_open = len(open_rows)
-    print(f"\n{len(rows)} columns: {len(accepted)} accepted by the mapper, {len(decided)} decided, {n_open} still to decide.")
+    print(f"\n{len(rows)} columns: {len(confirmed) + len(decided)} decided by the researcher"
+          + (f" ({len(confirmed)} of them clear matches accepted)" if confirmed else '')
+          + f", {len(accepted_only)} clear matches not yet confirmed, {n_open} still to decide.")
+
+
+def researcher_decided(w):
+    """The columns with a decision recorded by decide, from the session's decisions.tsv."""
+    f = w / 'map' / 'decisions.tsv'
+    if not f.exists():
+        return set()
+    out = set()
+    for line in f.read_text(encoding='utf-8').splitlines():
+        parts = line.split('\t')
+        if len(parts) > 1 and parts[1].strip():
+            out.add(parts[1].strip())
+    return out
 
 
 def cmd_items(args):
@@ -675,6 +696,13 @@ def cmd_load_review(args):
                                  'FILE to carry its decisions over); --force loads it anyway.')
             print('Warning: ' + msg)
     shutil.copy(src, target)
+    if args.kind == 'columns':   # the researcher's own decisions, so the counts show them as theirs
+        with open(w / 'map' / 'decisions.tsv', 'a', encoding='utf-8', newline='') as f:
+            for r in review_rows(w):
+                if r.get("Reviewer's decision"):
+                    f.write('\t'.join([dt.datetime.now().isoformat(timespec='seconds'), str(r['Input term']),
+                                       str(r["Reviewer's decision"]), str(r.get('Replacement FAIRe term') or ''),
+                                       f'researcher (review sheet {src.name})']) + '\n')
     log_event(w, 'load-review', f'{args.kind}: {src.name}')
     print(f'Loaded {src.name} as the {"column" if args.kind == "columns" else "method details"} review.')
     return cmd_items(argparse.Namespace(work=args.work, all=False)) if args.kind == 'columns' else \
@@ -767,6 +795,14 @@ class EditableTable:
                 del r[j]
         del self.head[j]
 
+    def drop_rows(self, rows):
+        """Removes the given rows (0-based, below the header), last first so the others keep their places."""
+        for i in sorted(rows, reverse=True):
+            if self.excel:
+                self.ws.delete_rows(self.header_row + 1 + i)
+            else:
+                del self.rows[i]
+
     def add_row(self):
         if self.excel:
             return self.n()
@@ -857,6 +893,11 @@ def cmd_table(args):
         if tab.excel:
             tab.ws.cell(tab.header_row, j + 1).value = args.value
         what = f"column '{args.column}' renamed '{args.value}'"
+    elif args.action == 'drop-rows':
+        if not args.where:
+            raise Stop("drop-rows needs --where, so only the intended rows go (such as --where 'genus~^(Homo|Bos)$').")
+        tab.drop_rows(rows)
+        what = f'{len(rows)} row(s) removed{where}'
     elif args.action == 'add-row':
         i = tab.add_row()
         given = []
@@ -2434,11 +2475,13 @@ def main(argv=None):
     p.set_defaults(fn=cmd_identify)
 
     p = sub.add_parser('table', help='correct a copy of the sample table (the original is never changed)')
-    p.add_argument('action', choices=['set', 'add-column', 'drop-column', 'rename-column', 'add-row'])
+    p.add_argument('action', choices=['set', 'add-column', 'drop-column', 'rename-column', 'add-row', 'drop-rows'])
     p.add_argument('column', nargs='?', help='the column to set, add or drop')
     p.add_argument('--value', help='the value to write')
     p.add_argument('--where', help="rows to change: 'COLUMN=VALUE' (exact) or 'COLUMN~PATTERN' (regular expression)")
     p.add_argument('--nth', type=int, help='only the nth row that matches --where (1 for the first)')
+    # drop-rows removes the rows that match --where, such as taxa the researcher treats as contaminants in a
+    # copy of an OTU table (--file)
     p.add_argument('--cells', nargs='+', help="for add-row: 'COLUMN=VALUE' for each cell to fill")
     p.add_argument('--template', help="a value made from each row's cells, such as '{Assay}{machine}'")
     p.add_argument('--all', action='store_true', help='for set: change every row')
