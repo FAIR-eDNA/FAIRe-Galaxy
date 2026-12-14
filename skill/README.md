@@ -24,7 +24,9 @@ Download the zip for your assistant from the latest release of this repository:
   the same files with `SKILL.md` at the top of the zip, for Microsoft 365 Copilot.
 
 Each [release](https://github.com/FAIR-eDNA/FAIRe-Galaxy/releases) carries all three, built from that
-release's code. Then follow the steps for your assistant below, and [start a chat](#using-it).
+release's code. Then follow the steps for your assistant below, and [start a chat](#using-it). The two
+*Source code* zips that GitHub adds to every release hold the whole repository, and an assistant finds
+no skill in them.
 
 The skill does not update itself. When a session starts, it checks GitHub for a newer release, and the
 assistant tells you if there is one: download it here and replace the skill you added. Many chat
@@ -185,9 +187,12 @@ converters (`tools/faire2dwc`, `faire2ncbi`, `faire2ena`, `faire2qiime`), makes
 in a temporary folder on first use. Rebuild after any change to the tools, so the package and the
 Galaxy tools stay the same. The zip is about 1 MB.
 
-When a release is published on GitHub, the workflow `.github/workflows/skill_release.yaml` builds
-both zips from the release's code and attaches them to it, which is where *Download the skill*
-links to.
+The workflow `.github/workflows/skill_release.yaml` builds the three zips from a release's code,
+tests them and attaches them to the release, which is where *Download the skill* links to. To make a
+release, write it on GitHub and save it as a draft, then run the workflow (Actions > *Build and
+publish the skill*) with the draft's tag: it publishes the release once the zips are attached, so the
+release never appears without them. A release published straight away gets its zips a minute or two
+later, and until then the download links fail.
 
 ## Testing
 

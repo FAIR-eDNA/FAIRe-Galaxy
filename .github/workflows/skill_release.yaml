@@ -1,9 +1,16 @@
-# Builds the AI assistant skill (skill/build_skill.py) and attaches the three zips to a release, so that
-# skill/README.md can link to them under releases/latest/download/, and adds a line to the release notes
-# that points to the steps for adding and using it. Runs when a release is
-# published; run it by hand (Actions > Attach the skill to a release) to attach the zips to an
-# existing release.
-name: Attach the skill to a release
+# Builds the AI assistant skill (skill/build_skill.py), attaches the three zips to a release, adds a
+# line to the release notes that points to the steps for adding and using it, and publishes the
+# release, so the release never appears without its zips and skill/README.md's links under
+# releases/latest/download/ always work.
+#
+# To make a release: write it on GitHub and choose *Save draft* (not *Publish release*). Then run this
+# workflow from Actions > Build and publish the skill, with the draft's tag. It builds and tests the
+# skill from the draft's commit, attaches the zips and publishes the release.
+#
+# A release published straight away still gets its zips, attached by the same workflow a minute or two
+# later; until then, the latest release has no zips and the download links fail. Running the workflow by
+# hand on a published release attaches the zips again.
+name: Build and publish the skill
 
 on:
   release:
@@ -11,7 +18,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Tag of the release to attach the zips to
+        description: Tag of the release (a draft, or one already published)
         required: true
 
 permissions:
@@ -22,10 +29,34 @@ jobs:
     runs-on: ubuntu-latest
     env:
       TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
     steps:
+      # A draft's tag does not exist until the release is published, so the commit to build is the
+      # draft's target, fixed to a commit here so that the tag is made on the commit that was built.
+      # GitHub finds a draft only by its ID (releases/tags/TAG answers 404 for a draft)
+      - name: Find the release and its commit
+        id: release
+        run: |
+          rel=$(gh api "repos/$GH_REPO/releases" --paginate --jq ".[] | select(.tag_name == \"$TAG\")")
+          if [ -z "$rel" ]; then
+            echo "No release, draft or published, has the tag $TAG" >&2
+            exit 1
+          fi
+          draft=$(jq -r .draft <<< "$rel")
+          if git ls-remote --exit-code --tags "https://github.com/$GH_REPO" "refs/tags/$TAG" > /dev/null; then
+            ref="$TAG"
+          else
+            target=$(jq -r .target_commitish <<< "$rel")
+            ref=$(gh api "repos/$GH_REPO/commits/$target" --jq .sha)
+          fi
+          echo "id=$(jq -r .id <<< "$rel")" >> "$GITHUB_OUTPUT"
+          echo "draft=$draft" >> "$GITHUB_OUTPUT"
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          echo "Release $TAG (draft: $draft), building $ref"
       - uses: actions/checkout@v4
         with:
-          ref: ${{ env.TAG }}
+          ref: ${{ steps.release.outputs.ref }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -35,8 +66,6 @@ jobs:
           bash skill/test_skill.sh "$RUNNER_TEMP/skill_test"
           python skill/build_skill.py
       - name: Attach the zips to the release
-        env:
-          GH_TOKEN: ${{ github.token }}
         # A block scalar, so the line break is a real one: in a plain scalar the backslash and the folded
         # line break became part of the third file name, and the upload failed (v1.2.0 to v1.3.1).
         run: |
@@ -45,11 +74,17 @@ jobs:
       # Every release page points to the steps for adding and using the AI assistant, once
       - name: Point the release notes to the AI assistant steps
         env:
-          GH_TOKEN: ${{ github.token }}
+          ID: ${{ steps.release.outputs.id }}
         run: |
-          id=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq .id)
-          gh api "repos/$GITHUB_REPOSITORY/releases/$id" --jq '.body // ""' > body.md
+          gh api "repos/$GH_REPO/releases/$ID" --jq '.body // ""' > body.md
           if ! grep -q 'start-with-the-ai-assistant' body.md; then
-            printf '\n\n**AI assistant:** to install and use it, see [Start with the AI assistant](https://github.com/%s#start-with-the-ai-assistant) in the README.\n' "$GITHUB_REPOSITORY" >> body.md
-            gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$id" -F body=@body.md > /dev/null
+            printf '\n\n**AI assistant:** to install and use it, see [Start with the AI assistant](https://github.com/%s#start-with-the-ai-assistant) in the README.\n' "$GH_REPO" >> body.md
+            gh api -X PATCH "repos/$GH_REPO/releases/$ID" -F body=@body.md > /dev/null
           fi
+      # Only once the zips are attached. The tag is made on the commit that was built. Publishing with
+      # the workflow's own token does not start this workflow again.
+      - name: Publish the release
+        if: steps.release.outputs.draft == 'true'
+        run: |
+          gh release edit "$TAG" --target "${{ steps.release.outputs.ref }}" --draft=false
+          echo "Published $TAG with the three zips"
