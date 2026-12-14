@@ -89,16 +89,46 @@ more.
 ### Start with the AI assistant
 
 The AI assistant is a skill: a set of instructions and scripts that an AI chat assistant follows to
-take you through the same steps, in conversation. Download the zip for your assistant from the
-[latest release](https://github.com/FAIR-eDNA/FAIRe-Galaxy/releases/latest), add it to Claude,
-ChatGPT or Microsoft 365 Copilot (your subscription and your organisation's settings decide whether
-you can), then attach your sample sheet, OTU tables and methods and ask for a FAIRe workbook. It asks
-you about each decision the tools leave to a person, and runs the same checks and exports.
+take you through the same steps, in conversation. You add it to your assistant once, then use it in
+any chat.
+
+**1. Download the zip for your assistant** (each is built from the latest release):
+
+| Your assistant | Download |
+|---|---|
+| Claude, added as a plugin | [faire-dataset-plugin.zip](https://github.com/FAIR-eDNA/FAIRe-Galaxy/releases/latest/download/faire-dataset-plugin.zip) |
+| Claude, added as a skill; ChatGPT; coding assistants | [faire-dataset.zip](https://github.com/FAIR-eDNA/FAIRe-Galaxy/releases/latest/download/faire-dataset.zip) |
+| Microsoft 365 Copilot | [faire-dataset-copilot.zip](https://github.com/FAIR-eDNA/FAIRe-Galaxy/releases/latest/download/faire-dataset-copilot.zip) |
+
+**2. Add it to your assistant.** Your subscription and your organisation's settings decide whether you
+can add skills.
+
+- **Claude** (web, desktop or mobile app): turn on *Settings > Capabilities > Code execution and file
+  creation*. Then either choose **Plugins** in the left-hand menu, *Add > Upload plugin*, and upload
+  `faire-dataset-plugin.zip`; or choose *Customize > Skills*, **+**, *Create skill > Upload a skill*,
+  and upload `faire-dataset.zip`. Use whichever your account shows.
+- **ChatGPT** (paid plans): in *Skills*, choose *Create > Upload from your computer* and upload
+  `faire-dataset.zip`.
+- **Microsoft 365 Copilot**: in Agent Builder, create an agent, turn on *Code interpreter*, and add
+  the skill by uploading `faire-dataset-copilot.zip`.
+- **Coding assistants** (Claude Code, Codex, GitHub Copilot in VS Code, Gemini CLI): unzip
+  `faire-dataset.zip` and copy the `faire-dataset` folder into the assistant's skills folder, such as
+  `.claude/skills/`.
+
+[Setting up the AI assistant](skill/README.md#setting-it-up), in the skill's README, has more on each.
+
+**3. Start a chat.** Attach your files (sample sheet, OTU tables or qPCR results, and methods, as many
+as you have) and ask something simple, such as:
+
+> *Help me create a FAIRe workbook from my eDNA data files.*
+
+You don't need to know the FAIRe terms or the tools. The assistant guides you through the process with
+questions: it works out what your files hold, asks about each decision the tools leave to a person,
+builds the workbook, checks it, and offers to convert it for GBIF, OBIS, NCBI or ENA.
 
 Your files go to the AI company that runs the assistant, so use it only for data you may share with
 that company. So far it has run whole sessions in Claude; in Microsoft 365 Copilot it installs and
-sets up, but a whole session has not been tried. [Setting up the AI
-assistant](skill/README.md#setting-it-up), in the skill's README, gives the steps for each assistant.
+sets up, but a whole session has not been tried.
 
 ## The tools
 

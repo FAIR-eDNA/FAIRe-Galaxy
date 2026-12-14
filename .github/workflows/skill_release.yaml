@@ -1,5 +1,6 @@
 # Builds the AI assistant skill (skill/build_skill.py) and attaches the three zips to a release, so that
-# skill/README.md can link to them under releases/latest/download/. Runs when a release is
+# skill/README.md can link to them under releases/latest/download/, and adds a line to the release notes
+# that points to the steps for adding and using it. Runs when a release is
 # published; run it by hand (Actions > Attach the skill to a release) to attach the zips to an
 # existing release.
 name: Attach the skill to a release
@@ -41,3 +42,14 @@ jobs:
         run: |
           gh release upload "$TAG" skill/dist/faire-dataset.zip skill/dist/faire-dataset-plugin.zip \
             skill/dist/faire-dataset-copilot.zip --clobber
+      # Every release page points to the steps for adding and using the AI assistant, once
+      - name: Point the release notes to the AI assistant steps
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq .id)
+          gh api "repos/$GITHUB_REPOSITORY/releases/$id" --jq '.body // ""' > body.md
+          if ! grep -q 'start-with-the-ai-assistant' body.md; then
+            printf '\n\n**AI assistant:** to install and use it, see [Start with the AI assistant](https://github.com/%s#start-with-the-ai-assistant) in the README.\n' "$GITHUB_REPOSITORY" >> body.md
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$id" -F body=@body.md > /dev/null
+          fi

@@ -24,7 +24,7 @@ Download the zip for your assistant from the latest release of this repository:
   the same files with `SKILL.md` at the top of the zip, for Microsoft 365 Copilot.
 
 Each [release](https://github.com/FAIR-eDNA/FAIRe-Galaxy/releases) carries all three, built from that
-release's code. Then follow the steps for your assistant below.
+release's code. Then follow the steps for your assistant below, and [start a chat](#using-it).
 
 The skill does not update itself. When a session starts, it checks GitHub for a newer release, and the
 assistant tells you if there is one: download it here and replace the skill you added. Many chat
@@ -52,7 +52,7 @@ Trials so far:
      `faire-dataset-plugin.zip` (the skill packaged as a plugin);
    - or *Customize > Skills*, then **+**, *Create skill > Upload a skill*, and upload
      `faire-dataset.zip`.
-3. In a new chat, ask for it, for example: *"Help me make a FAIRe dataset from my eDNA data."*
+3. In a new chat, attach your files and ask for it, as in [Using it](#using-it), below.
 
 Claude limits a skill's description to 200 characters; this one has 179.
 
@@ -60,7 +60,8 @@ Claude limits a skill's description to 200 characters; this one has 179.
 
 In *Skills*, choose *Create > Upload from your computer* and upload the zip. Skills need a paid
 plan; in business and enterprise workspaces an administrator may also need to allow skills and skill
-uploads. ChatGPT runs the scripts in its own Python workspace. Not yet tried.
+uploads. ChatGPT runs the scripts in its own Python workspace. Then start a chat as in [Using
+it](#using-it). Not yet tried.
 
 ### Microsoft 365 Copilot
 
@@ -75,7 +76,8 @@ Skills are added to a declarative agent, made in Agent Builder:
    frontmatter, and instructions under 20,000 characters; the build checks all of these.
 
 This needs a Microsoft 365 Copilot licence, and an organisation can turn off skills or agent
-building; ask your IT team if the options above are missing. Once it can be added, the first thing to
+building; ask your IT team if the options above are missing. To use it, open the agent and start a
+chat as in [Using it](#using-it). Once it can be added, the first thing to
 check is whether the agent's code interpreter runs the skill's scripts. If it does not, the assistant
 falls back to advisor mode, which still works.
 
@@ -84,13 +86,24 @@ falls back to advisor mode, which still works.
 Unpack `faire-dataset.zip` and copy its `faire-dataset` folder into the assistant's skills folder (for example
 `.claude/skills/`, `.github/skills/` or `.agents/skills/` in a project). These run the scripts on the
 researcher's own computer, so the data stay there unless the assistant's model provider sees them in
-the conversation.
+the conversation. Open the project folder that holds your files and ask as in [Using it](#using-it).
 
 ### Any other chat
 
 Attach `SKILL.md`, `references/advisor-mode.md`, `references/data-care.md` and
 `references/faire-rules.md`, and start with: *"Follow SKILL.md to help me make a FAIRe dataset. You
 cannot run code, so use advisor mode."*
+
+## Using it
+
+Start a new chat, attach your files (sample sheet, OTU tables or qPCR results, and methods, as many as
+you have), and ask something simple, such as:
+
+> *Help me create a FAIRe workbook from my eDNA data files.*
+
+That is all you need to say. You don't need to know the FAIRe terms, the checklist or the tools: the
+assistant guides you through the process with questions, in plain words, and tells you what it is
+doing at each step.
 
 ## How a session goes
 
