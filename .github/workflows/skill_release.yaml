@@ -71,7 +71,9 @@ jobs:
         run: |
           gh release upload "$TAG" skill/dist/faire-dataset.zip skill/dist/faire-dataset-plugin.zip \
             skill/dist/faire-dataset-copilot.zip --clobber
-      # Every release page points to the steps for adding and using the AI assistant, once
+      # Every release page points to the steps for adding and using the AI assistant, once. Each change
+      # to a draft gives its tag name again: a draft's tag does not exist yet, and an edit without
+      # tag_name gave the v1.5.2 draft the name untagged-..., so the next step could not find it
       - name: Point the release notes to the AI assistant steps
         env:
           ID: ${{ steps.release.outputs.id }}
@@ -79,12 +81,16 @@ jobs:
           gh api "repos/$GH_REPO/releases/$ID" --jq '.body // ""' > body.md
           if ! grep -q 'start-with-the-ai-assistant' body.md; then
             printf '\n\n**AI assistant:** to install and use it, see [Start with the AI assistant](https://github.com/%s#start-with-the-ai-assistant) in the README.\n' "$GH_REPO" >> body.md
-            gh api -X PATCH "repos/$GH_REPO/releases/$ID" -F body=@body.md > /dev/null
+            gh api -X PATCH "repos/$GH_REPO/releases/$ID" -f tag_name="$TAG" -F body=@body.md > /dev/null
           fi
-      # Only once the zips are attached. The tag is made on the commit that was built. Publishing with
-      # the workflow's own token does not start this workflow again.
+      # Only once the zips are attached, by the release's ID, with the tag name given again. The tag is
+      # made on the commit that was built. Publishing with the workflow's own token does not start this
+      # workflow again.
       - name: Publish the release
         if: steps.release.outputs.draft == 'true'
+        env:
+          ID: ${{ steps.release.outputs.id }}
+          REF: ${{ steps.release.outputs.ref }}
         run: |
-          gh release edit "$TAG" --target "${{ steps.release.outputs.ref }}" --draft=false
-          echo "Published $TAG with the three zips"
+          gh api -X PATCH "repos/$GH_REPO/releases/$ID" -f tag_name="$TAG" -f target_commitish="$REF" \
+            -F draft=false --jq '"Published \(.tag_name) with \(.assets | length) files: \(.html_url)"'
