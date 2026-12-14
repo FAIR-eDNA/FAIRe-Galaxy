@@ -36,11 +36,12 @@ The script prints `STOPPED:` and the reason when something needs fixing, and exi
 | `table add-column NAME [--value V]` | Adds a column, empty or with V in every row. |
 | `table drop-column NAME` | Leaves a column out of the copy. |
 | `table add-row --cells 'COLUMN=VALUE' ...` | Adds a row, such as a blank that is in the OTU table but not the sample sheet. |
+| `table drop-rows --where 'COLUMN~PATTERN' [--file OTU_TABLE]` | Removes the rows that match `--where` from a copy (`--where` is required). With `--file`, takes taxa out of a copy of an OTU table, such as `--where 'genus~^(Homo\|Bos\|Canis)$'` for ASVs the researcher treats as contaminants; record how with `set screen_contam_method`. |
 | `table rename-column NAME --value NEW` | Renames a column. |
 | `table set COLUMN --template '{Assay}{machine}' --all` | Fills cells from other cells of the same row (also with `add-column`). `--all` changes every row. |
 | `table ... --file RESULTS.csv` | Corrects a copy of another table, such as qPCR results, in place of the sample table. `build` then uses the corrected copy when given the original's path. |
 | `new-table OTU_TABLE [--split REGEX] [--join SITES --on 'HERE=THERE'] [--columns ...] [--exclude ...]` | For a study with no sample table: starts one with a row for each sample column of the OTU table. `--split` breaks the names into columns with a regular expression of named groups, such as `'(?P<Code>[A-Z]+[0-9]*)-(?P<Replicate>[0-9]+)'`; `--join` adds the columns of a site table. Then add what the researcher knows with `table`, and run `map` with no table. |
-| `items [--all]` | The columns still to decide: values, candidate terms with their meanings, the mapper's reasoning, and the question for commonly confused terms. Then the additional checks. |
+| `items [--all]` | The columns still to decide: values, candidate terms with their meanings, the mapper's reasoning, and the question for commonly confused terms. Then the additional checks, and a count: columns decided by the researcher (with `decide` or a returned review sheet), clear matches not yet confirmed, and columns still to decide. |
 | `decide COLUMN accept` | Accepts the proposed term. |
 | `decide COLUMN change TERM [--by-model]` | Uses another FAIRe term (or a MIxS or Darwin Core term as listed, such as `phosphate (MIxS term)`). `--by-model` records that the researcher agreed with a term you suggested. |
 | `decide COLUMN reject` | Keeps the column under its own name, as a user-defined field. |

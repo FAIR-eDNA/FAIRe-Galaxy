@@ -1,5 +1,10 @@
 # What each conversion needs
 
+`convert check` says, for each conversion, whether the workbook is ready, what it lacks and how to add
+it, or that it is not for this study (only GBIF and OBIS suit a targeted study). The conversions are
+GBIF or OBIS (`convert gbif`), NCBI (`convert ncbi`), ENA samples (`convert ena`) and QIIME 2
+(`convert qiime`, or `--metadata_only` without read files).
+
 Ask for these before running `convert`, one question at a time, and never invent them. The options
 are listed in full in `references/commands.md` (Converting).
 
@@ -19,3 +24,17 @@ are listed in full in `references/commands.md` (Converting).
 If a converter stops, offer the fix: the value in the workbook (`set`, `build`, `check`), or the
 option (`--mandatory_fill` with a missing-value term the researcher chooses, `--duplicates_column`
 with a column that tells samples apart).
+
+## After each conversion
+
+`convert` prints the files it wrote, the messages to go through with the researcher, and what to do
+with the files. Go through every message. A default a converter fills, such as a depth of 0, would be
+wrong: tell the researcher and offer to fill the real value.
+
+## Exports made in the FAIRe tools app
+
+For metabarcoding data with read counts, the exports for GBIF's Metabarcoding Data Toolkit
+(FAIRe2MDT) and for OBIS (edna2obis) give fuller records than `convert gbif`. They need R or online
+services, so they run in the FAIRe tools app on the researcher's computer (or in Galaxy), not here.
+ENA experiments and runs come after the samples are registered, as they need the receipt; they are
+made in the FAIRe tools app too.
