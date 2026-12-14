@@ -1,8 +1,6 @@
 <tool id="faire_sense_check" name="FAIRe sense check" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="23.0" license="MIT">
     <description>FAIRe step 6: look over a FAIRe workbook in pictures, with a list of things that look wrong</description>
     <macros>
-        <token name="@TOOL_VERSION@">0.3.0</token>
-        <token name="@VERSION_SUFFIX@">0</token>
         <import>macros.xml</import>
         <import>faire_guide.xml</import>
     </macros>

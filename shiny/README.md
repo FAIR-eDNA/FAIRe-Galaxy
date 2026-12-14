@@ -171,7 +171,7 @@ it converts each on its own and names its files by assay, as `tests/conversions.
 FAIRe2QIIME's own test workbook. The Galaxy converters' help says what each needs from the workbook,
 and the assistant's `convert check` reports the same for its conversions.
 
-Version 0.21.0 (14 December 2026) goes with the sense check 0.3.0 and the new FAIRe remove taxa 0.1.0. Below
+Version 0.21.0 (14 December 2026) goes with the sense check 0.3.0 and the new FAIRe remove taxa 0.3.0 (at the sense check's version, as the two are one ToolShed repository). Below
 the sense check on the Check page, *Taxa to remove from the final tables* lists the taxa from people, pets
 or farm animals (by genus, so an ASV named only *Bos* is listed too) and those with reads in negative
 controls, none ticked. The person ticks the ones to remove, or types names, and the app takes them out of

@@ -1,8 +1,6 @@
 <tool id="faire_remove_taxa" name="FAIRe remove taxa" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="23.0" license="MIT">
     <description>FAIRe step 6: take taxa you choose, such as likely contaminants, out of a workbook's final OTU tables</description>
     <macros>
-        <token name="@TOOL_VERSION@">0.1.0</token>
-        <token name="@VERSION_SUFFIX@">0</token>
         <import>macros.xml</import>
         <import>faire_guide.xml</import>
     </macros>

@@ -27,7 +27,7 @@ from pathlib import Path
 
 import openpyxl
 
-__version__ = '0.1.0'
+__version__ = '0.3.0'
 
 SHEET = 'Taxa removed'
 RANKS = ['kingdom', 'phylum', 'class', 'order', 'family', 'genus']
