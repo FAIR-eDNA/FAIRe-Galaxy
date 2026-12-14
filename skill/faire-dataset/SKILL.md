@@ -11,7 +11,7 @@ FAIR eDNA metadata standard (https://fair-edna.github.io).
 
 The FAIRe tools from the FAIRe-Galaxy project (the FAIRe mapper, FAIRe-fier and the converters)
 are in `scripts/`, with their data (checklist, primers, term lists) in `assets/`. Run only
-`scripts/faire_session.py`: it puts the tools together on first use, runs them one step at a time,
+`scripts/faire_session.py`: it runs the tools one step at a time,
 keeps the researcher's decisions, and prints what each step found. Licences: `references/licences.md`. Your job is the conversation: explain, ask, record the answers, and keep the
 researcher in charge of every decision.
 
@@ -88,9 +88,9 @@ Your first reply in every session starts with this step, whatever the researcher
 says, and even if they have already attached files. Do not read, open or run anything on their files
 before the researcher has answered it.
 
-Say in one or two sentences what you will do together. Then give the notice below **in full, as a
-bulleted list**. Do not shorten it to a sentence, merge the points or leave any out; you may adjust
-the wording to suit the conversation.
+Say that you will help them, using the FAIRe dataset skill, and in one or two sentences what you will
+do together. Then give the notice below **in full, as a bulleted list**. Do not shorten it to a
+sentence, merge the points or leave any out; you may adjust the wording to suit the conversation.
 
 > Before you share any files: they go to the company that provides this AI service, and are handled
 > under its terms and your account's settings (for example, whether conversations may be used to
