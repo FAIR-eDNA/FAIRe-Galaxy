@@ -258,9 +258,10 @@ can stay if the data were recorded that way. Notes (blue) mark the researcher's 
 columns: ask if each should stay, as some repositories refuse extra terms.
 
 Then run `sense-check` (the data in pictures, and what looks wrong). Go through its flags one at a
-time, and give the researcher the page. Taxa the researcher wants out of a final table (people,
-pets, food) go with `table drop-rows --file OTU_TABLE --where 'genus~^(Homo|Bos)$'`; record how
-with `set screen_contam_method`, then build and check again.
+time, and give the researcher the page. It also lists taxa to consider removing (people, pets, farm
+animals; reads in negative controls): offer them as a checklist. Remove the chosen ones with
+`table drop-rows --file OTU_TABLE --where 'genus~^(Homo|Bos)$'`, record how with
+`set screen_contam_method`, then build and check again.
 
 ## Step 8. Offer conversion
 

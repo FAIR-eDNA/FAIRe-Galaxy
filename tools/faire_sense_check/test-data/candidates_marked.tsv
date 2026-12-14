@@ -1,0 +1,4 @@
+otu_sheet	assay	seq_id	taxon	why	reads_in_samples	reads_in_negative_controls	suggested	remove
+otuFinal_A1	A1	ASV3	Homo sapiens	people, pets or farm animals	100	0	yes	no
+otuFinal_A1	A1	ASV2	Trachurus novaezelandiae	in negative controls only	0	30	yes	yes
+otuFinal_A1	A1	ASV1	Sardinops sagax	in negative controls and in samples	1510	50	no	no

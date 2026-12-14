@@ -16,6 +16,28 @@ python faire_sense_check.py WORKBOOK.xlsx -o sense_check.html --flags flags.tsv 
 - **The PDF** (`--pdf`, needs WeasyPrint) is the flags and pictures laid out for A4, without the
   tables behind them. Printing the page from a browser gives the same layout.
 - **The flags** (`--flags`) are a tab-separated table of level, area and message.
+- **The taxa to consider removing** (`--candidates`) are a tab-separated table of the taxa in the
+  final OTU tables from people, pets or farm animals (matched by genus, so an ASV named only *Bos* is
+  listed), and those with reads in negative controls: otu_sheet, assay, seq_id, taxon, why, reads in
+  samples, reads in negative controls, and suggested (yes for the first two kinds; no for a taxon in
+  controls and in samples, as removing it is a choice about the analysis). Nothing is removed here.
+
+## Removing taxa
+
+`faire_remove_taxa.py` takes the taxa a researcher chooses out of the final tables (otuFinal and its
+taxaFinal) and keeps them in the raw tables, so the record of what was sequenced stays complete. A
+sheet, *Taxa removed*, lists each one with its reason and reads, and screen_contam_method says what
+was done (or gives the researcher's own words with `--method`).
+
+```
+python faire_remove_taxa.py WORKBOOK.xlsx -o OUT.xlsx --remove candidates.tsv   # rows with remove = yes
+python faire_remove_taxa.py WORKBOOK.xlsx -o OUT.xlsx --taxa 'Homo, Bos'          # every ASV of these
+```
+
+Some names on the list can be real detections (dingoes and wild dogs, feral pigs, cattle in a farmed
+catchment), so nothing is removed unless the researcher chooses it. It needs only openpyxl. A workbook
+of about two million cells (the full day-night study) takes about half a minute, most of it opening
+and saving the file.
 
 The HTML needs only pandas, numpy and openpyxl, so the web page runs it in the browser (Pyodide).
 
@@ -23,10 +45,10 @@ The HTML needs only pandas, numpy and openpyxl, so the web page runs it in the b
 
 | Platform | How |
 |---|---|
-| Galaxy | This tool: the page, the flags and (optionally) the PDF |
-| Web page | Step 5, *Sense check*, after FAIRe-fier: the page in place, with downloads |
-| Shiny app | *2. Check*, *Sense check*: the page in place, with downloads (PDF when WeasyPrint is installed) |
-| AI assistant | `faire_session.py sense-check`, after `check`; the page goes in the handover zip |
+| Galaxy | This tool: the page, the flags, the taxa to consider removing and (optionally) the PDF. *FAIRe remove taxa* takes the chosen ones out |
+| Web page | Step 5, *Sense check*, after FAIRe-fier: the page in place, with downloads, and a checklist of taxa to remove |
+| Shiny app | *2. Check*, *Sense check*: the page in place, with downloads (PDF when WeasyPrint is installed), and a checklist of taxa to remove |
+| AI assistant | `faire_session.py sense-check`, after `check`; the page goes in the handover zip. It lists the taxa to consider removing, and the assistant removes the chosen ones from a copy of the OTU table (`table drop-rows`) |
 
 ## What it shows
 

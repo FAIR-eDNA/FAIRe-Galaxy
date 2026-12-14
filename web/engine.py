@@ -549,9 +549,34 @@ def sense_check():
     wb = Path(_workbook())
     page = d / f'{wb.stem}_sense_check.html'
     ok, log, secs = _script(TOOLS / 'faire_sense_check' / 'faire_sense_check.py',
-                            [wb, '--output', page, '--flags', d / 'flags.tsv', '--name', wb.name], d)
+                            [wb, '--output', page, '--flags', d / 'flags.tsv', '--candidates', d / 'candidates.tsv',
+                             '--name', wb.name], d)
     flags = _tsv(d / 'flags.tsv') if (d / 'flags.tsv').exists() else []
-    return _done(ok and page.exists(), log, secs, page=str(page), flags=flags)
+    cand = _tsv(d / 'candidates.tsv') if (d / 'candidates.tsv').exists() else []
+    return _done(ok and page.exists(), log, secs, page=str(page), flags=flags, candidates=cand)
+
+
+def remove_taxa(picks_json, names=''):
+    """Takes the taxa the person chose out of the workbook's final tables (FAIRe remove taxa), in place, as the
+    corrections are made. picks_json is a list of {otu_sheet, seq_id, taxon, why}; names, taxa by name
+    ('Homo, Bos'). The raw tables keep them; the sheet Taxa removed lists them."""
+    d = WORK / 'remove_taxa'
+    d.mkdir(parents=True, exist_ok=True)
+    picks = json.loads(picks_json or '[]')
+    args = [_workbook(), '--output', _workbook(), '--removed', d / 'removed.tsv']
+    if picks:
+        with open(d / 'remove.tsv', 'w', newline='', encoding='utf-8') as f:
+            w = csv.DictWriter(f, fieldnames=['otu_sheet', 'seq_id', 'taxon', 'why'], delimiter='\t',
+                               extrasaction='ignore', lineterminator='\n')
+            w.writeheader()
+            w.writerows(picks)
+        args += ['--remove', d / 'remove.tsv']
+    if str(names or '').strip():
+        args += ['--taxa', str(names).strip()]
+    (d / 'removed.tsv').unlink(missing_ok=True)
+    ok, log, secs = _script(TOOLS / 'faire_sense_check' / 'faire_remove_taxa.py', args, d)
+    removed = _tsv(d / 'removed.tsv') if ok and (d / 'removed.tsv').exists() else []
+    return _done(ok, log, secs, removed=removed)
 
 
 def amp_assays(name, assay_column=''):
