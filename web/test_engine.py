@@ -216,6 +216,25 @@ step('Use your own FAIRe workbook', E.use_workbook('own.xlsx'),
 step('FAIRe-fier, your own workbook', E.check(),
      lambda r: None if r['summary'].get('projectMetadata') else 'not checked')
 step('Export: Darwin Core, your own workbook', E.to_darwin_core('obis'), has('dwca.zip'))
+# Taxa removed from the final tables: one the sense check lists, chosen as on the page
+r = step('Sense check: taxa to consider removing', E.sense_check(),
+         lambda r: None if r['candidates'] and all(c['suggested'] in ('yes', 'no') for c in r['candidates'])
+         else 'no candidates listed')
+pick = [{k: c[k] for k in ('otu_sheet', 'seq_id', 'taxon', 'why')} for c in r['candidates'][:1]]
+
+
+def taken_out(r):
+    w = _lw(E._workbook())
+    left = [str(x[0].value) for x in w[pick[0]['otu_sheet']].iter_rows(min_row=2)]
+    if [x['seq_id'] for x in r['removed']] != [pick[0]['seq_id']] or pick[0]['seq_id'] in left:
+        return f"removed {r['removed']}"
+    if 'Taxa removed' not in w.sheetnames:
+        return 'no sheet Taxa removed'
+
+
+step('Remove taxa', E.remove_taxa(json.dumps(pick), ''), taken_out)
+step('FAIRe-fier, after removing taxa', E.check(),
+     lambda r: None if r['summary'].get('projectMetadata', {}).get('valid') else 'projectMetadata fails')
 (E.IN / 'not_faire.xlsx').write_bytes((E.IN / 'own.xlsx').read_bytes())
 wb = _lw(E.IN / 'not_faire.xlsx')
 wb['projectMetadata'].title = 'Sheet1'

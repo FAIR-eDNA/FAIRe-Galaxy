@@ -61,7 +61,10 @@ The page follows the FAIRe mapper's steps, then checks and exports the workbook:
    With each check, the *sense check* draws the data in a few pictures (where and when the samples
    were taken, reads per sample, controls with reads, what was detected, qPCR) and lists what looks
    wrong. Its counts and download sit beside the workbook's; the page shows below FAIRe-fier's findings,
-   and opens in a new tab to print or save as PDF.
+   and opens in a new tab to print or save as PDF. Above it, *Taxa to remove from the final tables*
+   lists the taxa from people, pets or farm animals and those with reads in negative controls, none
+   ticked: the ones ticked, or named, go from the final tables (FAIRe remove taxa) and stay in the raw
+   tables, and are removed again after each new build.
 
 *FAIRe terms and resources*, in the header, opens every term of the checklist, searchable, with its
 definition, whether it is needed, its format and allowed values (with an ENVO search for the env_

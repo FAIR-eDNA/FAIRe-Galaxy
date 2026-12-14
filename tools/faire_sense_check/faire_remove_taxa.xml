@@ -1,0 +1,130 @@
+<tool id="faire_remove_taxa" name="FAIRe remove taxa" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="23.0" license="MIT">
+    <description>FAIRe step 6: take taxa you choose, such as likely contaminants, out of a workbook's final OTU tables</description>
+    <macros>
+        <token name="@TOOL_VERSION@">0.1.0</token>
+        <token name="@VERSION_SUFFIX@">0</token>
+        <import>macros.xml</import>
+        <import>faire_guide.xml</import>
+    </macros>
+    <creator>
+        <person givenName="Oliver" familyName="Berry" url="https://github.com/ollybolly"/>
+        <organization name="CSIRO" url="https://www.csiro.au"/>
+    </creator>
+    <expand macro="requirements"/>
+    <version_command>python '$__tool_directory__/faire_remove_taxa.py' --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+ln -s '$workbook' workbook.xlsx &&
+python '$__tool_directory__/faire_remove_taxa.py' workbook.xlsx
+    --output '$out_workbook'
+    --removed '$removed'
+    #if $remove_table:
+        --remove '$remove_table'
+    #end if
+    #if str($taxa).strip():
+        --taxa '$taxa'
+    #end if
+    #if str($method).strip():
+        --method '$method'
+    #end if
+    ]]></command>
+    <inputs>
+        <param name="workbook" type="data" format="xlsx" label="FAIRe workbook"
+            help="A metabarcoding workbook with final OTU tables (otuFinal), from FAIRe mapper or FAIRe-ator."/>
+        <param name="remove_table" type="data" format="tabular" optional="true" label="Taxa to remove (table)"
+            help="The 'taxa to consider removing' table from FAIRe sense check, with a column remove added and yes on the rows you choose. Or any table with seq_id (and otu_sheet, to name the final table)."/>
+        <param name="taxa" type="text" value="" optional="true" label="Taxa to remove (names)"
+            help="Names separated by commas, such as Homo, Bos, Canis. An ASV goes if one of its ranks (kingdom to genus), its scientific name or the first word of its name is one of them.">
+            <sanitizer>
+                <valid initial="string.printable">
+                    <remove value="&apos;"/>
+                </valid>
+            </sanitizer>
+        </param>
+        <param name="method" type="text" value="" optional="true" label="How contaminants were screened (screen_contam_method)"
+            help="Leave empty to have it say what was removed.">
+            <sanitizer>
+                <valid initial="string.printable">
+                    <remove value="&apos;"/>
+                </valid>
+            </sanitizer>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="out_workbook" format="xlsx" label="${tool.name} on ${on_string}: workbook"/>
+        <data name="removed" format="tabular" label="${tool.name} on ${on_string}: taxa removed"/>
+    </outputs>
+    <tests>
+        <!-- The rows marked yes in the sense check's table: ASV2, in a negative control only -->
+        <test expect_num_outputs="2">
+            <param name="workbook" value="sense_problems.xlsx"/>
+            <param name="remove_table" value="candidates_marked.tsv"/>
+            <output name="removed" ftype="tabular">
+                <assert_contents>
+                    <has_text_matching expression="otuFinal_A1\tASV2\tTrachurus novaezelandiae\tin negative controls only\t30"/>
+                    <has_n_lines n="2"/>
+                </assert_contents>
+            </output>
+            <output name="out_workbook" ftype="xlsx">
+                <assert_contents>
+                    <has_size min="5000"/>
+                </assert_contents>
+            </output>
+        </test>
+        <!-- By name, with the method given -->
+        <test expect_num_outputs="2">
+            <param name="workbook" value="sense_problems.xlsx"/>
+            <param name="taxa" value="Homo"/>
+            <param name="method" value="Human ASVs removed; reads in controls checked by eye"/>
+            <output name="removed" ftype="tabular">
+                <assert_contents>
+                    <has_text_matching expression="otuFinal_A1\tASV3\tHomo sapiens\tnamed by the researcher\t100"/>
+                </assert_contents>
+            </output>
+        </test>
+        <!-- A name in no final table: nothing is removed, and the tool stops saying so -->
+        <test expect_failure="true">
+            <param name="workbook" value="sense_problems.xlsx"/>
+            <param name="taxa" value="Zebra"/>
+            <assert_stdout>
+                <has_text text="None of the taxa named is in the final tables"/>
+            </assert_stdout>
+        </test>
+    </tests>
+    <help><![CDATA[
+**What it does**
+
+Takes the taxa you choose out of the final OTU or ASV tables of a FAIRe workbook: most often likely
+contaminants, such as reads of people, pets or farm animals, or taxa found only in negative
+controls. Nothing is removed unless you name it.
+
+- The taxa go from each final table (**otuFinal** and its **taxaFinal**) and stay in the raw tables
+  (**otuRaw** and **taxaRaw**), so the record of what was sequenced stays complete.
+- A new sheet, **Taxa removed**, lists each one: its final table, seq_id, name, why and reads.
+- **screen_contam_method** in projectMetadata says what was done (or gives your own words).
+
+-----
+
+**Inputs**
+
+- **FAIRe workbook**: a metabarcoding workbook with final OTU tables.
+- **Taxa to remove (table)**: run **FAIRe sense check** first. Its *taxa to consider removing* table
+  lists the taxa from people, pets or farm animals and those with reads in negative controls. Add a
+  column **remove**, mark yes on the rows you choose (in a spreadsheet, or with Galaxy's text tools),
+  and give it here.
+- **Taxa to remove (names)**: or name them, such as *Homo, Bos*. Every ASV with that rank or name goes.
+
+Some names on the sense check's list can be real detections: dingoes and wild dogs (*Canis lupus*),
+feral pigs, cattle in a farmed catchment. Decide each one. Removing a taxon found in negative
+controls and in samples, or subtracting the control's reads, is a choice about the analysis.
+
+**Outputs**
+
+- **Workbook**: the workbook with the taxa removed. Check it again with **FAIRe-fier**.
+- **Taxa removed** (tabular): otu_sheet, seq_id, taxon, why and reads, one row per taxon.
+
+@HELP_FAIRE_GUIDE@
+    ]]></help>
+    <citations>
+        <citation type="doi">10.1002/edn3.70100</citation>
+    </citations>
+</tool>

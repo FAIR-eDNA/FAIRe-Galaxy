@@ -1860,8 +1860,10 @@ def cmd_sense_check(args):
     d.mkdir(parents=True)
     page, pdf = d / f'{wbk.stem}_sense_check.html', d / f'{wbk.stem}_sense_check.pdf'
     code, out = run_tool(TOOLS / 'faire_sense_check' / 'faire_sense_check.py',
-                         [wbk, '--output', page, '--flags', d / 'flags.tsv', '--pdf', pdf, '--name', wbk.name], d)
+                         [wbk, '--output', page, '--flags', d / 'flags.tsv', '--candidates', d / 'candidates.tsv',
+                          '--pdf', pdf, '--name', wbk.name], d)
     rows = read_tsv(d / 'flags.tsv') if (d / 'flags.tsv').exists() else []
+    cand = read_tsv(d / 'candidates.tsv') if (d / 'candidates.tsv').exists() else []
     s['sense_checked'] = dict(when=dt.datetime.now().isoformat(timespec='seconds'), workbook=str(wbk),
                               counts={lv: sum(r['level'] == lv for r in rows) for lv in ('problem', 'check', 'note')})
     save_state(w, s)
@@ -1875,6 +1877,20 @@ def cmd_sense_check(args):
              ' No PDF here (WeasyPrint is not installed): printing the page from a browser gives one.'))
     print('Go through the problems and checks with the researcher, one at a time: say what each means and ask '
           'whether it is right. A problem cannot be right as it stands; a check may be fine. Offer the page.')
+    if cand:
+        print(f'\nTaxa to consider removing from the final tables ({len(cand)}; all in sense/candidates.tsv):')
+        for why in ('people, pets or farm animals', 'in negative controls only', 'in negative controls and in samples'):
+            k = [r for r in cand if r['why'] == why]
+            if k:
+                print(f'  {why} ({len(k)}):')
+                for r in k[:15]:
+                    print(f"    - {r['taxon']} ({r['seq_id']}, {r['otu_sheet']}): {r['reads_in_samples']} reads in samples, "
+                          f"{r['reads_in_negative_controls']} in negative controls")
+                if len(k) > 15:
+                    print(f'    ... and {len(k) - 15} more')
+        print('Offer them as a checklist, none assumed: some can be real detections (dingoes, feral pigs), and removing '
+              'a taxon found in controls and in samples is a choice about the analysis. Remove the chosen ones from a '
+              'copy of the OTU table with table drop-rows --file, then build and check again.')
     return 0
 
 

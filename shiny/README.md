@@ -13,7 +13,7 @@ sheet, to the one the same steps give from the command line (`dev/faire_mapper_s
 the same files and the same values for the whole project.
 
 This version is a demonstration that runs on one computer. It is written so that it can later be
-hosted on a server (see *Hosting later*, below). The current version is 0.20.3 (14 December 2026).
+hosted on a server (see *Hosting later*, below). The current version is 0.21.0 (14 December 2026).
 
 <details>
 <summary><b>Version history</b> (oldest first)</summary>
@@ -170,6 +170,14 @@ page. QIIME 2 is no longer said to need a target_subfragment for each assay on t
 it converts each on its own and names its files by assay, as `tests/conversions.R` now checks on
 FAIRe2QIIME's own test workbook. The Galaxy converters' help says what each needs from the workbook,
 and the assistant's `convert check` reports the same for its conversions.
+
+Version 0.21.0 (14 December 2026) goes with the sense check 0.3.0 and the new FAIRe remove taxa 0.1.0. Below
+the sense check on the Check page, *Taxa to remove from the final tables* lists the taxa from people, pets
+or farm animals (by genus, so an ASV named only *Bos* is listed too) and those with reads in negative
+controls, none ticked. The person ticks the ones to remove, or types names, and the app takes them out of
+otuFinal and taxaFinal, keeps them in the raw tables, lists them in a sheet *Taxa removed*, sets
+screen_contam_method and checks the workbook again. The removal is made again whenever the workbook is
+written again. `tests/flows/remove_taxa.R` and `tests/flows/remove_ticked.R` check it.
 
 Version 0.20.3 (14 December 2026) goes with FAIRe mapper 0.23.3 and the sense check 0.2.1: a row with a
 control type and no samp_category is that kind of control, and the rest samples, so a control's samp_category

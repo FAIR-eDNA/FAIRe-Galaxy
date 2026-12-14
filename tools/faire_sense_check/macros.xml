@@ -1,0 +1,12 @@
+<!-- Shared by FAIRe sense check and FAIRe remove taxa: one set of packages, so the two tools share one
+     container image (dev/check_requirements.py). WeasyPrint is for the sense check's PDF. -->
+<macros>
+    <xml name="requirements">
+        <requirements>
+            <requirement type="package" version="3.12">python</requirement>
+            <requirement type="package" version="2.2.3">pandas</requirement>
+            <requirement type="package" version="3.1.5">openpyxl</requirement>
+            <requirement type="package" version="70.0">weasyprint</requirement>
+        </requirements>
+    </xml>
+</macros>

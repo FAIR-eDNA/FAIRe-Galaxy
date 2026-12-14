@@ -246,9 +246,22 @@ run_sense_check <- function(session_dir, workbook) {
   pdf <- file.path(d, paste0(stem, "_sense_check.pdf"))
   s <- run_python(tool_path("faire_sense_check", "faire_sense_check.py"),
                   c(normalizePath(workbook), "--output", page, "--flags", file.path(d, "flags.tsv"),
-                    "--pdf", pdf, "--name", basename(workbook)), d)
+                    "--candidates", file.path(d, "candidates.tsv"), "--pdf", pdf, "--name", basename(workbook)), d)
   run_result("sense_check", "Sense check", d, list(s),
-             list(page = page, pdf = pdf, flags = file.path(d, "flags.tsv")))
+             list(page = page, pdf = pdf, flags = file.path(d, "flags.tsv"), candidates = file.path(d, "candidates.tsv")))
+}
+
+# FAIRe remove taxa: the taxa the person chose (a table of otu_sheet and seq_id, and names) out of the
+# workbook's final tables, in place, as the Check page's corrections are made. The raw tables keep them.
+run_remove_taxa <- function(session_dir, workbook, remove_tsv = NULL, taxa = "", method = "") {
+  d <- new_run_dir(session_dir, "remove_taxa")
+  removed <- file.path(d, "removed.tsv")
+  args <- c(normalizePath(workbook), "--output", normalizePath(workbook), "--removed", removed)
+  if (!is.null(remove_tsv)) args <- c(args, "--remove", normalizePath(remove_tsv))
+  if (nzchar(trimws(taxa))) args <- c(args, "--taxa", trimws(taxa))
+  if (nzchar(trimws(method))) args <- c(args, "--method", trimws(method))
+  s <- run_python(tool_path("faire_sense_check", "faire_remove_taxa.py"), args, d, timeout = 600)
+  run_result("remove_taxa", "Remove taxa", d, list(s), list(removed = removed))
 }
 
 # ---------------------------------------------------------------- sequence archives

@@ -29,7 +29,7 @@ import openpyxl
 import pandas as pd
 from openpyxl.utils import get_column_letter
 
-__version__ = '0.2.1'
+__version__ = '0.3.0'
 
 HERE = Path(__file__).resolve().parent
 # the coastline, gzipped here; the AI assistant's copy is plain JSON, as some skill hosts take only some file types
@@ -58,6 +58,8 @@ LEVELS = {'problem': ('Problem', 'critical', '▲'), 'check': ('Check', 'warn', 
 CONTAMINANTS = ['Homo sapiens', 'Bos taurus', 'Sus scrofa', 'Gallus gallus', 'Ovis aries', 'Capra hircus',
                 'Canis lupus', 'Canis familiaris', 'Felis catus', 'Equus caballus', 'Meleagris gallopavo',
                 'Mus musculus', 'Rattus norvegicus']
+# Their genera: an ASV named only to the genus (Bos, say) is matched too
+CONTAMINANT_GENERA = sorted({c.split()[0] for c in CONTAMINANTS})
 
 ANIMAL_PHYLA = {'Chordata', 'Arthropoda', 'Mollusca', 'Annelida', 'Cnidaria', 'Porifera', 'Echinodermata',
                 'Nematoda', 'Platyhelminthes', 'Bryozoa', 'Rotifera', 'Nemertea', 'Ctenophora', 'Brachiopoda',
@@ -978,6 +980,72 @@ def taxon_name(taxa, sid):
     return str(sid)
 
 
+def contaminant_match(taxa, sid):
+    """The name on the list of people, pets and farm animals that an ASV matches (by its genus, or by the
+    first word of its name), or ''."""
+    if not len(taxa) or sid not in taxa.index:
+        return ''
+    row = taxa.loc[sid]
+    name = taxon_name(taxa, sid)
+    genus = str(row['genus']).strip() if 'genus' in row and not missing(row['genus']) else ''
+    first = name.split()[0] if name.split() else ''
+    g = genus if genus in CONTAMINANT_GENERA else (first if first in CONTAMINANT_GENERA else '')
+    if not g:
+        return ''
+    return next((c for c in CONTAMINANTS if name.startswith(c)), g)
+
+
+def is_negative(kind):
+    """Whether a sample_kind is a negative control (not a positive control or a PCR standard)."""
+    return kind[0] == 'control' and kind[1] not in ('positive control', 'pcr standard')
+
+
+WHY_LISTED = 'people, pets or farm animals'
+WHY_CONTROLS_ONLY = 'in negative controls only'
+WHY_CONTROLS_AND_SAMPLES = 'in negative controls and in samples'
+
+
+def removal_candidates(wb):
+    """Taxa of the final tables that a researcher may want to remove as contaminants: those on the list
+    of people, pets and farm animals, and those with reads in negative controls. Suggested (yes) are the
+    first two kinds; a taxon in controls and in samples is listed for a look (no), as removing it, or
+    subtracting the control's reads, is a choice about the analysis. Nothing is removed here."""
+    kinds = {str(r['samp_name']): sample_kind(r) for _, r in wb.samples.iterrows()} if len(wb.samples) else {}
+    out = []
+    for t in wb.final_tables():
+        reads = t['reads']
+        if not reads.shape[1]:
+            continue
+        cols = list(map(str, reads.columns))
+        neg = [c for c in cols if is_negative(kinds.get(c, ('sample', '')))]
+        samp = [c for c in cols if kinds.get(c, ('sample', ''))[0] == 'sample']
+        in_s = reads[samp].sum(axis=1) if samp else pd.Series(0, index=reads.index)
+        in_c = reads[neg].sum(axis=1) if neg else pd.Series(0, index=reads.index)
+        for sid in reads.index:
+            s_reads, c_reads = float(in_s[sid]), float(in_c[sid])
+            if s_reads + c_reads <= 0:
+                continue
+            listed = contaminant_match(t['taxa'], sid)
+            if listed:
+                why, suggested = WHY_LISTED, 'yes'
+            elif c_reads > 0 and s_reads == 0:
+                why, suggested = WHY_CONTROLS_ONLY, 'yes'
+            elif c_reads > 0:
+                why, suggested = WHY_CONTROLS_AND_SAMPLES, 'no'
+            else:
+                continue
+            out.append({'otu_sheet': t['sheet'], 'assay': t['assay'], 'seq_id': str(sid),
+                        'taxon': taxon_name(t['taxa'], sid), 'why': why, 'reads_in_samples': int(s_reads),
+                        'reads_in_negative_controls': int(c_reads), 'suggested': suggested})
+    order = {WHY_LISTED: 0, WHY_CONTROLS_ONLY: 1, WHY_CONTROLS_AND_SAMPLES: 2}
+    out.sort(key=lambda r: (order[r['why']], r['otu_sheet'], -(r['reads_in_samples'] + r['reads_in_negative_controls'])))
+    return out
+
+
+CANDIDATE_COLUMNS = ['otu_sheet', 'assay', 'seq_id', 'taxon', 'why', 'reads_in_samples',
+                     'reads_in_negative_controls', 'suggested']
+
+
 def panel_reads(wb, flags):
     out = []
     kinds = {str(r['samp_name']): sample_kind(r) for _, r in wb.samples.iterrows()} if len(wb.samples) else {}
@@ -1126,10 +1194,9 @@ def panel_taxa(wb, flags):
         for sid, v in reads.items():
             if v <= 0 or sid not in taxa.index:
                 continue
-            name = taxon_name(taxa, sid)
-            for c in CONTAMINANTS:
-                if name.startswith(c):
-                    found.append((c, float(v)))
+            c = contaminant_match(taxa, sid)
+            if c:
+                found.append((c, float(v)))
         if found:
             agg = Counter()
             for c, v in found:
@@ -1446,7 +1513,7 @@ def write_pdf(html_path, pdf_path):
     weasyprint.HTML(string=text, base_url=str(Path(html_path).parent)).write_pdf(str(pdf_path))
 
 
-def build(path, out_html, flags_tsv=None, coastline=COASTLINE, name=None):
+def build(path, out_html, flags_tsv=None, coastline=COASTLINE, name=None, candidates_tsv=None):
     wb = Workbook(path)
     shown = Path(name or wb.path.name)   # the name to show: Galaxy gives the file another
     flags = Flags()
@@ -1478,6 +1545,8 @@ table. Row numbers are those of the workbook's sheets.</span></footer>
     Path(out_html).write_text(page, encoding='utf-8')
     if flags_tsv:
         pd.DataFrame(flags.items, columns=['level', 'area', 'message']).to_csv(flags_tsv, sep='\t', index=False)
+    if candidates_tsv:
+        pd.DataFrame(removal_candidates(wb), columns=CANDIDATE_COLUMNS).to_csv(candidates_tsv, sep='\t', index=False)
     return flags
 
 
@@ -1488,10 +1557,12 @@ def main(argv=None):
     ap.add_argument('--flags', help='also write the flags as a tab-separated table')
     ap.add_argument('--pdf', help='also write the page as a PDF (needs WeasyPrint)')
     ap.add_argument('--name', help="the workbook's name to show, when the file has another (as in Galaxy)")
+    ap.add_argument('--candidates', help='also write the taxa a researcher may want to remove as contaminants, as a '
+                                         'tab-separated table (for FAIRe remove taxa)')
     ap.add_argument('--coastline', default=str(COASTLINE), help=argparse.SUPPRESS)
     ap.add_argument('--version', action='version', version=__version__)
     a = ap.parse_args(argv)
-    flags = build(a.workbook, a.output, a.flags, a.coastline, a.name)
+    flags = build(a.workbook, a.output, a.flags, a.coastline, a.name, a.candidates)
     if a.pdf:
         try:
             write_pdf(a.output, a.pdf)

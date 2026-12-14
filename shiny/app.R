@@ -25,7 +25,7 @@ local({
   shiny::onStop(function() compiler::enableJIT(jit))
 })
 
-APP_VERSION <- "0.20.3"
+APP_VERSION <- "0.21.0"
 
 # Colours from the logo: petrol, teal, navy, red, orange and yellow (darkened where white text sits
 # on them, to keep it readable).
@@ -91,6 +91,7 @@ server <- function(input, output, session) {
   })
 
   rv <- reactiveValues(pr_run = 0, checked = NULL, files = character(), workbook = NULL, workbook_from = "", res = list(), runs = list(),
+                       taxa_removed = NULL, taxa_names = "",
                        identify = NULL, map = NULL, map_args = NULL, profile = NULL, crosswalk = NULL,
                        crosswalk_from = "", review_version = 0, review_saved = NULL, review_saved_d = NULL, changed = NULL, written = NULL,
                        model = NULL, model_used = character(),
@@ -2210,6 +2211,12 @@ server <- function(input, output, session) {
         if (!is.null(ans) && n) notify_info(sprintf("Your %d correction%s from the Check page %s made again in the new workbook.",
                                                     n, if (n == 1) "" else "s", if (n == 1) "was" else "were"), duration = 10)
       }
+      # The taxa removed on the Check page, removed again from the new workbook's final tables
+      if (!is.null(rv$taxa_removed) || nzchar(rv$taxa_names)) {
+        rt <- remove_taxa_from(res$outputs$workbook, rv$taxa_removed, rv$taxa_names)
+        if (!is.null(rt) && rt$ok) notify_info("The taxa you removed on the Check page were removed again from the new workbook.",
+                                               duration = 10)
+      }
       # Checked straight away, so what is wrong is listed (with what the mapper found) where it is corrected
       do_check(res$outputs$workbook)
       nav_select("main", "2. Check")
@@ -2323,9 +2330,91 @@ server <- function(input, output, session) {
       result_ui(res),
       if (!is.null(fl)) help_text(sprintf("%s, %s to check, %s.", count_of(n("problem"), "problem"),
                                           count_of(n("check"), "thing"), count_of(n("note"), "note"))),
+      remove_taxa_ui(read_tsv(res$outputs$candidates)),
       if (file.exists(page))
         tags$iframe(class = "sense-frame", title = "Sense check of the workbook", sandbox = "allow-scripts",
                     srcdoc = paste(readLines(page, warn = FALSE, encoding = "UTF-8"), collapse = "\n")))
+  })
+  # Taxa to remove from the final tables (likely contaminants): the sense check lists people, pets and farm
+  # animals, and taxa with reads in negative controls. Nothing is ticked: the person decides each one.
+  RT_GROUPS <- list(
+    list(why = "people, pets or farm animals", id = "rt_listed", title = "People, pets and farm animals",
+         note = "Often from people, food or the lab. Some can be real detections (dingoes, feral pigs, cattle in a farmed catchment)."),
+    list(why = "in negative controls only", id = "rt_controls", title = "Only in negative controls",
+         note = "Reads in a negative control and in no sample: most likely contamination."),
+    list(why = "in negative controls and in samples", id = "rt_both", title = "In negative controls and in samples",
+         note = paste("Shown for a look. Removing these, or subtracting the control's reads, is a choice about the analysis,",
+                      "best made with the study's own rules.")))
+  RT_SHOW <- 60   # the most of each group listed
+  taxa_count <- function(n) paste(n, if (n == 1) "taxon" else "taxa")
+  remove_taxa_ui <- function(cand) {
+    has <- !is.null(cand) && nrow(cand) > 0
+    label <- function(i) sprintf("%s (%s, %s): %s reads in samples, %s in negative controls", cand$taxon[i],
+                                 cand$seq_id[i], cand$otu_sheet[i], format(as.numeric(cand$reads_in_samples[i]), big.mark = ","),
+                                 format(as.numeric(cand$reads_in_negative_controls[i]), big.mark = ","))
+    groups <- if (has) lapply(RT_GROUPS, function(g) {
+      k <- which(cand$why == g$why)
+      if (!length(k)) return(NULL)
+      shown <- head(k, RT_SHOW)
+      tagList(tags$h6(sprintf("%s (%d)", g$title, length(k))), help_text(g$note),
+              checkboxGroupInput(g$id, NULL, choiceNames = lapply(shown, label),
+                                 choiceValues = paste(cand$otu_sheet[shown], cand$seq_id[shown], sep = "|"), selected = character()),
+              if (length(k) > RT_SHOW) help_text(sprintf("The first %d of %d, by reads. The sense check's candidates.tsv lists them all.",
+                                                         RT_SHOW, length(k))))
+    })
+    div(class = "remove-taxa mt-2",
+        tags$h5("Taxa to remove from the final tables"),
+        help_text(if (has) "Tick each taxon to remove, if any." else
+          "The sense check found no taxa from people, pets or farm animals, and no reads in negative controls.",
+          "Removed taxa go from the final tables (otuFinal and taxaFinal) and stay in the raw tables. The workbook",
+          "lists them in a sheet, Taxa removed, and screen_contam_method says what was done."),
+        groups,
+        textInput("rt_names", "Other taxa to remove, by name (optional)", placeholder = "Homo, Bos, Canis",
+                  value = isolate(rv$taxa_names)),
+        help_text("Any rank or the name itself, separated by commas. Every ASV with that genus, family or name goes."),
+        actionButton("rt_remove", "Remove these taxa and check again", class = "btn-primary", icon = icon("filter-circle-xmark")),
+        if (!is.null(rv$taxa_removed)) help_text(sprintf("Removed so far: %s. They are removed again whenever the workbook is written again.",
+                                                         taxa_count(nrow(rv$taxa_removed)))))
+  }
+  # Removes the taxa from a workbook (in place); the run's result, or NULL
+  remove_taxa_from <- function(wb, picks, names) {
+    tsv <- NULL
+    if (!is.null(picks) && nrow(picks)) {
+      tsv <- tempfile("remove_", tmpdir = dirname(wb), fileext = ".tsv")
+      on.exit(unlink(tsv), add = TRUE)
+      write_tsv(picks, tsv)
+    }
+    res <- with_run("Removing the taxa", run_remove_taxa(sd, wb, tsv, names %||% ""))
+    rv$res$remove_taxa <- res
+    res
+  }
+  observeEvent(input$rt_remove, {
+    wb <- rv$checked$path %||% picked_workbook("ck_wb") %||% ""
+    if (!file.exists(wb)) return(notify_error("Check the workbook first."))
+    cand <- read_tsv(rv$res$sense_check$outputs$candidates)
+    keys <- unlist(lapply(RT_GROUPS, function(g) input[[g$id]]))
+    names_typed <- trimws(input$rt_names %||% "")
+    if (!length(keys) && !nzchar(names_typed)) return(notify_warning("Tick a taxon, or type a name, first."))
+    picks <- NULL
+    if (length(keys) && !is.null(cand)) {
+      k <- paste(cand$otu_sheet, cand$seq_id, sep = "|") %in% keys
+      picks <- cand[k, c("otu_sheet", "seq_id", "taxon", "why"), drop = FALSE]
+    }
+    res <- remove_taxa_from(wb, picks, names_typed)
+    if (!isTRUE(res$ok)) return()
+    # kept, to be removed again when the workbook is written again
+    done <- read_tsv(res$outputs$removed)
+    if (!is.null(done) && nrow(done)) {
+      done <- done[, c("otu_sheet", "seq_id", "taxon", "why")]
+      rv$taxa_removed <- unique(rbind(rv$taxa_removed, done))
+    }
+    if (nzchar(names_typed)) {
+      nm <- trimws(unlist(strsplit(c(rv$taxa_names, names_typed), ",")))
+      rv$taxa_names <- paste(unique(nm[nzchar(nm)]), collapse = ", ")
+    }
+    do_check(wb)
+    notify_info(sprintf("Removed %s from the final tables, and checked the workbook again.",
+                        taxa_count(if (is.null(done)) 0 else nrow(done))), duration = 10)
   })
   output$fairefier_result <- renderUI({
     res <- rv$res$fairefier
@@ -3285,6 +3374,7 @@ server <- function(input, output, session) {
     rv$files <- character(); rv$workbook <- NULL; rv$res <- list(); rv$runs <- list(); rv$identify <- NULL
     rv$map <- NULL; rv$map_args <- NULL; rv$table_replaced <- NULL; rv$profile <- NULL; rv$crosswalk <- NULL; rv$review_saved <- NULL
     rv$review_saved_d <- NULL; rv$changed <- NULL; rv$written <- NULL; rv$fixes <- list(); rv$build_done <- character()
+    rv$taxa_removed <- NULL; rv$taxa_names <- ""
     rm(list = ls(fix_drafts), envir = fix_drafts)
     rv$model <- NULL; rv$model_used <- character(); rv$primers <- NULL; rv$demo <- ""; rv$demo_examples <- FALSE; rv$eo_mapping <- NULL; rv$eo_changes <- NULL
     rv$pv <- data.frame(term = character(), value = character(), assay = character()); rv$pv_own <- character()

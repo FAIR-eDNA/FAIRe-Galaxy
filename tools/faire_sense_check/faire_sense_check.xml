@@ -1,8 +1,9 @@
 <tool id="faire_sense_check" name="FAIRe sense check" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="23.0" license="MIT">
     <description>FAIRe step 6: look over a FAIRe workbook in pictures, with a list of things that look wrong</description>
     <macros>
-        <token name="@TOOL_VERSION@">0.2.1</token>
+        <token name="@TOOL_VERSION@">0.3.0</token>
         <token name="@VERSION_SUFFIX@">0</token>
+        <import>macros.xml</import>
         <import>faire_guide.xml</import>
     </macros>
     <creator>
@@ -10,12 +11,7 @@
         <person givenName="Miwa" familyName="Takahashi"/>
         <organization name="CSIRO" url="https://www.csiro.au"/>
     </creator>
-    <requirements>
-        <requirement type="package" version="3.12">python</requirement>
-        <requirement type="package" version="2.2.3">pandas</requirement>
-        <requirement type="package" version="3.1.5">openpyxl</requirement>
-        <requirement type="package" version="70.0">weasyprint</requirement>
-    </requirements>
+    <expand macro="requirements"/>
     <version_command>python '$__tool_directory__/faire_sense_check.py' --version</version_command>
     <command detect_errors="exit_code"><![CDATA[
 ln -s '$workbook' workbook.xlsx &&
@@ -23,6 +19,7 @@ python '$__tool_directory__/faire_sense_check.py' workbook.xlsx
     --name '$workbook.element_identifier'
     --output '$page'
     --flags '$flags'
+    --candidates '$candidates'
     #if $pdf:
         --pdf '$pdf_copy'
     #end if
@@ -39,11 +36,12 @@ python '$__tool_directory__/faire_sense_check.py' workbook.xlsx
             <filter>pdf</filter>
         </data>
         <data name="flags" format="tabular" label="${tool.name} on ${on_string}: things to look at"/>
+        <data name="candidates" format="tabular" label="${tool.name} on ${on_string}: taxa to consider removing"/>
     </outputs>
     <tests>
         <!-- One of each problem: positions that cannot be right, a future date, a negative depth, an OTU
              column with no sample, a control with reads, human reads -->
-        <test expect_num_outputs="3">
+        <test expect_num_outputs="4">
             <param name="workbook" value="sense_problems.xlsx"/>
             <output name="page" ftype="html">
                 <assert_contents>
@@ -68,9 +66,17 @@ python '$__tool_directory__/faire_sense_check.py' workbook.xlsx
                     <has_text text="reads of Homo sapiens"/>
                 </assert_contents>
             </output>
+            <!-- One of each kind: on the list of people and animals, only in a negative control, in both -->
+            <output name="candidates" ftype="tabular">
+                <assert_contents>
+                    <has_text_matching expression="ASV3\tHomo sapiens\tpeople, pets or farm animals\t100\t0\tyes"/>
+                    <has_text_matching expression="ASV2\tTrachurus novaezelandiae\tin negative controls only\t0\t30\tyes"/>
+                    <has_text_matching expression="ASV1\tSardinops sagax\tin negative controls and in samples\t1510\t50\tno"/>
+                </assert_contents>
+            </output>
         </test>
         <!-- A targeted (qPCR) workbook, HTML only -->
-        <test expect_num_outputs="2">
+        <test expect_num_outputs="3">
             <param name="workbook" value="targeted_two_assays.xlsx"/>
             <param name="pdf" value="false"/>
             <output name="page" ftype="html">
@@ -110,6 +116,12 @@ FAIRe-fier means the format is right; the sense check asks whether the data look
   download it and open it in a browser.
 - **PDF** (optional): the flags and pictures laid out for printing.
 - **Things to look at** (tabular): level (problem, check or note), area and message, one per row.
+- **Taxa to consider removing** (tabular): the taxa of the final OTU tables from people, pets or farm
+  animals (by genus, so an ASV named only *Bos* is listed too), and those with reads in negative
+  controls, with their reads in samples and in negative controls. *suggested* is yes for the first two
+  kinds and no for a taxon in controls and in samples, as removing it is a choice about the analysis.
+  Nothing is removed: add a column **remove**, mark yes on the rows you choose, and give the table to
+  **FAIRe remove taxa**.
 
 **What it shows**
 

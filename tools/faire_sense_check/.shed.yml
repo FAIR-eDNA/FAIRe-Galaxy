@@ -6,7 +6,9 @@ long_description: |
   samples and controls, measured values, reads per sample, controls with reads, what was detected,
   qPCR Cq values) and lists what looks wrong: samples plotted on land, dates in the future, reads
   in negative controls, Cq values above the cycles run. An HTML page and a PDF copy. It sits beside
-  FAIRe-fier, which checks each value against the checklist.
+  FAIRe-fier, which checks each value against the checklist. It lists the taxa to consider removing
+  (people, pets and farm animals; reads in negative controls), and FAIRe remove taxa takes the ones
+  you choose out of the final OTU tables, keeping them in the raw tables.
 homepage_url: https://github.com/FAIR-eDNA/FAIRe-Galaxy/tree/main/tools/faire_sense_check
 remote_repository_url: https://github.com/FAIR-eDNA/FAIRe-Galaxy/tree/main/tools/faire_sense_check
 type: unrestricted

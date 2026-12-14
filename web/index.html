@@ -269,6 +269,8 @@ ol.parts{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:0}
 /* method details fit the width, so the reliability pill sits beside the value it describes */
 table.md{table-layout:fixed}.md td{overflow-wrap:anywhere}
 .sense{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:16px 0}.sense h3{margin:0 0 6px}
+.rt{border-top:1px solid var(--line);margin:10px 0;padding-top:10px}.rt h4{margin:0 0 4px}.rt h5{margin:12px 0 2px;font-size:15px}
+.rt ul{list-style:none;padding:0;margin:4px 0;max-height:260px;overflow-y:auto}.rt li label{display:flex;gap:8px;align-items:baseline;padding:2px 0}
 #sense-frame{width:100%;height:80vh;border:1px solid var(--line);border-radius:8px;margin-top:8px;background:#fff}
 .dwc-assays{border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:8px 0}.dwc-assays label{display:inline-flex;gap:6px;margin-right:16px;align-items:center}
 .md th:nth-child(1){width:24%}.md th:nth-child(3){width:118px}.md th:nth-child(4){width:210px}
@@ -393,6 +395,7 @@ details.more{margin:8px 0 12px}details.more summary{cursor:pointer;font-weight:6
     <h3>Sense check</h3>
     <p class="note">FAIRe-fier checks the format. The sense check draws the data in a few pictures (where and when the samples were taken, reads per sample, controls with reads, what was detected, qPCR) and lists what looks wrong, such as samples plotted on land or reads in a negative control. It is drawn each time the workbook is checked.</p>
     <p id="sense-msg" class="note"></p>
+    <div id="rt" class="rt" hidden></div>
     <div id="sense-out"></div>
   </div>
   <div id="check-next"></div>
@@ -471,7 +474,8 @@ details.more{margin:8px 0 12px}details.more summary{cursor:pointer;font-weight:6
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const S = { files: [], review: [], primers: [], details: [], pv: [], missDraft: {}, terms: [], termDef: {}, otus: [], amps: [], built: null, checked: null, demo: false,
-  fixes: {} };   // fixes: the person's corrections to the workbook, kept to make again after a new build
+  fixes: {}, removed: { picks: [], names: '' } };   // fixes: the person's corrections to the workbook, kept to make again after a new build;
+// removed: the taxa taken out of the final tables in step 5, removed again after a new build
 const SAMPLE_TYPES = ['Water', 'Soil', 'Sediment', 'Air', 'HostAssociated', 'MicrobialMatBiofilm', 'SymbiontAssociated', 'other'];
 
 // ---- the Python worker. The page fetches the worker's code and the two zips of Python code itself, and
@@ -1330,6 +1334,11 @@ $('run-build').onclick = async () => {
     const f = await call('apply_fixes', JSON.stringify(fixes));
     again = ` Your ${f.made.length} correction${f.made.length === 1 ? '' : 's'} from step 5 ${f.made.length === 1 ? 'was' : 'were'} made again.`;
   }
+  // The taxa removed in step 5 from an earlier build, removed again
+  if (S.removed.picks.length || S.removed.names) {
+    const t = await call('remove_taxa', JSON.stringify(S.removed.picks), S.removed.names);
+    if (t.ok) again += ' The taxa you removed in step 5 were removed again.';
+  }
   $('build-out').innerHTML = `<div class="msg"><strong>Workbook built in ${r.seconds} s.</strong> ${esc(wrote.replace(/^INFO: /, ''))}${esc(again)}</div>` +
     (warn.length ? `<div class="msg">Building it raised ${warn.length} warning${warn.length === 1 ? '' : 's'}. ${warn.length === 1 ? 'It is' : 'They are'} listed in step 5 with FAIRe-fier's findings, each with a box to correct it where that can be done.</div>` : '') +
     `<details><summary>Full log</summary><pre class="scroll" style="white-space:pre-wrap;font-size:13px">${esc(r.build_log || r.log)}</pre></details>`;
@@ -1609,6 +1618,7 @@ async function runSense() {
   S.sense = { html: new TextDecoder().decode(await post({ read: r.page })), name: r.page.split('/').pop(),
     said: `${plural(n('problem'), 'problem')}, ${plural(n('check'), 'thing')} to check, ${plural(n('note'), 'note')}` };
   $('sense-msg').textContent = S.sense.said + '.';
+  drawRemoveTaxa(r.candidates || []);
   $('sense-out').innerHTML = `<div class="row"><button class="quiet small" id="sense-dl">Download the page</button><button class="quiet small" id="sense-tab">Open it in a new tab, to print or save as PDF</button></div><iframe id="sense-frame" title="Sense check of the workbook" sandbox="allow-scripts"></iframe>`;
   $('sense-frame').srcdoc = S.sense.html;
   $('sense-dl').onclick = saveSense;
@@ -1616,6 +1626,52 @@ async function runSense() {
   drawSenseLink();
 }
 const saveSense = () => S.sense?.html && saveBytes(new TextEncoder().encode(S.sense.html), S.sense.name);
+// Taxa to remove from the final tables: the sense check lists people, pets and farm animals, and taxa with
+// reads in negative controls. Nothing is ticked: the person decides each one. FAIRe remove taxa takes them
+// out of otuFinal and taxaFinal; the raw tables keep them, and the sheet Taxa removed lists them.
+const RT_GROUPS = [
+  { why: 'people, pets or farm animals', title: 'People, pets and farm animals',
+    note: 'Often from people, food or the lab. Some can be real detections (dingoes, feral pigs, cattle in a farmed catchment).' },
+  { why: 'in negative controls only', title: 'Only in negative controls',
+    note: 'Reads in a negative control and in no sample: most likely contamination.' },
+  { why: 'in negative controls and in samples', title: 'In negative controls and in samples',
+    note: "Shown for a look. Removing these, or subtracting the control's reads, is a choice about the analysis, best made with the study's own rules." }];
+const RT_SHOW = 60;
+function drawRemoveTaxa(cand) {
+  const el = $('rt'); el.hidden = false;
+  const num = (x) => Number(x || 0).toLocaleString('en-AU');
+  const groups = RT_GROUPS.map((g) => {
+    const k = cand.map((c, i) => [c, i]).filter(([c]) => c.why === g.why);
+    if (!k.length) return '';
+    return `<h5>${esc(g.title)} (${k.length})</h5><p class="note">${esc(g.note)}</p><ul>${k.slice(0, RT_SHOW).map(([c, i]) =>
+      `<li><label><input type="checkbox" data-rt="${i}"><span>${esc(c.taxon)} <span class="why">(${esc(c.seq_id)}, ${esc(c.otu_sheet)}): ${num(c.reads_in_samples)} reads in samples, ${num(c.reads_in_negative_controls)} in negative controls</span></span></label></li>`).join('')}</ul>${
+      k.length > RT_SHOW ? `<p class="note">The first ${RT_SHOW} of ${k.length}, by reads.</p>` : ''}`;
+  }).join('');
+  const n = S.removed.picks.length;
+  el.innerHTML = `<h4>Taxa to remove from the final tables</h4><p class="note">${cand.length ? 'Tick each taxon to remove, if any.'
+    : 'The sense check found no taxa from people, pets or farm animals, and no reads in negative controls.'} Removed taxa go from the final tables (otuFinal and taxaFinal) and stay in the raw tables. The workbook lists them in a sheet, Taxa removed, and screen_contam_method says what was done.</p>${groups}
+    <label class="f">Other taxa to remove, by name (optional)<input type="text" id="rt-names" placeholder="Homo, Bos, Canis" value="${esc(S.removed.names)}"></label>
+    <p class="note">Any rank or the name itself, separated by commas. Every ASV with that genus, family or name goes.</p>
+    <div class="row"><button id="rt-go">Remove these taxa and check again</button><span id="rt-work"></span></div>${
+    n && !S.built.own ? `<p class="note">Removed so far: ${n} ${n === 1 ? 'taxon' : 'taxa'}. They are removed again whenever the workbook is built again.</p>` : ''}`;
+  $('rt-go').onclick = async () => {
+    const picks = [...el.querySelectorAll('input[data-rt]:checked')].map((b) => cand[+b.dataset.rt])
+      .map((c) => ({ otu_sheet: c.otu_sheet, seq_id: c.seq_id, taxon: c.taxon, why: c.why }));
+    const names = $('rt-names').value.trim();
+    if (!picks.length && !names) return ($('rt-work').innerHTML = '<span class="note">Tick a taxon, or type a name, first.</span>');
+    busy('rt-work', 'Removing the taxa');
+    const r = await call('remove_taxa', JSON.stringify(picks), names); busy('rt-work');
+    if (!r.ok) return ($('rt-work').innerHTML = `<span class="note">${esc((r.log || '').split('\n').filter((l) => /ERROR/.test(l)).slice(-1)[0]?.replace(/^ERROR: /, '') || 'The taxa could not be removed: see the log.')}</span>`);
+    const got = r.removed || [];
+    // a workbook built here keeps the removal for the next build; one of the person's own is changed in place only
+    if (!S.built.own) {
+      const key = (p) => `${p.otu_sheet}|${p.seq_id}`, had = new Set(S.removed.picks.map(key));
+      for (const p of got) if (!had.has(key(p))) S.removed.picks.push({ otu_sheet: p.otu_sheet, seq_id: p.seq_id, taxon: p.taxon, why: p.why });
+      if (names) S.removed.names = [...new Set([...S.removed.names.split(','), ...names.split(',')].map((x) => x.trim()).filter(Boolean))].join(', ');
+    }
+    await runCheck(`Removed ${got.length} ${got.length === 1 ? 'taxon' : 'taxa'} from the final tables, and checked the workbook again.`);
+  };
+}
 // the workbook card's line and download for the sense check (the card is redrawn with each check)
 function drawSenseLink() {
   const b = $('dl-sc'), p = $('sc-sum');
@@ -1673,7 +1729,7 @@ async function useOwnWorkbook(file, note) {
   await post({ write: { name, data: await file.arrayBuffer() } });
   const r = await call('use_workbook', name);
   if (!r.ok) { $('check-out').innerHTML = `<div class="msg bad">${esc(r.log)}</div>`; $('check').scrollIntoView(); return; }
-  S.built = { ...r, own: true }; S.stale = false; S.buildDone = []; S.fixes = {};
+  S.built = { ...r, own: true }; S.stale = false; S.buildDone = []; S.fixes = {}; S.removed = { picks: [], names: '' };
   for (const el of document.querySelectorAll('.stale-note')) el.remove();
   $('rail-wb').hidden = false; $('up-wb').disabled = false; $('up-wb-note').hidden = false;
   $('check').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
