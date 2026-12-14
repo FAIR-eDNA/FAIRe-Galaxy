@@ -582,7 +582,8 @@ function listFor(term) {   // the id of the term's datalist, made once ('' for a
   const id = 'vl-' + term.replace(/[^A-Za-z0-9_-]/g, '_');
   if (!$(id)) {
     const d = document.createElement('datalist'); d.id = id;
-    d.innerHTML = [...opts, ...(S.missing || [])].map((v) => `<option value="${esc(v)}">`).join('');
+    // samp_category has no missing-value terms: every row is a sample or a kind of control
+    d.innerHTML = [...opts, ...(term === 'samp_category' ? [] : S.missing || [])].map((v) => `<option value="${esc(v)}">`).join('');
     document.body.append(d);
   }
   return id;

@@ -1,0 +1,5 @@
+Sample ID,Collected,Latitude,Longitude,Control_Neg,Negative control type
+SEA_01,2023-07-15,-37.67487,150.13712,N,
+SEA_02,2023-07-16,-37.65317,150.02133,N,
+SEA_03,2023-07-24,-41.05467,148.53733,N,
+SEA_FC1,2023-07-07,not applicable,not applicable,Y,field negative

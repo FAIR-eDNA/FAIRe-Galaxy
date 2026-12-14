@@ -13,7 +13,7 @@ sheet, to the one the same steps give from the command line (`dev/faire_mapper_s
 the same files and the same values for the whole project.
 
 This version is a demonstration that runs on one computer. It is written so that it can later be
-hosted on a server (see *Hosting later*, below). The current version is 0.20.2 (14 December 2026).
+hosted on a server (see *Hosting later*, below). The current version is 0.20.3 (14 December 2026).
 
 <details>
 <summary><b>Version history</b> (oldest first)</summary>
@@ -170,6 +170,11 @@ page. QIIME 2 is no longer said to need a target_subfragment for each assay on t
 it converts each on its own and names its files by assay, as `tests/conversions.R` now checks on
 FAIRe2QIIME's own test workbook. The Galaxy converters' help says what each needs from the workbook,
 and the assistant's `convert check` reports the same for its conversions.
+
+Version 0.20.3 (14 December 2026) goes with FAIRe mapper 0.23.3 and the sense check 0.2.1: a row with a
+control type and no samp_category is that kind of control, and the rest samples, so a control's samp_category
+is no longer "not applicable: control sample". The list of values for samp_category no longer offers the
+missing-value terms, as every row is a sample or a kind of control.
 
 Version 0.20.2 (14 December 2026): a project value you give or change in *d.* (in the table, by hand,
 in the boxes for the missing terms, from a file of values, or as a correction on the Check page) is yours:

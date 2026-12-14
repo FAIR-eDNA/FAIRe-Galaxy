@@ -9,8 +9,10 @@ expect(identical(vocab_options("numeric value | ambient temperature | other:"), 
        "options: a number or a list")
 expect(!length(vocab_options("http://purl.obolibrary.org/obo/ENVO_00000428")) && !length(vocab_options("INSTRUMENT NAME [OBI_xxxx]")),
        "options: none for an ontology or a format")
-expect(identical(head(term_options("samp_category"), 1), "sample") && "missing: not collected" %in% term_options("samp_category"),
+expect("missing: not collected" %in% term_options("pcr_0_1") && "not applicable: control sample" %in% term_options("neg_cont_type"),
        "a term's values: its list and the missing-value terms")
+expect(identical(head(term_options("samp_category"), 1), "sample") && !any(MISSING_VALUES %in% term_options("samp_category")),
+       "samp_category: its list, with no missing-value terms (every row is a sample or a kind of control)")
 expect(!length(term_options("env_medium")) && grepl("data-envo='env_medium'", vocab_attrs("env_medium")),
        "env_medium: an ENVO search, not a list")
 

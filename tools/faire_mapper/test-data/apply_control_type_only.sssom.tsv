@@ -1,0 +1,14 @@
+# curie_map:
+#   FAIRe: https://github.com/FAIR-eDNA/FAIRe_checklist#
+#   local: 'urn:faire-mapper:local:'
+#   skos: http://www.w3.org/2004/02/skos/core#
+#   semapv: https://w3id.org/semapv/vocab/
+# mapping_set_id: urn:faire-mapper:apply_control_type_only.csv
+# license: https://creativecommons.org/publicdomain/zero/1.0/
+# comment: a reviewed crosswalk, written for the tests: the yes/no control column rejected, the control type kept
+subject_id	subject_label	predicate_id	object_id	object_label	mapping_justification	confidence	comment	combine_order	value_part
+local:Sample_ID	Sample ID	skos:exactMatch	FAIRe:samp_name	samp_name	semapv:ManualMappingCuration	1.0	confirmed		
+local:Collected	Collected	skos:exactMatch	FAIRe:eventDate	eventDate	semapv:ManualMappingCuration	1.0	confirmed		
+local:Latitude	Latitude	skos:exactMatch	FAIRe:decimalLatitude	decimalLatitude	semapv:ManualMappingCuration	1.0	confirmed		
+local:Longitude	Longitude	skos:exactMatch	FAIRe:decimalLongitude	decimalLongitude	semapv:ManualMappingCuration	1.0	confirmed		
+local:Negative_control_type	Negative control type	skos:exactMatch	FAIRe:neg_cont_type	neg_cont_type	semapv:ManualMappingCuration	1.0	confirmed		

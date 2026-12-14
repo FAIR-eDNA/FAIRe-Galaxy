@@ -32,12 +32,13 @@ vocab_options <- function(vocab) {
   ifelse(v == "other:", "other: ", v)
 }
 
-# The values offered for a term: its options and the missing-value terms (none for the env_ terms, which search)
+# The values offered for a term: its options and the missing-value terms (none for the env_ terms, which search).
+# samp_category has no missing-value terms: every row is a sample or a kind of control.
 term_options <- function(term) {
   if (term %in% names(ENVO_TERMS)) return(character())
   t <- checklist_terms()
   o <- vocab_options(t$vocab[match(term, t$term)])
-  if (length(o)) c(o, MISSING_VALUES) else character()
+  if (!length(o)) character() else if (term == "samp_category") o else c(o, MISSING_VALUES)
 }
 
 envo_table <- local({

@@ -1110,6 +1110,35 @@ python '$__tool_directory__/faire_mapper_apply.py'
                 </assert_contents>
             </output>
         </test>
+        <!-- Only a control-type column (the yes/no control column rejected in the review): the row with a
+             neg_cont_type is a negative control and the others samples, and samp_category is never given
+             "not applicable: control sample" -->
+        <test expect_num_outputs="2">
+            <param name="table" value="apply_control_type_only.csv"/>
+            <param name="crosswalk" value="apply_control_type_only.sssom.tsv" ftype="tabular"/>
+            <section name="study">
+                <param name="sample_types" value="Water"/>
+                <param name="project_id" value="ct_test"/>
+                <param name="assay_name" value="Fish16S"/>
+            </section>
+            <output name="workbook" ftype="xlsx">
+                <assert_contents>
+                    <has_archive_member path="xl/worksheets/sheet3.xml">
+                        <has_text text="&lt;t&gt;negative control&lt;/t&gt;"/>
+                        <has_text text="&lt;t&gt;sample&lt;/t&gt;"/>
+                    </has_archive_member>
+                </assert_contents>
+            </output>
+            <output name="log">
+                <assert_contents>
+                    <has_text text="samp_category = negative control for the 1 row with a neg_cont_type"/>
+                    <has_text text="samp_category = sample for the 3 rows with no control type"/>
+                    <has_text text="neg_cont_0_1 = 1 (projectMetadata): 1 negative control"/>
+                    <has_text text="written in the 1 empty mandatory cells of 1 control (geo_loc_name)"/>
+                    <not_has_text text="(samp_category)"/>
+                </assert_contents>
+            </output>
+        </test>
         <!-- Two assays: values for each assay in its projectMetadata column, and drop-down lists -->
         <test expect_num_outputs="2">
             <param name="table" value="apply_reef.csv"/>

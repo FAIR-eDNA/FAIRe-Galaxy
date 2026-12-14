@@ -27,7 +27,7 @@ model is used, as agreed; the tools are built so one can be added later (see bel
 
 ## Status
 
-- Version 0.23.2. `planemo lint`: passes with no warnings. `pyflakes`: clean.
+- Version 0.23.3. `planemo lint`: passes with no warnings. `pyflakes`: clean.
 - Goes to Galaxy Australia as an early version with the wrapped FAIRe tools (decided 6 November
   2026). Each tool's help starts with a note saying so, which asks users to check the results and
   send problems to the Galaxy Australia help desk (to confirm with Galaxy Australia, question 8).
@@ -43,6 +43,11 @@ model is used, as agreed; the tools are built so one can be added later (see bel
 <details>
 <summary><b>Version history</b> (newest first, with the reviews and trials behind each change)</summary>
 
+- New in 0.23.3 (14 December 2026): a row with a neg_cont_type (or pos_cont_type) and no samp_category is
+  a negative (or positive) control, and then the rows with neither are samples; this happens when a table
+  marks its controls by their type alone, or when the review rejects the column that marks them. Before,
+  such a control's empty samp_category was given "not applicable: control sample", which is not one of
+  samp_category's values. samp_category, neg_cont_type and pos_cont_type are never given that term.
 - New in 0.23.2 (13 December 2026): the warning about several ENVO terms in one cell ends with a full stop.
 - New in 0.23.1 (13 December 2026): the ENVO warning says what is wrong and what was probably meant:
   "'Marine biome [ENVO:01000020]' (13 rows): the label says Marine biome, but ENVO:01000020 is

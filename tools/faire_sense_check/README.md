@@ -60,6 +60,9 @@ still show, and the PDF shows the same pictures.
 
 ## History
 
+- 0.2.1 (14 December 2026): a samp_category that is not one of FAIRe's values (a missing-value term such as
+  "not applicable: control sample", say) is flagged to check, and such a row with a neg_cont_type or
+  pos_cont_type counts as that kind of control.
 - 0.2.0 (13 December 2026): from the prototype of 25 November 2026 (pull request #49) to a tool in
   Galaxy, the web page, the Shiny app and the AI assistant. A PDF copy, laid out for print; positions
   withheld with a missing value are a note; the workbook's name can be given (`--name`).
