@@ -310,9 +310,12 @@ input.missing{border:2px solid var(--coral);box-shadow:0 0 0 3px var(--coralbg)}
   </li>
   <li class="part later" id="p-values"><span class="no">3c</span>
   <h3>Values for the whole project <small class="note" id="pv-n"></small></h3>
-  <p class="note">The pairs and values you added are here, with any others you type. Check them, and give the mandatory terms still missing.</p>
+  <p class="note">The pairs and values you added are here, with any others you type. Give the mandatory terms still missing, and open the table of values to check or change them.</p>
   <div id="pv-missing"></div>
+  <!-- the table is folded to save scrolling; it stays open once opened, as it is redrawn inside the fold -->
+  <details class="more" id="pv-fold" hidden><summary>See the data you have selected <span class="note" id="pv-fold-n"></span></summary>
   <div class="scroll" style="max-height:440px;overflow-y:auto;border:1px solid var(--line);border-radius:8px"><table class="pv stack"><thead><tr><th>FAIRe term</th><th>Value</th><th></th></tr></thead><tbody id="pv-body"></tbody></table></div>
+  </details>
   <div class="row">
     <label class="f">FAIRe term<input type="text" id="pv-term" list="proj-terms" placeholder="e.g. project_contact"></label>
     <label class="f">Value<input type="text" id="pv-value"></label>
@@ -1081,6 +1084,8 @@ function pvRows() {
 function drawPv() {
   if (S.terms.length) syncIds();
   $('pv-n').textContent = S.pv.length ? `${S.pv.length} values` : '';
+  $('pv-fold').hidden = !S.pv.length;
+  $('pv-fold-n').textContent = S.pv.length ? `(${S.pv.length} value${S.pv.length === 1 ? '' : 's'})` : '';
   $('pv-body').innerHTML = pvRows() || '<tr><td colspan="3" class="note">No values yet.</td></tr>';
   // each value's box as tall as its text, so a long value can be read whole
   const fit = (el) => { el.style.height = 'auto'; el.style.height = `${el.scrollHeight + 2}px`; };
