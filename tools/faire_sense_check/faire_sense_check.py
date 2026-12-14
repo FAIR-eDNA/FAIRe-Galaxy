@@ -29,7 +29,7 @@ import openpyxl
 import pandas as pd
 from openpyxl.utils import get_column_letter
 
-__version__ = '0.2.0'
+__version__ = '0.2.1'
 
 HERE = Path(__file__).resolve().parent
 # the coastline, gzipped here; the AI assistant's copy is plain JSON, as some skill hosts take only some file types
@@ -335,8 +335,17 @@ class Land:
 # ---------------------------------------------------------------------------------------------
 # Sample facts
 
+SAMP_CATEGORIES = ('sample', 'negative control', 'positive control', 'pcr standard')
+
+
 def sample_kind(row):
     cat = str(row.get('samp_category') or '').strip().lower()
+    # a samp_category that is not one of FAIRe's values (a missing-value term, say): the control's type decides
+    if cat not in SAMP_CATEGORIES and cat:
+        if not missing(row.get('neg_cont_type')):
+            cat = 'negative control'
+        elif not missing(row.get('pos_cont_type')):
+            cat = 'positive control'
     if cat in ('', 'sample') or cat.startswith('missing'):
         return 'sample', 'sample'
     if cat == 'negative control':
@@ -848,6 +857,13 @@ def panel_counts(wb, flags):
         return ''
     kinds = Counter()
     sites = Counter()
+    # a samp_category FAIRe does not allow: a word of the lab's own, or a missing-value term (a row has a category)
+    odd = Counter(str(v).strip() for v in s.get('samp_category', pd.Series(dtype=object))
+                  if str(v).strip() and str(v).strip().lower() not in SAMP_CATEGORIES + ('nan', 'none'))
+    if odd:
+        flags.add('check', 'Samples', 'samp_category is not one of FAIRe\'s values (sample, negative control, positive '
+                  'control, PCR standard) in ' + ', '.join(f"{k} row{'s' if k > 1 else ''} ('{v}')" for v, k in odd.most_common())
+                  + '. Give each row its category.')
     for _, row in s.iterrows():
         kind, ctype = sample_kind(row)
         kinds[ctype] += 1

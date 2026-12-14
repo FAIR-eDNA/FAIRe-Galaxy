@@ -856,6 +856,8 @@ DEPTH_RANGE = re.compile(r'^\s*(\d+(\.\d+)?)\s*(?:-|–|to)\s*(\d+(\.\d+)?)\s*m?
 
 
 CONTROL_CATEGORIES = {'negative control', 'positive control', 'pcr standard'}
+# The terms that say what a row is: never "not applicable: control sample", a term for what a control cannot have
+CONTROL_TERMS = {'samp_category', 'neg_cont_type', 'pos_cont_type'}
 # A contact given as "Name (email)", "Name <email>" or "Name, email"
 CONTACT_RE = re.compile(r'^\s*([^()<>@]*[A-Za-z][^()<>@]*?)\s*(?:\(\s*|<\s*|[,;]\s*)'
                         r'([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})\s*[)>]?\s*$')
@@ -1547,6 +1549,43 @@ def build_workbook(args, df, rows, terms, by_name, log, others=()):
             log.add('Project values', f"recordedBy = {name}, the person named in project_contact, as the person "
                                       f"responsible for the dataset")
 
+    # ---- samp_category from a control's type: a row with a neg_cont_type (or pos_cont_type) and no
+    # samp_category is a negative (or positive) control, and then the rows with neither are samples. Without
+    # this, a control's empty samp_category would be filled below with "not applicable: control sample",
+    # which is not one of samp_category's values.
+    if 'samp_category' in sample_out:
+        cats = sample_out['samp_category']
+        neg = sample_out.get('neg_cont_type') or [None] * n
+        pos = sample_out.get('pos_cont_type') or [None] * n
+
+        def given(v):
+            return not (_blank(v) or fm.is_missing(v))
+        made = Counter()
+        for i in range(n):
+            if not (_blank(cats[i]) or fm.is_missing(cats[i])):
+                continue
+            kind = 'negative control' if given(neg[i]) else 'positive control' if given(pos[i]) else None
+            if kind:
+                cats[i] = kind
+                made[kind] += 1
+        if made:
+            written.add('samp_category')
+            log.add('Columns written', 'samp_category = ' + ', '.join(
+                f"{kind} for the {k} row{'s' if k > 1 else ''} with a {'neg' if kind.startswith('neg') else 'pos'}_cont_type"
+                for kind, k in made.items()))
+            rest = [i for i in range(n) if _blank(cats[i]) and not given(neg[i]) and not given(pos[i])]
+            for i in rest:
+                cats[i] = 'sample'
+            if rest:
+                log.add('Columns written', f"samp_category = sample for the {len(rest)} rows with no control type")
+            for kind in made:
+                flag = 'neg_cont_0_1' if kind.startswith('neg') else 'pos_cont_0_1'
+                if flag in project_terms and flag not in written and _blank(project.get(flag)):
+                    project[flag] = 1
+                    written.add(flag)
+                    log.add('Project values', f"{flag} = 1 (projectMetadata): {made[kind]} {kind}"
+                                              f"{'s' if made[kind] > 1 else ''}")
+
     # ---- controls marked yes or no in a column
     for kind, k in controls.items():
         flag, typ = ('neg_cont_0_1', 'neg_cont_type') if kind.startswith('negative') else ('pos_cont_0_1', 'pos_cont_type')
@@ -1564,6 +1603,8 @@ def build_workbook(args, df, rows, terms, by_name, log, others=()):
     if any(ctrl):
         changed, terms_changed = 0, []
         for term, values in sample_out.items():
+            if term in CONTROL_TERMS:
+                continue
             for i, v in enumerate(values):
                 if ctrl[i] and re.sub(r'\s+', ' ', str(v)).strip().lower() == 'missing: not collected':
                     values[i] = 'not applicable: control sample'
@@ -1742,7 +1783,7 @@ def build_workbook(args, df, rows, terms, by_name, log, others=()):
         filled, cells, ctrl_rows = [], 0, set()
         for term in sample_terms:
             cond = str(by_name[term].condition) if term in by_name else ''
-            if str(sm[term].iloc[0]) != 'M' or (cond and cond != 'nan') or term == 'assay_name':
+            if str(sm[term].iloc[0]) != 'M' or (cond and cond != 'nan') or term == 'assay_name' or term in CONTROL_TERMS:
                 continue
             for i in range(n):
                 if ctrl[i] and _blank(sample_out[term][i]):

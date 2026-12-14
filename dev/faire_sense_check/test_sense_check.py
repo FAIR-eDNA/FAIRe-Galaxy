@@ -117,6 +117,19 @@ def main():
         if any(i[0] == 'check' and 'no coordinates' in i[2] for i in items):
             fails.append('withheld coordinates flagged as missing')
 
+        # a control whose samp_category is a missing-value term: counted by its neg_cont_type, and flagged
+        samples = [sample('S1'), sample('S2'),
+                   sample('F1', cat='not applicable: control sample', neg='field negative', lat=None, lon=None, date=None)]
+        otu = {'ASV1': {'S1': 500, 'S2': 400, 'F1': 0}}
+        p = Path(tmp, 'odd_category.xlsx')
+        workbook(p, samples, otu, [['ASV1', 'ACGT', 'Chordata', 'Actinopteri', 'Sardinops', 'sagax']])
+        items, html = flags_of(p)
+        expect(items, 'check', 'Samples', ['samp_category', "'not applicable: control sample'"], 'samp_category not a FAIRe value')
+        if any('No negative controls' in i[2] for i in items):
+            fails.append('a field negative with an odd samp_category not counted as a negative control')
+        if '<td>field negative</td>' not in html.read_text(encoding='utf-8'):
+            fails.append('the control is not listed by its neg_cont_type')
+
         # nothing wrong
         samples = [sample('S1'), sample('S2'), sample('S3', lat=-42.95),
                    sample('B1', cat='negative control', neg='extraction negative', lat=None, lon=None, date=None)]
