@@ -15,3 +15,7 @@ are listed in full in `references/commands.md` (Converting).
   of the metagenome (`--taxon_id`).
 - **qiime**: the column that names the samples (`--sample_name_column`, default lib_id) and the
   folder of the fastq files (`--sequences_folder`), for the manifests.
+
+If a converter stops, offer the fix: the value in the workbook (`set`, `build`, `check`), or the
+option (`--mandatory_fill` with a missing-value term the researcher chooses, `--duplicates_column`
+with a column that tells samples apart).

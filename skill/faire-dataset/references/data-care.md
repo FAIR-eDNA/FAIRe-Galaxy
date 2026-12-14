@@ -11,7 +11,9 @@ file has the background to it, and what to do when the researcher chooses to sha
 - Corrections you make with `table` change only the copy here. Tell the researcher each correction
   so they can make it in their own file too (the handover README lists them under the session log).
 - Skip `build` and `check`. At the end, hand over the review sheet, the method details review sheet
-  and `project_values.tsv` for Add DNA results and build the workbook in the Shiny app or Galaxy.
+  and the values file, and give the steps for building the workbook in the FAIRe tools app on their
+  own computer (SKILL.md Step 9). Describe the app by what it is (a free program that needs R and
+  Python), as the researcher may not know R, Shiny or Galaxy.
 
 ## Data that should be generalised in the published record
 
