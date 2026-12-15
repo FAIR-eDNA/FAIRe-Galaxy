@@ -2431,37 +2431,67 @@ def cmd_summary(args):
 
 # ---------------------------------------------------------------- status
 
+def next_step(w):
+    """The next step of SKILL.md, from the session's progress: what every command prints last, so the
+    assistant can follow the steps from the latest output alone."""
+    f = w / 'session.json'
+    if not f.exists():
+        return ('Step 2 of SKILL.md: ask the study questions one at a time (metabarcoding or targeted, what was '
+                'sampled, the assays, a project ID, the time zone), then record them with start.')
+    s = json.loads(f.read_text(encoding='utf-8'))
+    if not s.get('assays') or not s.get('project_id'):
+        return 'Step 2: ask the study questions still unanswered, then record them with start.'
+    if not s.get('table'):
+        return ('Step 3: identify the files, then Step 4: map the sample table (or new-table, if there is none). '
+                'Never build a workbook or a mapping sheet yourself.')
+    open_cols = sum(1 for r in review_rows(w) if not r.get("Reviewer's decision"))
+    try:
+        mr = method_rows(w)
+        open_methods = sum(1 for r in mr if r['_part'] in ('reliable', 'check') and not r.get("Reviewer's decision"))
+    except Stop:
+        mr, open_methods = None, 0
+    if not s.get('workbook'):
+        if open_cols:
+            return 'Step 4: items, then ask the researcher about each column, one at a time, and record it with decide.'
+        if mr is None:
+            return 'Step 5: methods, on the paper or protocol (or, with none, Step 6: gaps).'
+        if open_methods:
+            return 'Step 5: method-items, then go through the method values with the researcher (method-decide).'
+        return 'Step 6: gaps, and ask for each mandatory term still empty; then Step 7: build.'
+    # Once there is a workbook, go forward, and say what is still open
+    still = [f'{n} {what}' for n, what in ((open_cols, 'column(s) of Step 4'), (open_methods, 'method value(s) of Step 5'))
+             if n]
+    note = f" Still undecided: {'; '.join(still)}; build again once they are." if still else ''
+    c = s.get('checked')
+    if not (c and c.get('ran')):
+        return 'Step 7: check (FAIRe-fier), on the workbook build wrote.' + note
+    if not s.get('sense_checked'):
+        return 'Step 7: sense-check, and go through its flags with the researcher.' + note
+    if not s.get('converted'):
+        return 'Step 8: convert check, then offer the conversions it says are ready (or none).' + note
+    return 'Step 9: summary, and give the researcher the zip.'
+
+
 def cmd_status(args):
     w = work_dir(args)
     s = load_state(w)
     print(f'Session folder: {w}')
     print(f"Settings: {s.get('assay_type')}; samples {', '.join(s.get('sample_types', [])) or '?'}; assays "
           f"{', '.join(s.get('assays', [])) or '?'}; project {s.get('project_id') or '?'}")
-    nxt = None
     if s.get('table'):
         rows = review_rows(w)
         n = sum(1 for r in rows if not r.get("Reviewer's decision"))
         print(f"Sample table: {s['table']['name']}: {len(rows)} columns, {n} still to decide")
-        if n:
-            nxt = nxt or 'items, then decide for each column'
-    else:
-        nxt = 'identify the files, then map the sample table'
     try:
         mr = method_rows(w)
         n = sum(1 for r in mr if r['_part'] in ('reliable', 'check') and not r.get("Reviewer's decision"))
         print(f'Methods: {n} value(s) still to decide')
-        if n:
-            nxt = nxt or 'method-items, then method-decide'
     except Stop:
         print('Methods: not read yet')
-        nxt = nxt or 'methods (the paper or protocol)'
     print(f'Values given: {len(read_values(w))}')
     print(f"Workbook: {Path(s['workbook']).name if s.get('workbook') else 'not built'}")
     c = s.get('checked')
     print(f"FAIRe-fier: {'ran' if c and c.get('ran') else 'not run'}")
-    if not nxt:
-        nxt = 'gaps, then build' if not s.get('workbook') else ('check' if not (c and c.get('ran')) else 'summary')
-    print(f'Next: {nxt}')
     return 0
 
 
@@ -2668,10 +2698,16 @@ def main(argv=None):
 
     args = ap.parse_args(argv)
     try:
-        return args.fn(args) or 0
+        rc = args.fn(args) or 0
     except Stop as e:
         print(f'STOPPED: {e}')
-        return 2
+        rc = 2
+    # Every command ends with the next step, so the assistant follows the steps from the latest output
+    try:
+        print(f'\nNEXT: {next_step(work_dir(args))}')
+    except Exception:   # a session part-way through, or a folder in an odd state: the step above still stands
+        pass
+    return rc
 
 
 if __name__ == '__main__':

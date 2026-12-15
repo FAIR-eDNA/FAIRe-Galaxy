@@ -43,7 +43,8 @@ Trials so far:
 |---|---|
 | Claude (Max) | Works: added as a plugin, and run on the khapra beetle data |
 | ChatGPT (free plan) | Could not be added: the free plan does not allow skills |
-| Microsoft 365 Copilot (Premium) | Works so far: `faire-dataset-copilot.zip` (1.3.1 and later) uploads to an agent with Code interpreter on, and `setup` runs (Python 3.12, pandas 2.2.2, numpy 1.26). A full session not yet tried. Organisations can turn off skills or agent building |
+| Microsoft 365 Copilot (Premium), agent | Works so far: `faire-dataset-copilot.zip` (1.3.1 and later) uploads to an agent with Code interpreter on, and `setup` runs (Python 3.12, pandas 2.2.2, numpy 1.26). A full session not yet tried. Organisations can turn off skills or agent building |
+| Microsoft 365 Copilot Chat, personal skill | 1.7.0, on the day-night data: the skill loaded and gave the opening, but Copilot then built its own workbooks in Excel without running the scripts, and looked online for the checklist that is in `assets/`. 1.7.1 adds three rules at the top of SKILL.md, a search for the script, and a `NEXT:` line at the end of every command. Use an agent (below) until a Chat session is tried again |
 
 ### Claude (claude.ai, desktop and mobile apps)
 
@@ -69,8 +70,13 @@ it](#using-it). Not yet tried.
 
 Skills are added to a declarative agent, made in Agent Builder:
 
-1. Create an agent (for example *FAIRe dataset assistant*), with short instructions such as *"Help
-   eDNA researchers make FAIRe datasets with the faire-dataset skill."*
+1. Create an agent (for example *FAIRe dataset assistant*), with these instructions (an agent
+   follows its own instructions more closely than a skill's):
+   *"Help eDNA researchers make FAIRe datasets with the faire-dataset skill. Follow the skill exactly.
+   Run its scripts/faire_session.py for every step and follow the NEXT line it prints. Never build,
+   edit or convert a FAIRe workbook, mapping sheet or crosswalk yourself. The FAIRe checklist and
+   template are in the skill's assets folder: never look for them online. If you cannot run the
+   script, say so and use the skill's advisor mode."*
 2. Turn on the *Code interpreter* capability.
 3. Add the skill: upload `faire-dataset-copilot.zip`. Copilot wants `SKILL.md` at the top of the zip,
    no file more than three folders down, at most 350 files, only some file types (Python, Markdown,
@@ -82,6 +88,10 @@ building; ask your IT team if the options above are missing. To use it, open the
 chat as in [Using it](#using-it). Once it can be added, the first thing to
 check is whether the agent's code interpreter runs the skill's scripts. If it does not, the assistant
 falls back to advisor mode, which still works.
+
+A skill can also be added to Copilot Chat itself, as a personal skill, with no agent. There the skill
+has no agent instructions above it, and Copilot's own Excel abilities sit beside it: in a trial it
+made its own workbooks in place of running the scripts. An agent is the better choice for now.
 
 ### Coding assistants (Claude Code, Codex, GitHub Copilot in VS Code, Gemini CLI)
 
