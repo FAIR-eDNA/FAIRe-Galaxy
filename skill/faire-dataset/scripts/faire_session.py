@@ -1144,6 +1144,16 @@ def simple_rows(rows, n_assays):
             and not (n_assays > 1 and not r.get('Assay') and RANGE.search(str(r['Proposed value'])))]
 
 
+ELSEWHERE = re.compile(r'\b(?:Supplementary|Supplemental|Suppl\.?|Table|Tab\.|Figure|Fig\.?|Appendix)\s*S?\d+[A-Za-z]?',
+                       re.I)
+
+
+def points_to(text):
+    """'Table 1' when a methods sentence sends the reader to a table, figure or supplement for the value."""
+    m = ELSEWHERE.search(str(text or ''))
+    return m.group(0) if m else ''
+
+
 def ask_now(w, rows=None):
     """The one thing to ask the researcher next about the method values, printed so that an assistant can
     follow it as it stands: (1) the reliable values, as one numbered list; (2) the short, clear values to
@@ -1168,6 +1178,10 @@ def ask_now(w, rows=None):
         for i, r in enumerate(items, 1):
             assay = f" [{r['Assay']}]" if r.get('Assay') else ''
             flag = '   [a range: ask if each assay has its own value]' if is_range(r) else ''
+            where = points_to(r.get('From the methods')) if is_range(r) else ''
+            if where:   # 46-54, see Table 1: the table usually gives each assay's value
+                flag = (f'   [a range, and the sentence points to {where}: read it in the files first, and show '
+                        'here what it gives for each assay]')
             print(f"  {i}. (row {r['_row']}) {r['FAIRe term']}{assay} = {short(r['Proposed value'], 120)}{flag}")
             if r['_part'] == 'check':
                 print('       from: "' + short(r.get('From the methods'), 160) + '"')
@@ -1218,6 +1232,10 @@ def ask_now(w, rows=None):
             if is_range(r):
                 tips.append('a range may hold one value per assay: if so, reject it and set each with set TERM VALUE '
                             '--assay')
+            where = points_to(r.get('From the methods'))
+            if where and (is_range(r) or not str(r['Proposed value']).strip()):
+                tips.append(f'the sentence points to {where}: read it in the files before asking, and propose what '
+                            'it gives, saying where it came from')
         if r['FAIRe term'] in ENVO_TERM_NAMES:
             tips.append('search with envo first and offer the most specific class that fits, with its identifier '
                         '(change the row to it if it is not among these)')

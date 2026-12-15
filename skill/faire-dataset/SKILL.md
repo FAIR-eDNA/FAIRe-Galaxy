@@ -203,7 +203,8 @@ Ask exactly that, in that form: the reliable values as one numbered list; then t
 values to check as a second list; then each other value on its own, with its sentence and the advice
 under *how*. Never mix them.
 Record each answer with `method-decide`. A value that differs between assays: reject it, then
-`set TERM VALUE --assay NAME` for each.
+`set TERM VALUE --assay NAME` for each. Where a sentence points to a table, figure or supplement
+("see Table 1"), read it in the files before asking, and propose what it gives.
 
 - **Primers**: for each assay, show the most likely pairs (an exact match means both sequences in
   the methods match the reference table). When the researcher confirms one, run
