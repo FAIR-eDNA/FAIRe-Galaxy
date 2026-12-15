@@ -88,9 +88,13 @@ Researchers find it hard to answer several questions in one reply, so:
 
 ## Before you start: find the script
 
-The script is `${CLAUDE_SKILL_DIR}/scripts/faire_session.py`. Where that is not set, find it with
-`python3 -c "import glob;print(next((p for r in ('.','/mnt','/home','/tmp','/opt','/') for p in glob.iglob(r+'/**/faire_session.py',recursive=True)),'none'))"`.
-If you cannot run Python, or it prints none, rule 3 applies. Run each command as
+The script is `${CLAUDE_SKILL_DIR}/scripts/faire_session.py`. If that is not set or the file is not
+there, look in this order: an uploaded `faire-dataset-installer.txt` (run it with `python3`: it
+unpacks the skill into `/mnt/data/faire-dataset`); then search with
+`timeout 20 find / \( -path /proc -o -path /sys \) -prune -o -name faire_session.py -print -quit`.
+Copilot keeps a skill's files out of its Python workspace: if neither finds it, ask the researcher
+to attach faire-dataset-installer.txt from
+https://github.com/FAIR-eDNA/FAIRe-Galaxy/releases/latest. If they cannot, rule 3 applies. Run each command as
 `python3 PATH/faire_session.py COMMAND ...` from a folder where the session can keep its files (it
 makes `faire_work/`), and follow the `NEXT:` line of the latest output (with share less, skip `build`
 and `check`). `references/commands.md` lists every command.
@@ -138,7 +142,7 @@ Go on to Step 2 only after they have chosen.
 
 ## Step 2. Set up and scope the study
 
-Find the script and run `setup` straight after they choose (add `--install` if something is missing).
+Find the script and run `setup` straight after they choose (`--install` only if it says so).
 If it says a newer release is out, tell the researcher once, with the download link. Then ask these, one at a time, offering the likely answer as the first
 choice where the files or the conversation suggest one:
 
@@ -199,7 +203,8 @@ Ask exactly that, in that form: the reliable values as one numbered list; then t
 values to check as a second list; then each other value on its own, with its sentence and the advice
 under *how*. Never mix them.
 Record each answer with `method-decide`. A value that differs between assays: reject it, then
-`set TERM VALUE --assay NAME` for each.
+`set TERM VALUE --assay NAME` for each. Where a sentence points to a table, figure or supplement
+("see Table 1"), read it in the files before asking, and propose what it gives.
 
 - **Primers**: for each assay, show the most likely pairs (an exact match means both sequences in
   the methods match the reference table). When the researcher confirms one, run

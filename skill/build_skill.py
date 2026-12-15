@@ -11,15 +11,41 @@ Writes OUTDIR/faire-dataset/ and OUTDIR/faire-dataset.zip (one top-level folder,
 and Microsoft 365 Copilot expect for an uploaded skill), and OUTDIR/faire-dataset-plugin.zip, the same
 skill as a plugin for claude.ai's Customize > Plugins > Add > Upload plugin.
 """
+import base64
 import gzip
 import hashlib
 import json
+import os
 import re
 import shutil
 import subprocess
 import sys
+import textwrap
 import zipfile
 from pathlib import Path
+
+INSTALLER = '''# FAIRe dataset skill {version}, packed into one text file for Microsoft 365 Copilot.
+# Copilot does not copy a skill's scripts into its Python workspace, and its chats take no .zip.
+# Attach this file to the chat, then run it:
+#     python3 /mnt/data/faire-dataset-installer.txt
+# It unpacks the skill into /mnt/data/faire-dataset (or the folder given after it) and checks it.
+import base64, hashlib, io, sys, zipfile
+from pathlib import Path
+
+SHA256 = "{sha}"
+DATA = """
+{data}
+"""
+
+raw = base64.b64decode("".join(DATA.split()))
+if hashlib.sha256(raw).hexdigest() != SHA256:
+    sys.exit("The packed skill is damaged (its checksum differs): download faire-dataset-installer.txt again.")
+dest = Path(sys.argv[1] if len(sys.argv) > 1 else "/mnt/data/faire-dataset")
+zipfile.ZipFile(io.BytesIO(raw)).extractall(dest)
+print(f"Unpacked the FAIRe dataset skill {version} into {{dest}}.")
+print(f"Run the session with: python3 {{dest / 'scripts' / 'faire_session.py'}} COMMAND")
+'''
+
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
@@ -211,13 +237,24 @@ def main(outdir=None):
         for f in sorted(pkg.rglob('*')):
             if f.is_file():
                 zf.write(f, f.relative_to(pkg).as_posix())
+    # The version: the release's tag (SKILL_VERSION, set by the release workflow), else this number
+    version = os.environ.get('SKILL_VERSION', '').lstrip('v') or '1.7.4'
+    # The Copilot zip again, packed into one text file that is also a short Python program. Microsoft 365
+    # Copilot keeps a skill's files behind its own resource interface and does not copy them into the
+    # Python workspace, and its chats take no .zip; they do take text files, which land in /mnt/data.
+    # Attached to the chat and run (python3 /mnt/data/faire-dataset-installer.txt), it unpacks the skill
+    # into /mnt/data/faire-dataset and checks it against a checksum.
+    raw = cz.read_bytes()
+    packed = '\n'.join(textwrap.wrap(base64.b64encode(raw).decode(), 100))
+    installer = out / 'faire-dataset-installer.txt'
+    installer.write_text(INSTALLER.format(version=version, sha=hashlib.sha256(raw).hexdigest(), data=packed),
+                         encoding='utf-8')
     # The same skill as a plugin, for claude.ai accounts that add skills through Customize > Plugins
     plug = out / 'faire-dataset-plugin'
     if plug.exists():
         shutil.rmtree(plug)
     (plug / '.claude-plugin').mkdir(parents=True)
     shutil.copytree(pkg, plug / 'skills' / 'faire-dataset')
-    version = '1.7.1'
     (plug / '.claude-plugin' / 'plugin.json').write_text(json.dumps({
         'name': 'faire-dataset', 'displayName': 'FAIRe dataset assistant', 'version': version,
         'description': 'Helps eDNA researchers turn their sample sheets, methods and OTU or qPCR tables into a FAIRe '
@@ -235,7 +272,8 @@ def main(outdir=None):
                 zf.write(f, f.relative_to(out).as_posix())
     size = z.stat().st_size / 1e6
     print(f'Built {pkg}\n      {z} ({size:.1f} MB), FAIRe-Galaxy {commit}\n      {pz} (the same skill as a plugin)'
-          f'\n      {cz} (the same skill with SKILL.md at the top, for Microsoft 365 Copilot)')
+          f'\n      {cz} (the same skill with SKILL.md at the top, for Microsoft 365 Copilot)'
+          f'\n      {installer} (the Copilot zip as one text file to attach to a chat), version {version}')
 
 
 if __name__ == '__main__':

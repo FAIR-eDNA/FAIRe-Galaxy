@@ -36,7 +36,7 @@ under *Start here* to get going:
 <a href="#start-with-galaxy"><img src="docs/images/way_galaxy.svg" width="250" alt="Galaxy, in your web browser: nothing to install, a record of every step, joins your analysis workflows. Galaxy Australia eDNA Lab. Select to start with Galaxy."></a>
 <a href="#start-with-the-shiny-app"><img src="docs/images/way_shiny.svg" width="250" alt="Shiny app, on your own computer: data stay with you, works offline, good for a first try. Needs R and Python. Select to start with the Shiny app."></a>
 <a href="#start-with-the-web-page"><img src="docs/images/way_web.svg" width="250" alt="Web page, in your web browser: nothing to install, files stay on your computer, the mapper, checks and exports. No FAIRe-ator, FAIRe2MDT or edna2obis. Select to start with the web page."></a>
-<a href="#start-with-the-ai-assistant"><img src="docs/images/way_ai.svg" width="250" alt="AI assistant, in a chat with Claude, ChatGPT or Microsoft 365 Copilot: talks you through each decision, copes with untidy files. Your files go to the AI company. Select to start with the AI assistant."></a>
+<a href="#start-with-the-ai-assistant"><img src="docs/images/way_ai.svg" width="250" alt="AI assistant, in a chat with Claude or ChatGPT: talks you through each decision, copes with untidy files. Your files go to the AI company. Select to start with the AI assistant."></a>
 </p>
 
 | | Where it runs | Choose it if | Start here |
@@ -44,7 +44,7 @@ under *Start here* to get going:
 | 🟦 **Galaxy** | In your web browser, on Galaxy Australia's servers | you want nothing to install, a record of every step, or to join the FAIRe steps to your analysis workflows | [Start with Galaxy](#start-with-galaxy), below |
 | 🟩 **Shiny app** | On your own computer; needs R and Python | your data must stay with you, you want to work offline, or you'd like a first try | [Start with the Shiny app](#start-with-the-shiny-app), below |
 | 🟪 **Web page** | In your web browser, on your own computer; nothing to install | you want to map your sample information, build and check the workbook and export it, without installing anything, and with your files staying on your computer | [Start with the web page](#start-with-the-web-page), below |
-| 🟧 **AI assistant** | In a chat with Claude, ChatGPT or Microsoft 365 Copilot; your files go to the AI company | you'd like to be talked through each decision, or your files are untidy or unusual | [Start with the AI assistant](#start-with-the-ai-assistant), below |
+| 🟧 **AI assistant** | In a chat with Claude or ChatGPT; your files go to the AI company | you'd like to be talked through each decision, or your files are untidy or unusual | [Start with the AI assistant](#start-with-the-ai-assistant), below |
 
 All four use the same review sheets, so you can start in one and finish in another.
 
@@ -98,7 +98,6 @@ any chat.
 |---|---|
 | Claude, added as a plugin | [faire-dataset-plugin.zip](https://github.com/FAIR-eDNA/FAIRe-Galaxy/releases/latest/download/faire-dataset-plugin.zip) |
 | Claude, added as a skill; ChatGPT; coding assistants | [faire-dataset.zip](https://github.com/FAIR-eDNA/FAIRe-Galaxy/releases/latest/download/faire-dataset.zip) |
-| Microsoft 365 Copilot | [faire-dataset-copilot.zip](https://github.com/FAIR-eDNA/FAIRe-Galaxy/releases/latest/download/faire-dataset-copilot.zip) |
 
 Use these files, not the *Source code* zips on the release page: those hold the whole repository, and
 an assistant finds no skill in them.
@@ -112,10 +111,6 @@ can add skills.
   and upload `faire-dataset.zip`. Use whichever your account shows.
 - **ChatGPT** (paid plans): in *Skills*, choose *Create > Upload from your computer* and upload
   `faire-dataset.zip`.
-- **Microsoft 365 Copilot**: make an agent in Agent Builder (*Agents & Skills*, *New agent*), paste
-  the suggested instructions, and add the skill by uploading `faire-dataset-copilot.zip`; the
-  [step-by-step guide](skill/README.md#microsoft-365-copilot) has the instructions to paste. Use an
-  agent: in Copilot Chat on its own the skill cannot run its scripts.
 - **Coding assistants** (Claude Code, Codex, GitHub Copilot in VS Code, Gemini CLI): unzip
   `faire-dataset.zip` and copy the `faire-dataset` folder into the assistant's skills folder, such as
   `.claude/skills/`.
@@ -132,8 +127,9 @@ questions: it works out what your files hold, asks about each decision the tools
 builds the workbook, checks it, and offers to convert it for GBIF, OBIS, NCBI or ENA.
 
 Your files go to the AI company that runs the assistant, so use it only for data you may share with
-that company. It has run whole sessions in Claude, and in a Microsoft 365 Copilot agent it runs the
-tools through the study questions, the sample table and the methods.
+that company. It has run whole sessions in Claude. It is not offered for Microsoft 365 Copilot yet:
+Copilot does not put a skill's scripts where they can run, so it needs extra steps that Claude does
+not ([notes for testing](skill/README.md#microsoft-365-copilot-not-offered-yet)).
 
 ## The tools
 
