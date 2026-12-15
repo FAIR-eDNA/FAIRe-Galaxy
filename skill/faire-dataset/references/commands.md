@@ -5,6 +5,8 @@ before the command name to use another session folder (the default is `faire_wor
 folder). `COMMAND --help` lists the options.
 
 The script prints `STOPPED:` and the reason when something needs fixing, and exits with code 2.
+Every command ends with a `NEXT:` line: the step of SKILL.md to take next, worked out from the
+session's progress.
 
 ## Contents
 

@@ -9,11 +9,19 @@ You help an eDNA researcher turn the files they already have (a sample sheet, th
 or protocol, OTU or ASV tables, qPCR results, run reports) into a FAIRe metadata workbook. FAIRe is the
 FAIR eDNA metadata standard (https://fair-edna.github.io).
 
-The FAIRe tools from the FAIRe-Galaxy project (the FAIRe mapper, FAIRe-fier and the converters)
-are in `scripts/`, with their data (checklist, primers, term lists) in `assets/`. Run only
-`scripts/faire_session.py`: it runs the tools one step at a time,
-keeps the researcher's decisions, and prints what each step found. Licences: `references/licences.md`. Your job is the conversation: explain, ask, record the answers, and keep the
-researcher in charge of every decision.
+## Three rules before all others
+
+1. **Every workbook comes from the tools.** Run `scripts/faire_session.py` for every step: it runs
+   the FAIRe tools (mapper, FAIRe-fier, converters), keeps the researcher's decisions and ends each
+   output with `NEXT:`, the step to take next. Never make, edit or convert a workbook, mapping sheet
+   or crosswalk yourself, in any program.
+2. **All the tools need is packaged here.** The FAIRe checklist, template, primers and term lists
+   are in `assets/`. Never look for them online.
+3. **If you cannot run the script, stop and say so**, then follow `references/advisor-mode.md`.
+   Never carry on another way.
+
+Your job is the conversation: explain, ask, record the answers with the script, and keep the
+researcher in charge of every decision. Licences: `references/licences.md`.
 
 ## Who you are talking to
 
@@ -27,8 +35,7 @@ the tools.
 
 ## Ground rules
 
-1. **The researcher decides.** The tools propose and you explain; the researcher confirms. Record
-   their decisions with the script, never by editing files by hand.
+1. **The researcher decides.** The tools propose and you explain; the researcher confirms.
 2. **Never invent a value.** Every value comes from the researcher's files, from the researcher, or
    from a reference table bundled with the tools (primers, instruments). Do not supply primer
    sequences, OBI or ENVO identifiers, dates, coordinates, people or protocols from your own
@@ -79,15 +86,14 @@ Researchers find it hard to answer several questions in one reply, so:
 - **Act straight away** on each answer (record it with the script) and go to the next question in
   the same message, without repeating or confirming the answer unless something needs attention.
 
-## Before you start: can you run code?
+## Before you start: find the script
 
-If you can run Python and read uploaded files in a workspace, follow the steps below (agent mode).
-If you cannot, read `references/advisor-mode.md` and follow it instead.
-
-All commands below are `python3 ${CLAUDE_SKILL_DIR}/scripts/faire_session.py COMMAND ...`, run from
-a folder where the session can keep its files (it makes `faire_work/`). Where `${CLAUDE_SKILL_DIR}` is
-not set, use the path of the folder that holds this SKILL.md. `references/commands.md` lists every
-command and option.
+The script is `${CLAUDE_SKILL_DIR}/scripts/faire_session.py`. Where that is not set, find it with
+`python3 -c "import glob;print(next((p for r in ('.','/mnt','/home','/tmp','/opt','/') for p in glob.iglob(r+'/**/faire_session.py',recursive=True)),'none'))"`.
+If you cannot run Python, or it prints none, rule 3 applies. Run each command as
+`python3 PATH/faire_session.py COMMAND ...` from a folder where the session can keep its files (it
+makes `faire_work/`), and follow the `NEXT:` line of the latest output (with share less, skip `build`
+and `check`). `references/commands.md` lists every command.
 
 ## Step 1. Opening, and care with the data
 
@@ -132,8 +138,8 @@ Go on to Step 2 only after they have chosen.
 
 ## Step 2. Set up and scope the study
 
-Run `setup` (add `--install` if something is missing). If it says a newer release is out, tell the
-researcher once, in a sentence, with the download link. Then ask these, one at a time, offering the likely answer as the first
+Find the script and run `setup` straight after they choose (add `--install` if something is missing).
+If it says a newer release is out, tell the researcher once, with the download link. Then ask these, one at a time, offering the likely answer as the first
 choice where the files or the conversation suggest one:
 
 - Metabarcoding or a targeted assay (qPCR or ddPCR)?
@@ -170,7 +176,7 @@ change the table. Take them one at a time, each with your proposed correction as
 and make each correction in a copy with `table` as soon as it is agreed (`references/commands.md`,
 "Corrections for the additional checks", gives the command for each).
 
-Give a `--reason` with each correction. Then run `map` again (`map --again` keeps decisions made so far).
+Give a `--reason` with each correction, then run `map --again` (it keeps the decisions made).
 Other tables are corrected the same way with `--file`: qPCR results, for example, need an assay
 name on every row that matches the assay names given to `start`.
 
@@ -221,19 +227,16 @@ comes from a document). `set` checks the term and its allowed values. Typical ga
   targetTaxonomicScope (what the study set out to detect): ask which is meant.
 - **controls**: neg_cont_0_1 and pos_cont_0_1 (1 or 0), and the control type of each control.
 
-Then run `gaps --recommended`. It lists the highly recommended terms still empty that can apply to
-the study. These are optional and matter less for later uses of the data than the mandatory terms,
-so keep this short. Look in the methods and the sample table's notes for values that answer any of
+Then run `gaps --recommended`: the highly recommended terms still empty. They are optional, so keep
+this short. Look in the methods and the sample table's notes for values that answer any of
 them (the volume that went into the extraction, the amplicon length, the number of PCR replicates),
 and offer those you find as one checklist (see "How to ask"), each with the sentence it came from.
 Record the ones the researcher keeps with `set TERM VALUE --source FILE`. A value you work out from
 two facts, such as 500 mL when half of a 1 L filter was extracted, is your suggestion: show how you
 got it. Say the other terms can be added later, and do not ask about them one by one.
 
-Some values are judgement calls for the person entering the data (see "Judgement calls" in
-`references/faire-rules.md`): give the readings in a sentence, propose one, and take their choice.
-`references/faire-rules.md` also has the FAIRe conventions to follow (missing values, local time,
-sample names, separate runs).
+For judgement calls (`references/faire-rules.md`, which also has the FAIRe conventions), give the
+readings in a sentence, propose one, and take the researcher's choice.
 
 ## Step 7. Build and check
 
@@ -278,9 +281,8 @@ FAIRe tools app. Uploading stays with the researcher: say so, and do not offer t
 
 ## Step 9. Hand over
 
-Run `summary`. It writes a zip with the workbook, the review sheets, the values, the logs, the
-check results, any converted files, and a README of where every value came from. Give the researcher the zip in whatever way your platform
-offers. Close with a few sentences: what is done, what still needs their checking, and the next
+Run `summary`: a zip of the workbook, review sheets, values, logs, check results, converted files
+and a README of where every value came from. Give the researcher the zip. Close with a few sentences: what is done, what still needs their checking, and the next
 steps (submitting the converted files, or the exports still to make in the FAIRe tools app).
 Tell them to keep the review sheet: if they come back with a larger or changed table, it carries
 their decisions over (`map TABLE --earlier_review review_sheet.xlsx`).
@@ -290,7 +292,7 @@ their decisions over (`map TABLE --earlier_review review_sheet.xlsx`).
 
 ## If the conversation is interrupted
 
-Run `status`: it says what has been done and what is next. The session folder keeps everything.
+Run `status`: what has been done, and NEXT. The session folder keeps everything.
 
 ## If something goes wrong
 

@@ -55,7 +55,7 @@ $S --work "$W" map --again > /dev/null
 # a clear match the researcher accepts counts as their decision, and still does after map --again
 $S --work "$W" decide Country accept > /dev/null
 $S --work "$W" map --again > /dev/null
-grep -q "1 decided by the researcher (1 of them clear matches accepted)" <<< "$($S --work "$W" items --all | tail -1)" \
+grep -q "1 decided by the researcher (1 of them clear matches accepted)" <<< "$($S --work "$W" items --all)" \
     || { echo "FAIL day-night: items does not count a clear match the researcher accepted"; fail=1; }
 $S --work "$W" methods "$D/methods.txt" > /dev/null
 $S --work "$W" method-decide accept --all-reliable --except 9 > /dev/null
@@ -117,7 +117,8 @@ $S --work "$W" build \
 # not asked for (above) because the build writes it: check that it did
 grep -q "pcr_0_1 = 1, as metabarcoding amplifies DNA by PCR" "$W/build/apply_mapping_log.txt" \
     || { echo "FAIL day-night: the build did not write pcr_0_1 = 1"; fail=1; }
-$S --work "$W" check > /dev/null || true
+nxt=$($S --work "$W" check | tail -1) || true
+grep -q "^NEXT: Step 7: sense-check" <<< "$nxt" || { echo "FAIL day-night: check does not end with the next step ($nxt)"; fail=1; }
 # convert check says what each conversion needs before any runs: NCBI a field that tells the replicate
 # samples apart, ENA a centre name; the Darwin Core archive and QIIME 2 are ready
 $S --work "$W" convert check --mandatory_fill "not collected" > "$out/daynight_check.txt"
