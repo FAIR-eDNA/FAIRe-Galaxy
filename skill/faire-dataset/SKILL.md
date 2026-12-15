@@ -193,19 +193,14 @@ researcher choose. If the researcher would rather fill in the review sheet in Ex
 
 ## Step 5. The methods
 
-Run `methods FILE` on the methods (text or PDF; for a whole paper it reads the Methods section). It
-lists values found **reliably**, values **to check**, and primer pairs.
+Run `methods FILE` on the methods (text or PDF; for a whole paper it reads the Methods section).
+`methods`, `method-items` and each `method-decide` end with **ASK NOW**: the one thing to ask next.
+Ask exactly that, in that form: the reliable values as one numbered list; then the short, clear
+values to check as a second list; then each other value on its own, with its sentence and the advice
+under *how*. Never mix them.
+Record each answer with `method-decide`. A value that differs between assays: reject it, then
+`set TERM VALUE --assay NAME` for each.
 
-- **Reliable values**: show them as a checklist by section (filtration, extraction, PCR,
-  sequencing, bioinformatics), asked as "How to ask" says: usually a numbered list, as there are
-  more than four. Then
-  `method-decide accept --all-reliable --except 9,14` (the rows they questioned), and deal with
-  those rows one at a time.
-- **Values to check**: one at a time, with the sentence each came from (`method-items`). Long
-  sentence values need shortening: propose a short wording, and once the researcher agrees, record
-  it with `method-decide change "short wording" --row N`. Values that do not apply:
-  `method-decide reject --row N`. When a value differs between assays, reject it and record each
-  assay's value with `set TERM VALUE --assay NAME`.
 - **Primers**: for each assay, show the most likely pairs (an exact match means both sequences in
   the methods match the reference table). When the researcher confirms one, run
   `primers-use PAIR_ID --assay NAME`. If the methods name no primers, ask for the names or a

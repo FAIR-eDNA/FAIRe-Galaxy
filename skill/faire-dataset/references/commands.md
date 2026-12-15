@@ -68,11 +68,12 @@ and listed in the handover.
 | Command | What it does |
 |---|---|
 | `methods FILE ... [--whole_text] [--again]` | Reads methods text or PDF for values for the whole study (filtration, extraction, PCR, sequencing, bioinformatics), each with its sentence, and looks for primer pairs. `--whole_text` reads text with no Methods heading as a whole. |
-| `method-items [--all]` | The method values still to decide, with row numbers, and the primer candidates. |
-| `method-decide accept --row N` | Accepts a value. |
+| `method-items [--all]` | ASK NOW: the one thing to ask next about the method values: the reliable values as one list; then the short, clear values to check as a second list (a short value, one row for its term, no ENVO term, range or commonly confused term); then each other value on its own, with alternatives for one term together. Values held back from a list come next, one at a time. Also the primer candidates. `--all` lists every value, for reference. |
+| `method-decide accept --row N` | Accepts a value. A term takes one value: a second accepted row for it stops, with what to do. Each decision ends with the next ASK NOW. |
 | `method-decide change "VALUE" --row N` | Records the right value. |
 | `method-decide reject --row N` | Leaves a value out (it does not apply, or belongs to other work). |
 | `method-decide accept --all-reliable [--except 9,14]` | Accepts every undecided value found reliably, after the researcher has read the list. |
+| `method-decide accept --all-simple [--except 44]` | Accepts the short, clear values to check that ASK NOW listed, after the researcher has read the list. |
 | `method-decide accept --term TERM [--assay NAME]` | The same by term, when the term has one value. |
 | `primers-use PAIR_ID --assay NAME [--with-target]` | Records the primer names, sequences, references and target gene of a pair from the candidates for one assay. `--with-target` also takes targetTaxonomicAssay from the reference table (ask first). |
 | `primers-lookup NAME ... [--gene 12S]` | Finds pairs by primer or assay name or citation; then `primers-use PAIR_ID --assay NAME --lookup-file faire_work/methods/primer_lookup.tsv`. |
