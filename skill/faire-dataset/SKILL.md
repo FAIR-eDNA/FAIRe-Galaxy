@@ -195,8 +195,9 @@ researcher choose. If the researcher would rather fill in the review sheet in Ex
 
 Run `methods FILE` on the methods (text or PDF; for a whole paper it reads the Methods section).
 `methods`, `method-items` and each `method-decide` end with **ASK NOW**: the one thing to ask next.
-Ask exactly that, in that form: first the reliable values as one numbered list, then each value to
-check on its own, with its sentence and the advice under *how*. Never show the two kinds together.
+Ask exactly that, in that form: the reliable values as one numbered list; then the short, clear
+values to check as a second list; then each other value on its own, with its sentence and the advice
+under *how*. Never mix them.
 Record each answer with `method-decide`. A value that differs between assays: reject it, then
 `set TERM VALUE --assay NAME` for each.
 

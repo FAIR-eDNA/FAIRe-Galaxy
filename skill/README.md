@@ -41,9 +41,9 @@ Trials so far:
 
 | Assistant | Status |
 |---|---|
-| Claude (Max) | Works: added as a plugin, and run on the khapra beetle data |
+| Claude (Max) | Works: added as a plugin, and run on the khapra beetle and day-night data |
 | ChatGPT (free plan) | Could not be added: the free plan does not allow skills |
-| Microsoft 365 Copilot (Premium), agent | Works: release v1.7.2 on the day-night data, in an agent made in Agent Builder (Code interpreter is always on there) with the suggested instructions below. The scripts run: setup, the study questions, the sample table's columns and the methods, with `NEXT:` lines followed. In that trial Copilot showed the reliable values and the values to check as one list; v1.7.3 has the script ask one thing at a time (`ASK NOW`) |
+| Microsoft 365 Copilot (Premium), agent | Works: release v1.7.2 on the day-night data, in an agent made in Agent Builder (Code interpreter is always on there) with the suggested instructions below. The scripts run: setup, the study questions, the sample table's columns and the methods, with `NEXT:` lines followed. In that trial Copilot showed the reliable values and the values to check as one list; v1.7.3 has the script say what to ask next (`ASK NOW`): two short lists, then one question at a time |
 | Microsoft 365 Copilot Chat, personal skill | Advisor mode only: the skill's scripts cannot run there (release v1.7.2 found no script and said so, then helped through the FAIRe tools web page). Release v1.7.1 built its own workbooks in Excel instead, which v1.7.2's rules stopped. Use an agent for the full flow |
 
 ### Claude (claude.ai, desktop and mobile apps)
@@ -68,30 +68,51 @@ it](#using-it). Not yet tried.
 
 ### Microsoft 365 Copilot
 
-Skills are added to a declarative agent, made in Agent Builder:
+Use the skill in an **agent**, made in Agent Builder. An agent runs the skill's scripts, so Copilot
+builds and checks the workbook with the FAIRe tools. A skill added to Copilot Chat on its own, with
+no agent, cannot run the scripts: there the assistant can only help you through the FAIRe tools web
+page (advisor mode).
 
-1. Create an agent (for example *FAIRe dataset assistant*), with these instructions (an agent
-   follows its own instructions more closely than a skill's):
-   *"Help eDNA researchers make FAIRe datasets with the faire-dataset skill. Follow the skill exactly.
-   Run its scripts/faire_session.py for every step and follow the NEXT line it prints. Never build,
-   edit or convert a FAIRe workbook, mapping sheet or crosswalk yourself. The FAIRe checklist and
-   template are in the skill's assets folder: never look for them online. If you cannot run the
-   script, say so and use the skill's advisor mode."*
-2. Turn on the *Code interpreter* capability.
-3. Add the skill: upload `faire-dataset-copilot.zip`. Copilot wants `SKILL.md` at the top of the zip,
-   no file more than three folders down, at most 350 files, only some file types (Python, Markdown,
-   text, TSV, Excel and the like), only scripts in `scripts/`, only `name` and `description` in the
-   frontmatter, and instructions under 20,000 characters; the build checks all of these.
+**Set up the agent (once)**
 
-This needs a Microsoft 365 Copilot licence, and an organisation can turn off skills or agent
-building; ask your IT team if the options above are missing. To use it, open the agent and start a
-chat as in [Using it](#using-it). Once it can be added, the first thing to
-check is whether the agent's code interpreter runs the skill's scripts. If it does not, the assistant
-falls back to advisor mode, which still works.
+1. Download [faire-dataset-copilot.zip](https://github.com/FAIR-eDNA/FAIRe-Galaxy/releases/latest/download/faire-dataset-copilot.zip).
+   Keep it zipped.
+2. In Copilot Chat, select **Agents & Skills**, then **New agent**. Agent Builder opens; select its
+   **Configure** tab.
+3. Fill in:
+   - **Name**: FAIRe dataset assistant
+   - **Description**: Helps eDNA researchers turn their files into a checked FAIRe workbook.
+   - **Instructions** (an agent follows these more closely than a skill's own):
 
-A skill can also be added to Copilot Chat itself, as a personal skill, with no agent. There the
-skill's scripts cannot run, so the assistant works in advisor mode: you run the FAIRe tools web page
-and it helps with each decision. For the full flow, where Copilot runs the tools, use an agent.
+     ```
+     Help eDNA researchers make FAIRe datasets with the faire-dataset skill. Follow the skill exactly. Run its scripts/faire_session.py for every step and follow the NEXT line it prints, and ask exactly what its ASK NOW lines say. Never build, edit or convert a FAIRe workbook, mapping sheet or crosswalk yourself. The FAIRe checklist and template are in the skill's assets folder: never look for them online. If you cannot run the script, say so and use the skill's advisor mode.
+     ```
+4. Under **Skills**, select **Add** and upload the zip. Check that it lists `SKILL.md` and the
+   `scripts`, `assets` and `references` folders.
+5. Select **Create** to save the agent. Code interpreter, which runs the scripts, is always on in
+   Agent Builder; if you see a setting for it under *Capabilities*, make sure it is on.
+
+**Use it**
+
+Open the agent from **Agents & Skills**, attach your files and ask, as in [Using it](#using-it).
+Choose *share everything* when it asks. It then runs the skill's setup and asks about your study,
+one question at a time. To see where it is, ask it to *"run the skill's status command"*: the last
+line, NEXT, is the step it should take next.
+
+**Update it**
+
+When a new release is out, open the agent, select **Configure**, remove the skill under **Skills**
+and add the new zip. Start a new chat afterwards: a chat already open keeps the old version.
+
+**Good to know**
+
+- Copilot shows an attached spreadsheet in a panel beside the chat, which narrows it. That is
+  Copilot's own display, not the skill.
+- Agent Builder needs a Microsoft 365 Copilot licence, and an organisation can turn off agents or
+  skills: ask your IT team if *New agent* or *Skills* is missing.
+- The zip suits Copilot's rules: `SKILL.md` at the top, no file more than three folders down, at
+  most 350 files, only some file types, only scripts in `scripts/`, only `name` and `description` in
+  the frontmatter, and instructions under 20,000 characters. The build checks all of these.
 
 ### Coding assistants (Claude Code, Codex, GitHub Copilot in VS Code, Gemini CLI)
 

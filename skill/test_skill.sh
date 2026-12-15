@@ -65,8 +65,13 @@ if grep -q "^ASK NOW, as ONE numbered list: the [0-9]* reliable values" <<< "$m"
 else echo "FAIL day-night: methods does not ask about the reliable values on their own"; fail=1; fi
 $S --work "$W" method-decide accept --all-reliable --except 9 > /dev/null
 m=$($S --work "$W" method-decide reject --row 9)
+grep -q "^ASK NOW, as ONE numbered list: the [0-9]* short, clear values to check" <<< "$m" \
+    || { echo "FAIL day-night: after the reliable values, the short values to check do not come as a second list"; fail=1; }
+m=$($S --work "$W" method-decide accept --all-simple)
 grep -q "^ASK NOW, as ONE question" <<< "$m" \
-    || { echo "FAIL day-night: after the list, method-decide does not ask one question at a time"; fail=1; }
+    || { echo "FAIL day-night: after the two lists, method-decide does not ask one question at a time"; fail=1; }
+grep -q "samp_size =" <<< "$(sed -n '/short, clear values/,/^Ask:/p' <<< "$($S --work "$W" method-items --all)")" \
+    && { echo "FAIL day-night: a commonly confused term (samp_size) was in the short list"; fail=1; }
 # a term takes one value: two alternatives come as one question, and a second accepted row stops
 X="$out/daynight_clash"; rm -rf "$X"; cp -r "$W" "$X"
 first=$($S --work "$X" method-items 2>/dev/null | sed -n '/ASK NOW, as ONE question with these options/,/^[0-9]* more/p' | grep -o "row [0-9]*" | head -2 | tr -d 'row ')

@@ -112,8 +112,10 @@ can add skills.
   and upload `faire-dataset.zip`. Use whichever your account shows.
 - **ChatGPT** (paid plans): in *Skills*, choose *Create > Upload from your computer* and upload
   `faire-dataset.zip`.
-- **Microsoft 365 Copilot**: in Agent Builder, create an agent, turn on *Code interpreter*, and add
-  the skill by uploading `faire-dataset-copilot.zip`.
+- **Microsoft 365 Copilot**: make an agent in Agent Builder (*Agents & Skills*, *New agent*), paste
+  the suggested instructions, and add the skill by uploading `faire-dataset-copilot.zip`; the
+  [step-by-step guide](skill/README.md#microsoft-365-copilot) has the instructions to paste. Use an
+  agent: in Copilot Chat on its own the skill cannot run its scripts.
 - **Coding assistants** (Claude Code, Codex, GitHub Copilot in VS Code, Gemini CLI): unzip
   `faire-dataset.zip` and copy the `faire-dataset` folder into the assistant's skills folder, such as
   `.claude/skills/`.
@@ -130,8 +132,8 @@ questions: it works out what your files hold, asks about each decision the tools
 builds the workbook, checks it, and offers to convert it for GBIF, OBIS, NCBI or ENA.
 
 Your files go to the AI company that runs the assistant, so use it only for data you may share with
-that company. So far it has run whole sessions in Claude; in Microsoft 365 Copilot it installs and
-sets up, but a whole session has not been tried.
+that company. It has run whole sessions in Claude, and in a Microsoft 365 Copilot agent it runs the
+tools through the study questions, the sample table and the methods.
 
 ## The tools
 
