@@ -1038,7 +1038,13 @@ def cmd_methods(args):
     s['methods'] = [str(t) for t in texts]
     save_state(w, s)
     log_event(w, 'methods', ', '.join(t.name for t in texts))
-    show_methods(w, only_open=True)
+    rows = method_rows(w)
+    found = [r for r in rows if r['_part'] in ('reliable', 'check')]
+    n_rel = sum(1 for r in found if r['_part'] == 'reliable')
+    print(f"Found {len(found)} method values: {n_rel} reliably, {len(found) - n_rel} to check one at a time; "
+          f"{sum(1 for r in rows if r['_part'] == 'not found')} method terms not found (method-items --all lists "
+          'them all, for reference).\n')
+    ask_now(w, rows)
     if s.get('assay_type') == 'metabarcoding' or args.primers:
         pargs = ['text', *texts, '-o', d / 'primer_candidates.tsv']
         code, pout = run_tool(MAPPER / 'faire_primers.py', pargs, d, quiet=True)
@@ -1117,10 +1123,87 @@ def show_primers(w):
         print(f'  ... and {len(rows) - 10} less likely candidates in methods/primer_candidates.tsv')
 
 
+ENVO_TERM_NAMES = ('env_broad_scale', 'env_local_scale', 'env_medium')
+
+
+def ask_now(w, rows=None):
+    """The one question to ask the researcher next about the method values, printed so that an assistant
+    can follow it as it stands: first the reliable values, as one numbered list; then each value to check,
+    on its own, with the sentence it came from. Returns False when none is left."""
+    rows = rows if rows is not None else method_rows(w)
+    n_assays = len(load_state(w).get('assays') or [])
+    found = [r for r in rows if r['_part'] in ('reliable', 'check')]
+
+    def is_range(r):   # 46-54 for two assays: often one value each
+        return n_assays > 1 and not r.get('Assay') and re.search(r'\d\s*[-\u2013]\s*\d', str(r['Proposed value']))
+    rel = [r for r in found if r['_part'] == 'reliable' and not r.get(DEC)]
+    chk = [r for r in found if r['_part'] == 'check' and not r.get(DEC)]
+    if rel and any(r.get(DEC) for r in found if r['_part'] == 'reliable'):
+        chk, rel = rel + chk, []   # the list was answered: the ones held back come one at a time, first
+    if rel:
+        print(f"ASK NOW, as ONE numbered list: the {len(rel)} reliable value{'s' if len(rel) != 1 else ''}. Show only "
+              'these; the values to check come afterwards, one at a time, and never in this list.')
+        for i, r in enumerate(rel, 1):
+            assay = f" [{r['Assay']}]" if r.get('Assay') else ''
+            flag = '   [a range: ask if each assay has its own value]' if is_range(r) else ''
+            print(f"  {i}. (row {r['_row']}) {r['FAIRe term']}{assay} = {short(r['Proposed value'], 120)}{flag}")
+        print('Ask: "Are these right? Type the numbers of any that are wrong." Then record it with '
+              'method-decide accept --all-reliable --except ROWS (the rows of the ones named), and take each '
+              f'named one on its own. {len(chk)} values to check come next.')
+        return True
+    if chk:
+        r = chk[0]
+        assay = f" [{r['Assay']}]" if r.get('Assay') else ''
+        group = [r] + [x for x in chk[1:] if x['FAIRe term'] == r['FAIRe term']
+                       and (x.get('Assay') or '') == (r.get('Assay') or '')]
+        tips = []
+        if len(group) > 1:
+            # alternatives for one term: one question, with each as an option
+            print(f"ASK NOW, as ONE question with these options: which {r['FAIRe term']}{assay} fits the study?")
+            for x in group:
+                print(f"  - row {x['_row']}: {short(x['Proposed value'], 160)}")
+                print('      from: "' + short(x.get('From the methods'), 200) + '"')
+            rows_ = ', '.join(str(x['_row']) for x in group)
+            tips.append(f'record the choice with method-decide accept --row N, and reject the other rows ({rows_}); '
+                        "for two that both apply, change one to 'A | B' and reject the rest")
+        else:
+            done = next((x for x in found if x.get(DEC) in ('Accept', 'Change') and x['FAIRe term'] == r['FAIRe term']
+                         and (x.get('Assay') or '') == (r.get('Assay') or '')), None)
+            if done:
+                tips.append(f"the term already has a value, from row {done['_row']} "
+                            f"({short(done.get('Your value') or done['Proposed value'], 80)}): propose rejecting this row")
+            print(f"ASK NOW, as ONE question: row {r['_row']}: {r['FAIRe term']}{assay} = {short(r['Proposed value'], 200)}")
+            print('  from: "' + short(r.get('From the methods'), 320) + '"')
+            if r.get('Note'):
+                print(f"  note: {short(r['Note'], 200)}")
+            if len(str(r['Proposed value'])) > 90:
+                tips.append('the value is a long sentence: propose a short wording (method-decide change "WORDING" '
+                            f"--row {r['_row']})")
+            if is_range(r):
+                tips.append('a range may hold one value per assay: if so, reject it and set each with set TERM VALUE '
+                            '--assay')
+        if r['FAIRe term'] in ENVO_TERM_NAMES:
+            tips.append('search with envo first and offer the most specific class that fits, with its identifier '
+                        '(change the row to it if it is not among these)')
+        if tips:
+            print('  how: ' + '; '.join(tips) + '.')
+        left = len(chk) - len(group)
+        if len(group) == 1:
+            print(f"Record the answer with method-decide accept|reject|change --row {r['_row']}.", end=' ')
+        print(f'{left} more to check after this.')
+        return True
+    print('All the method values are decided.')
+    return False
+
+
 def cmd_method_items(args):
     w = work_dir(args)
     load_state(w)
-    show_methods(w, only_open=not args.all)
+    if args.all:
+        print('For reference only: ask about them as ASK NOW below says, never as one list.')
+        show_methods(w, only_open=False)
+        print()
+    ask_now(w)
     show_primers(w)
     return 0
 
@@ -1157,6 +1240,29 @@ def cmd_method_decide(args):
                        'not found, use set TERM VALUE.')
     if decision == 'Change' and not args.value:
         raise Stop('Change needs the right value.')
+    if decision in ('Accept', 'Change'):
+        # One value per term (and assay): a second would be a choice the researcher has not made
+        def key(r, target=False):
+            assay = args.assay if target and args.set_assay and args.assay is not None else r.get('Assay')
+            return (r['FAIRe term'], assay or '')
+        kept = {key(r): r for r in rows if r.get(DEC) in ('Accept', 'Change') and r not in targets}
+        seen, clash = {}, []
+        for r in targets:
+            other = kept.get(key(r, True)) or seen.get(key(r, True))
+            if other:
+                clash.append((r, other))
+            seen[key(r, True)] = r
+        if clash and args.all_reliable:
+            bad = {r['_row'] for pair in clash for r in pair}
+            targets = [r for r in targets if r['_row'] not in bad]
+            print('Left undecided, as each term takes one value: rows ' + ', '.join(map(str, sorted(bad)))
+                  + '. Ask which fits.')
+        elif clash:
+            r, other = clash[0]
+            raise Stop(f"{r['FAIRe term']} already has a value, from row {other['_row']} "
+                       f"({short(other.get('Your value') or other['Proposed value'], 80)}). It takes one value: ask "
+                       f"which fits, then reject one row (method-decide reject --row N). For two values in one, change "
+                       f"one row to 'A | B' and reject the other.")
     wb = load_workbook(reviewed)
     ws = wb['Method details']
     head = [str(c.value or '').strip() for c in ws[1]]
@@ -1172,7 +1278,8 @@ def cmd_method_decide(args):
         log_event(w, 'method-decide', f"row {r['_row']} {r['FAIRe term']}: {decision} {args.value or ''}")
     left = sum(1 for r in method_rows(w) if r['_part'] in ('reliable', 'check') and not r.get("Reviewer's decision"))
     names = ', '.join(r['FAIRe term'] for r in targets)
-    print(f"{decision}: {names}. {left} method value(s) still to decide.")
+    print(f"{decision}: {names}. {left} method value(s) still to decide.\n")
+    ask_now(w)
     return 0
 
 
@@ -2456,7 +2563,7 @@ def next_step(w):
         if mr is None:
             return 'Step 5: methods, on the paper or protocol (or, with none, Step 6: gaps).'
         if open_methods:
-            return 'Step 5: method-items, then go through the method values with the researcher (method-decide).'
+            return 'Step 5: method-items, and ask exactly what its ASK NOW says (one list, or one question), then method-decide.'
         return 'Step 6: gaps, and ask for each mandatory term still empty; then Step 7: build.'
     # Once there is a workbook, go forward, and say what is still open
     still = [f'{n} {what}' for n, what in ((open_cols, 'column(s) of Step 4'), (open_methods, 'method value(s) of Step 5'))

@@ -43,8 +43,8 @@ Trials so far:
 |---|---|
 | Claude (Max) | Works: added as a plugin, and run on the khapra beetle data |
 | ChatGPT (free plan) | Could not be added: the free plan does not allow skills |
-| Microsoft 365 Copilot (Premium), agent | Works so far: `faire-dataset-copilot.zip` (1.3.1 and later) uploads to an agent with Code interpreter on, and `setup` runs (Python 3.12, pandas 2.2.2, numpy 1.26). A full session not yet tried. Organisations can turn off skills or agent building |
-| Microsoft 365 Copilot Chat, personal skill | 1.7.0, on the day-night data: the skill loaded and gave the opening, but Copilot then built its own workbooks in Excel without running the scripts, and looked online for the checklist that is in `assets/`. 1.7.1 adds three rules at the top of SKILL.md, a search for the script, and a `NEXT:` line at the end of every command. Use an agent (below) until a Chat session is tried again |
+| Microsoft 365 Copilot (Premium), agent | Works: release v1.7.2 on the day-night data, in an agent made in Agent Builder (Code interpreter is always on there) with the suggested instructions below. The scripts run: setup, the study questions, the sample table's columns and the methods, with `NEXT:` lines followed. In that trial Copilot showed the reliable values and the values to check as one list; v1.7.3 has the script ask one thing at a time (`ASK NOW`) |
+| Microsoft 365 Copilot Chat, personal skill | Advisor mode only: the skill's scripts cannot run there (release v1.7.2 found no script and said so, then helped through the FAIRe tools web page). Release v1.7.1 built its own workbooks in Excel instead, which v1.7.2's rules stopped. Use an agent for the full flow |
 
 ### Claude (claude.ai, desktop and mobile apps)
 
@@ -89,9 +89,9 @@ chat as in [Using it](#using-it). Once it can be added, the first thing to
 check is whether the agent's code interpreter runs the skill's scripts. If it does not, the assistant
 falls back to advisor mode, which still works.
 
-A skill can also be added to Copilot Chat itself, as a personal skill, with no agent. There the skill
-has no agent instructions above it, and Copilot's own Excel abilities sit beside it: in a trial it
-made its own workbooks in place of running the scripts. An agent is the better choice for now.
+A skill can also be added to Copilot Chat itself, as a personal skill, with no agent. There the
+skill's scripts cannot run, so the assistant works in advisor mode: you run the FAIRe tools web page
+and it helps with each decision. For the full flow, where Copilot runs the tools, use an agent.
 
 ### Coding assistants (Claude Code, Codex, GitHub Copilot in VS Code, Gemini CLI)
 

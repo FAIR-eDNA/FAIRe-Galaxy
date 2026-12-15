@@ -68,8 +68,8 @@ and listed in the handover.
 | Command | What it does |
 |---|---|
 | `methods FILE ... [--whole_text] [--again]` | Reads methods text or PDF for values for the whole study (filtration, extraction, PCR, sequencing, bioinformatics), each with its sentence, and looks for primer pairs. `--whole_text` reads text with no Methods heading as a whole. |
-| `method-items [--all]` | The method values still to decide, with row numbers, and the primer candidates. |
-| `method-decide accept --row N` | Accepts a value. |
+| `method-items [--all]` | ASK NOW: the one question to ask next about the method values (first the reliable values as one list, then each value to check on its own, alternatives for one term together), and the primer candidates. `--all` also lists every value, for reference. |
+| `method-decide accept --row N` | Accepts a value. A term takes one value: a second accepted row for it stops, with what to do. Each decision ends with the next ASK NOW. |
 | `method-decide change "VALUE" --row N` | Records the right value. |
 | `method-decide reject --row N` | Leaves a value out (it does not apply, or belongs to other work). |
 | `method-decide accept --all-reliable [--except 9,14]` | Accepts every undecided value found reliably, after the researcher has read the list. |

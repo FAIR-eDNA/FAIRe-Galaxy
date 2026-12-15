@@ -57,9 +57,27 @@ $S --work "$W" decide Country accept > /dev/null
 $S --work "$W" map --again > /dev/null
 grep -q "1 decided by the researcher (1 of them clear matches accepted)" <<< "$($S --work "$W" items --all)" \
     || { echo "FAIL day-night: items does not count a clear match the researcher accepted"; fail=1; }
-$S --work "$W" methods "$D/methods.txt" > /dev/null
+m=$($S --work "$W" methods "$D/methods.txt")
+# the methods end with one question: the reliable values as one list, and no value to check with them
+if grep -q "^ASK NOW, as ONE numbered list: the [0-9]* reliable values" <<< "$m" \
+   && ! grep -q "ASK NOW, as ONE question" <<< "$m" && ! grep -q "Also found, to check" <<< "$m"; then
+    echo "ok   day-night: methods asks about the reliable values as one list, on their own"
+else echo "FAIL day-night: methods does not ask about the reliable values on their own"; fail=1; fi
 $S --work "$W" method-decide accept --all-reliable --except 9 > /dev/null
-$S --work "$W" method-decide reject --row 9 > /dev/null
+m=$($S --work "$W" method-decide reject --row 9)
+grep -q "^ASK NOW, as ONE question" <<< "$m" \
+    || { echo "FAIL day-night: after the list, method-decide does not ask one question at a time"; fail=1; }
+# a term takes one value: two alternatives come as one question, and a second accepted row stops
+X="$out/daynight_clash"; rm -rf "$X"; cp -r "$W" "$X"
+first=$($S --work "$X" method-items 2>/dev/null | sed -n '/ASK NOW, as ONE question with these options/,/^[0-9]* more/p' | grep -o "row [0-9]*" | head -2 | tr -d 'row ')
+if [ "$(wc -w <<< "$first")" -eq 2 ]; then
+    read -r r1 r2 <<< "$(tr '\n' ' ' <<< "$first")"
+    $S --work "$X" method-decide accept --row "$r1" > /dev/null
+    second=$($S --work "$X" method-decide accept --row "$r2") || true
+    if grep -q "STOPPED: .* already has a value, from row $r1" <<< "$second"; then
+        echo "ok   day-night: alternatives for one term come as one question, and a second value is refused"
+    else echo "FAIL day-night: a second value for one term was accepted"; fail=1; fi
+else echo "FAIL day-night: no question with alternatives for one term ($first)"; fail=1; fi
 $S --work "$W" primers-use pp_1152ed015a --assay 16S_Fish > /dev/null
 $S --work "$W" primers-use pp_2bd38e4e28 --assay COI_Leray > /dev/null
 $S --work "$W" set annealingTemp 54 --assay 16S_Fish --source "methods Table 1" > /dev/null
