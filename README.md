@@ -98,7 +98,7 @@ any chat.
 |---|---|
 | Claude, added as a plugin | [faire-dataset-plugin.zip](https://github.com/FAIR-eDNA/FAIRe-Galaxy/releases/latest/download/faire-dataset-plugin.zip) |
 | Claude, added as a skill; ChatGPT; coding assistants | [faire-dataset.zip](https://github.com/FAIR-eDNA/FAIRe-Galaxy/releases/latest/download/faire-dataset.zip) |
-| Microsoft 365 Copilot | [faire-dataset-copilot.zip](https://github.com/FAIR-eDNA/FAIRe-Galaxy/releases/latest/download/faire-dataset-copilot.zip) |
+| Microsoft 365 Copilot | [faire-dataset-copilot.zip](https://github.com/FAIR-eDNA/FAIRe-Galaxy/releases/latest/download/faire-dataset-copilot.zip), and [faire-dataset-installer.txt](https://github.com/FAIR-eDNA/FAIRe-Galaxy/releases/latest/download/faire-dataset-installer.txt) to attach to each chat |
 
 Use these files, not the *Source code* zips on the release page: those hold the whole repository, and
 an assistant finds no skill in them.
@@ -113,9 +113,10 @@ can add skills.
 - **ChatGPT** (paid plans): in *Skills*, choose *Create > Upload from your computer* and upload
   `faire-dataset.zip`.
 - **Microsoft 365 Copilot**: make an agent in Agent Builder (*Agents & Skills*, *New agent*), paste
-  the suggested instructions, and add the skill by uploading `faire-dataset-copilot.zip`; the
-  [step-by-step guide](skill/README.md#microsoft-365-copilot) has the instructions to paste. Use an
-  agent: in Copilot Chat on its own the skill cannot run its scripts.
+  the suggested instructions, and add the skill by uploading `faire-dataset-copilot.zip`. Attach
+  `faire-dataset-installer.txt` to each chat with the agent: Copilot does not put a skill's scripts
+  where they can run, and the installer does. The
+  [step-by-step guide](skill/README.md#microsoft-365-copilot) has the instructions to paste.
 - **Coding assistants** (Claude Code, Codex, GitHub Copilot in VS Code, Gemini CLI): unzip
   `faire-dataset.zip` and copy the `faire-dataset` folder into the assistant's skills folder, such as
   `.claude/skills/`.

@@ -214,7 +214,9 @@ def cmd_setup(args):
     print(f'Python {sys.version.split()[0]}')
     print('Found: ' + ', '.join(found))
     if missing and args.install:
-        cmd = [sys.executable, '-m', 'pip', 'install', '--quiet'] + [m for m, _ in missing]
+        # one quick try: a workspace with no internet (as in Copilot) fails at once in place of retrying
+        cmd = [sys.executable, '-m', 'pip', 'install', '--quiet', '--retries', '0', '--timeout', '5'] + \
+            [m for m, _ in missing]
         r = subprocess.run(cmd, capture_output=True, text=True)
         if r.returncode != 0 and 'externally-managed' in (r.stderr + r.stdout):
             r = subprocess.run(cmd + ['--break-system-packages'], capture_output=True, text=True)

@@ -64,13 +64,14 @@ jobs:
         run: |
           pip install pandas openpyxl numpy pypdf pydantic jinja2 pyyaml
           bash skill/test_skill.sh "$RUNNER_TEMP/skill_test"
-          python skill/build_skill.py
+          # the plugin and the Copilot installer take the release's number
+          SKILL_VERSION="$TAG" python skill/build_skill.py
       - name: Attach the zips to the release
         # A block scalar, so the line break is a real one: in a plain scalar the backslash and the folded
         # line break became part of the third file name, and the upload failed (v1.2.0 to v1.3.1).
         run: |
           gh release upload "$TAG" skill/dist/faire-dataset.zip skill/dist/faire-dataset-plugin.zip \
-            skill/dist/faire-dataset-copilot.zip --clobber
+            skill/dist/faire-dataset-copilot.zip skill/dist/faire-dataset-installer.txt --clobber
       # Every release page points to the steps for adding and using the AI assistant, once. Each change
       # to a draft gives its tag name again: a draft's tag does not exist yet, and an edit without
       # tag_name gave the v1.5.2 draft the name untagged-..., so the next step could not find it

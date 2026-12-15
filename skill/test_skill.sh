@@ -18,11 +18,18 @@ repo="$here/.."
 out=${1:-$(mktemp -d)}
 out=$(mkdir -p "$out" && cd "$out" && pwd)
 py="${PYTHON:-python3}"
-"$py" "$here/build_skill.py" "$out/dist" > /dev/null
+SKILL_VERSION=v9.9.9 "$py" "$here/build_skill.py" "$out/dist" > /dev/null
 pkg="$out/pkg"
 rm -rf "$pkg" && mkdir -p "$pkg" && (cd "$pkg" && "$py" -c "import zipfile; zipfile.ZipFile('$out/dist/faire-dataset.zip').extractall()")
 S="$py $pkg/faire-dataset/scripts/faire_session.py"
 fail=0
+# The Copilot installer: one text file that unpacks the skill, checked, and the plugin's version from the tag
+inst="$out/installed"; rm -rf "$inst"
+if "$py" "$out/dist/faire-dataset-installer.txt" "$inst" | grep -q "Unpacked the FAIRe dataset skill 9.9.9" \
+   && "$py" "$inst/scripts/faire_session.py" --work "$out/installed_work" setup | grep -q "^Ready" \
+   && grep -q '"version": "9.9.9"' "$out/dist/faire-dataset-plugin/.claude-plugin/plugin.json"; then
+    echo "ok   installer: unpacks the skill, which runs; the version comes from the release tag"
+else echo "FAIL installer"; fail=1; fi
 check_pass() {  # session folder, label, whether FAIRe-fier must pass
     local w=$1 label=$2 must=$3
     [ -e "$w/handover/README.md" ] || { echo "FAIL $label: no handover"; fail=1; return; }

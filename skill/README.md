@@ -43,8 +43,8 @@ Trials so far:
 |---|---|
 | Claude (Max) | Works: added as a plugin, and run on the khapra beetle and day-night data |
 | ChatGPT (free plan) | Could not be added: the free plan does not allow skills |
-| Microsoft 365 Copilot (Premium), agent | Works: release v1.7.2 on the day-night data, in an agent made in Agent Builder (Code interpreter is always on there) with the suggested instructions below. The scripts run: setup, the study questions, the sample table's columns and the methods, with `NEXT:` lines followed. In that trial Copilot showed the reliable values and the values to check as one list; v1.7.3 has the script say what to ask next (`ASK NOW`): two short lists, then one question at a time |
-| Microsoft 365 Copilot Chat, personal skill | Advisor mode only: the skill's scripts cannot run there (release v1.7.2 found no script and said so, then helped through the FAIRe tools web page). Release v1.7.1 built its own workbooks in Excel instead, which v1.7.2's rules stopped. Use an agent for the full flow |
+| Microsoft 365 Copilot (Premium), agent | Works with the installer: release v1.7.3 on the day-night data. Copilot lists the skill's files (through its own interface) but does not copy them into the Python workspace (`/home/oai/skills` held only Copilot's own skills), and its chats take no `.zip`. Attached and run, `faire-dataset-installer.txt` unpacked the skill into `/mnt/data/faire-dataset`, and setup found every package (Python 3.12, pandas 2.2.2, numpy 1.26). An earlier run, v1.7.2, had the files in place without it: Copilot is not consistent. In that run Copilot showed every method value as one list; v1.7.3's `ASK NOW` makes the script say what to ask next |
+| Microsoft 365 Copilot Chat, personal skill | Without the installer, advisor mode only (v1.7.2 found no script and said so, then helped through the FAIRe tools web page; v1.7.1 built its own workbooks in Excel instead, which v1.7.2's rules stopped). Not yet tried with the installer. Use an agent |
 
 ### Claude (claude.ai, desktop and mobile apps)
 
@@ -68,15 +68,16 @@ it](#using-it). Not yet tried.
 
 ### Microsoft 365 Copilot
 
-Use the skill in an **agent**, made in Agent Builder. An agent runs the skill's scripts, so Copilot
-builds and checks the workbook with the FAIRe tools. A skill added to Copilot Chat on its own, with
-no agent, cannot run the scripts: there the assistant can only help you through the FAIRe tools web
-page (advisor mode).
+Use the skill in an **agent**, made in Agent Builder, and attach one extra file to each chat.
+Copilot keeps a skill's files behind its own interface and does not copy them into the Python
+workspace where they run, and its chats take no `.zip`. So the release also has the skill packed
+into one text file, `faire-dataset-installer.txt`: attached to the chat, it unpacks the skill where
+Copilot can run it.
 
 **Set up the agent (once)**
 
-1. Download [faire-dataset-copilot.zip](https://github.com/FAIR-eDNA/FAIRe-Galaxy/releases/latest/download/faire-dataset-copilot.zip).
-   Keep it zipped.
+1. Download [faire-dataset-copilot.zip](https://github.com/FAIR-eDNA/FAIRe-Galaxy/releases/latest/download/faire-dataset-copilot.zip)
+   (keep it zipped) and [faire-dataset-installer.txt](https://github.com/FAIR-eDNA/FAIRe-Galaxy/releases/latest/download/faire-dataset-installer.txt).
 2. In Copilot Chat, select **Agents & Skills**, then **New agent**. Agent Builder opens; select its
    **Configure** tab.
 3. Fill in:
@@ -85,24 +86,28 @@ page (advisor mode).
    - **Instructions** (an agent follows these more closely than a skill's own):
 
      ```
-     Help eDNA researchers make FAIRe datasets with the faire-dataset skill. Follow the skill exactly. Run its scripts/faire_session.py for every step and follow the NEXT line it prints, and ask exactly what its ASK NOW lines say. Never build, edit or convert a FAIRe workbook, mapping sheet or crosswalk yourself. The FAIRe checklist and template are in the skill's assets folder: never look for them online. If you cannot run the script, say so and use the skill's advisor mode.
+     Help eDNA researchers make FAIRe datasets with the faire-dataset skill. Follow the skill exactly. If scripts/faire_session.py is not in your Python workspace, run the attached faire-dataset-installer.txt with python3 first: it unpacks the skill into /mnt/data/faire-dataset. Run faire_session.py for every step, follow the NEXT line it prints, and ask exactly what its ASK NOW lines say. Never build, edit or convert a FAIRe workbook, mapping sheet or crosswalk yourself. The FAIRe checklist and template are in the skill's assets folder: never look for them online. If you cannot run the script, say so and use the skill's advisor mode.
      ```
-4. Under **Skills**, select **Add** and upload the zip. Check that it lists `SKILL.md` and the
-   `scripts`, `assets` and `references` folders.
-5. Select **Create** to save the agent. Code interpreter, which runs the scripts, is always on in
-   Agent Builder; if you see a setting for it under *Capabilities*, make sure it is on.
+4. Under **Skills**, select **Add** and upload the zip. Before saving, open the skill and check that
+   its description, its instructions and its files (`scripts`, `assets` and `references`) are all
+   there; if any is blank, remove it and add it again.
+5. Select **Create** to save the agent.
 
 **Use it**
 
-Open the agent from **Agents & Skills**, attach your files and ask, as in [Using it](#using-it).
-Choose *share everything* when it asks. It then runs the skill's setup and asks about your study,
-one question at a time. To see where it is, ask it to *"run the skill's status command"*: the last
-line, NEXT, is the step it should take next.
+1. Open the agent from **Agents** (its replies are labelled *FAIRe dataset assistant*).
+2. Attach `faire-dataset-installer.txt` and your own files, and ask, as in [Using it](#using-it).
+3. Choose *share everything* when it asks. It runs the installer and the skill's setup, then asks
+   about your study, one question at a time.
+
+To see where it is, ask it to *"run the skill's status command"*: the last line, NEXT, is the step
+it should take next.
 
 **Update it**
 
-When a new release is out, open the agent, select **Configure**, remove the skill under **Skills**
-and add the new zip. Start a new chat afterwards: a chat already open keeps the old version.
+When a new release is out, download both files again. In the agent, select **Configure**, remove
+the skill under **Skills**, add the new zip and check it as in step 4. Start a new chat, with the
+new installer: a chat already open keeps the old version.
 
 **Good to know**
 
@@ -110,6 +115,8 @@ and add the new zip. Start a new chat afterwards: a chat already open keeps the 
   Copilot's own display, not the skill.
 - Agent Builder needs a Microsoft 365 Copilot licence, and an organisation can turn off agents or
   skills: ask your IT team if *New agent* or *Skills* is missing.
+- Keep the skill in the agent only. A copy added to Copilot Chat as a personal skill steps in on any
+  eDNA request in ordinary chats, where it can only advise.
 - The zip suits Copilot's rules: `SKILL.md` at the top, no file more than three folders down, at
   most 350 files, only some file types, only scripts in `scripts/`, only `name` and `description` in
   the frontmatter, and instructions under 20,000 characters. The build checks all of these.
