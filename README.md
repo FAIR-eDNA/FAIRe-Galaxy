@@ -23,7 +23,7 @@ With the tools you can **quickly**:
 
 <br>
 
-<img src="docs/images/faire_workflow_overview.png" alt="Flow chart in three panels. Before: data generation and bioinformatics produce the field, lab and analysis files you bring to FAIRe. FAIRe, run in Galaxy, the Shiny app or an AI assistant: start a FAIRe template, map your columns, validate, then convert the checked FAIRe workbook. A template-first route takes a blank template back to field and lab work and returns the filled template straight to validation. After: the workbook is converted for DNA data repositories (NCBI SRA, ENA) and biodiversity data repositories (GBIF, OBIS), where the data can be reused.">
+<img src="docs/images/faire_workflow_overview.png" alt="Flow chart in three panels. Before: data generation and bioinformatics produce the field, lab and analysis files you bring to FAIRe, and the biological insights and applications that are the purpose of the study, shown with silhouettes of seagrass, a fish, a turtle, a bird and a tree. FAIRe, run in a web page, Galaxy, the Shiny app or an AI assistant, usually in 10 to 30 minutes from your files to a checked workbook: start a FAIRe template, map your columns, validate, then convert the checked FAIRe workbook. A template-first route takes a blank template back to field and lab work and returns the filled template straight to validation. After: the workbook is converted for DNA data repositories (NCBI SRA, ENA) and biodiversity data repositories (GBIF, OBIS), where the data can be reused, with endless re-use potential shown as a person on a headland looking out to a far sea horizon.">
 
 </details>
 
