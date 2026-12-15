@@ -7,8 +7,9 @@ researcher gets the FAIRe workbook, checked by FAIRe-fier, and a README that say
 came from. If they want, the assistant then converts the workbook for GBIF or OBIS, NCBI, ENA or
 QIIME 2; the researcher uploads the files with their own accounts.
 
-The package follows the open Agent Skills format (a folder with a `SKILL.md`), which Claude, ChatGPT,
-Microsoft 365 Copilot and most coding assistants can load. One package serves all of them.
+The package follows the open Agent Skills format (a folder with a `SKILL.md`), which Claude, ChatGPT
+and most coding assistants can load. One package serves all of them. Microsoft 365 Copilot can load
+it too, but is [not offered yet](#microsoft-365-copilot-not-offered-yet).
 
 ## Setting it up
 
@@ -20,11 +21,9 @@ Download the zip for your assistant from the latest release of this repository:
   the skill packaged as a plugin, for Claude's *Plugins* menu;
 - [faire-dataset.zip](https://github.com/FAIR-eDNA/FAIRe-Galaxy/releases/latest/download/faire-dataset.zip),
   for Claude's *Skills* menu, ChatGPT and coding assistants;
-- [faire-dataset-copilot.zip](https://github.com/FAIR-eDNA/FAIRe-Galaxy/releases/latest/download/faire-dataset-copilot.zip),
-  the same files with `SKILL.md` at the top of the zip, for Microsoft 365 Copilot.
 
-Each [release](https://github.com/FAIR-eDNA/FAIRe-Galaxy/releases) carries all three, built from that
-release's code. Then follow the steps for your assistant below, and [start a chat](#using-it). The two
+Each [release](https://github.com/FAIR-eDNA/FAIRe-Galaxy/releases) carries both, built from that
+release's code, and two files for testing in Copilot. Then follow the steps for your assistant below, and [start a chat](#using-it). The two
 *Source code* zips that GitHub adds to every release hold the whole repository, and an assistant finds
 no skill in them.
 
@@ -66,7 +65,12 @@ plan; in business and enterprise workspaces an administrator may also need to al
 uploads. ChatGPT runs the scripts in its own Python workspace. Then start a chat as in [Using
 it](#using-it). Not yet tried.
 
-### Microsoft 365 Copilot
+### Microsoft 365 Copilot (not offered yet)
+
+Copilot is not offered to researchers until it is as simple to use as Claude. Copilot does not put a
+skill's scripts where they can run, so today it needs an agent, a skill upload and an extra file
+attached to every chat. Each release still carries `faire-dataset-copilot.zip` and
+`faire-dataset-installer.txt`, so it can be tried again; these notes are for that testing.
 
 Use the skill in an **agent**, made in Agent Builder, and attach one extra file to each chat.
 Copilot keeps a skill's files behind its own interface and does not copy them into the Python

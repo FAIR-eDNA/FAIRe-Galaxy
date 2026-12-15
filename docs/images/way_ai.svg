@@ -9,8 +9,8 @@
       <circle cx="33" cy="25" r="1.4" fill="#ffffff"/><circle cx="41" cy="25" r="1.4" fill="#ffffff"/><circle cx="49" cy="25" r="1.4" fill="#ffffff"/>
     </g>
     <text x="150" y="35" text-anchor="middle" font-size="22" font-weight="bold" fill="#ffffff">AI assistant</text>
-    <text x="135" y="84" text-anchor="middle" font-size="14" font-style="italic" fill="#8a4a12">In a chat with Claude, ChatGPT</text>
-    <text x="135" y="102" text-anchor="middle" font-size="14" font-style="italic" fill="#8a4a12">or Microsoft 365 Copilot</text>
+    <text x="135" y="84" text-anchor="middle" font-size="14" font-style="italic" fill="#8a4a12">In a chat with Claude</text>
+    <text x="135" y="102" text-anchor="middle" font-size="14" font-style="italic" fill="#8a4a12">or ChatGPT</text>
     <path d="M 22 130 l 4 4 l 8 -9" fill="none" stroke="#c46a1b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
     <text x="42" y="136" font-size="15" fill="#222">Talks you through</text>
     <text x="42" y="156" font-size="15" fill="#222">each decision</text>
