@@ -44,7 +44,7 @@ Trials so far:
 | Claude (Max) | Works: added as a plugin, and run on the khapra beetle data |
 | ChatGPT (free plan) | Could not be added: the free plan does not allow skills |
 | Microsoft 365 Copilot (Premium), agent | Works so far: `faire-dataset-copilot.zip` (1.3.1 and later) uploads to an agent with Code interpreter on, and `setup` runs (Python 3.12, pandas 2.2.2, numpy 1.26). A full session not yet tried. Organisations can turn off skills or agent building |
-| Microsoft 365 Copilot Chat, personal skill | 1.7.0, on the day-night data: the skill loaded and gave the opening, but Copilot then built its own workbooks in Excel without running the scripts, and looked online for the checklist that is in `assets/`. 1.7.1 adds three rules at the top of SKILL.md, a search for the script, and a `NEXT:` line at the end of every command. Use an agent (below) until a Chat session is tried again |
+| Microsoft 365 Copilot Chat, personal skill | Release v1.7.1, on the day-night data: the skill loaded and gave the opening, but Copilot then built its own workbooks in Excel without running the scripts, and looked online for the checklist that is in `assets/`. v1.7.2 adds three rules at the top of SKILL.md, a search for the script, and a `NEXT:` line at the end of every command. Use an agent (below) until a Chat session is tried again |
 
 ### Claude (claude.ai, desktop and mobile apps)
 
