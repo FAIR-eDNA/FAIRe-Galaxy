@@ -12,10 +12,9 @@ Lab, in collaboration with Galaxy Australia and Bioplatforms Australia.
 
 With the tools you can **quickly**:
 
-- **make** a FAIRe metadata workbook, from a blank template or from the sample table, OTU tables and
-  methods you already have;
+- **make** a FAIRe metadata workbook, from a blank template or from a mix of materials you already have - like a sample table, OTU tables and methods. You can even upload your published manuscript, and the tools will screen it for relevant information;
 - **check** the workbook against the FAIRe checklist;
-- **convert** it for a sequence archive (NCBI or ENA), a biodiversity database (GBIF or OBIS), or an
+- **convert** it for sharing via a sequence archive (NCBI or ENA), a biodiversity database (GBIF or OBIS), or for further
   analysis in QIIME 2.
 
 <details>
@@ -29,8 +28,7 @@ With the tools you can **quickly**:
 
 ## Four ways to use the tools
 
-The same tools run in four places. Choose the one that suits you, and select its card or its link
-under *Start here* to get going:
+The same tools run in four different platforms - so there is something for everybody and different situations. Choose the one that suits you, and select its card or its link under *Start here* to get going:
 
 <p align="center">
 <a href="#start-with-galaxy"><img src="docs/images/way_galaxy.svg" width="250" alt="Galaxy, in your web browser: nothing to install, a record of every step, joins your analysis workflows. Galaxy Australia eDNA Lab. Select to start with Galaxy."></a>
@@ -39,22 +37,22 @@ under *Start here* to get going:
 <a href="#start-with-the-ai-assistant"><img src="docs/images/way_ai.svg" width="250" alt="AI assistant, in a chat with Claude or ChatGPT: talks you through each decision, copes with untidy files. Your files go to the AI company. Select to start with the AI assistant."></a>
 </p>
 
-| | Where it runs | Choose it if | Start here |
+| | Which platform | Choose it if | Start here |
 |---|---|---|---|
 | 🟦 **Galaxy** | In your web browser, on Galaxy Australia's servers | you want nothing to install, a record of every step, or to join the FAIRe steps to your analysis workflows | [Start with Galaxy](#start-with-galaxy), below |
 | 🟩 **Shiny app** | On your own computer; needs R and Python | your data must stay with you, you want to work offline, or you'd like a first try | [Start with the Shiny app](#start-with-the-shiny-app), below |
 | 🟪 **Web page** | In your web browser, on your own computer; nothing to install | you want to map your sample information, build and check the workbook and export it, without installing anything, and with your files staying on your computer | [Start with the web page](#start-with-the-web-page), below |
 | 🟧 **AI assistant** | In a chat with Claude or ChatGPT; your files go to the AI company | you'd like to be talked through each decision, or your files are untidy or unusual | [Start with the AI assistant](#start-with-the-ai-assistant), below |
 
-All four use the same review sheets, so you can start in one and finish in another.
+All four platforms use the same review sheets, so you can start in one and finish in another.
 
 ### Start with Galaxy
 
 The tools will be in the [Galaxy Australia eDNA Lab](https://edna.dev.gvl.org.au), which is being
-set up. Once they are there, open the Lab in your web browser and follow
+set up (estimated January 2027). Once they are there, open the Lab in your web browser and follow
 [the guide to the tools](docs/faire_tools_guide.md). It says which tool to start with, depending on
-what you already have, and the same guide is in each tool's help. Until then, the Shiny app and the
-AI assistant run the same tools.
+what materials you already have, and the same guide is in each tool's help. Until then, the Shiny app, the web app and the
+AI assistant are available.
 
 ### Start with the Shiny app
 
@@ -78,19 +76,15 @@ don't have Python yet, and [the demonstration datasets](shiny/README.md#trying-i
 
 Open <https://fair-edna.github.io/FAIRe-Galaxy/> in your web browser. The page runs Python inside
 the browser, so nothing is installed and nothing you load leaves your computer. The first visit
-downloads Python and its packages (about 25 MB), so it takes up to a minute to start. To try it
+downloads Python and its packages (about 25 MB), so it takes up to a minute to start. To try it with example data
 first, press *Use the SEA-MES example*.
 
-The page covers the FAIRe mapper, FAIRe-fier and the exports for NCBI, ENA (samples), QIIME 2, and
-GBIF or OBIS (FAIRe to Darwin Core). For FAIRe-ator, FAIRe2MDT, edna2obis, ENA experiments and runs,
-or the language model review, use Galaxy or the Shiny app. [The page's README](web/README.md) has
-more.
+The web app runs the full workbook creation with FAIRe mapper, FAIRe-fier (workbook checking). It offers exports to NCBI, ENA (samples), QIIME 2, and GBIF or OBIS (FAIRe to Darwin Core). For FAIRe-ator (worobook creation), and exports to MDT and OBIS, ENA experiments and runs, or to use a language model to help mapping, you will need to use Galaxy or the Shiny app. [The page's README](web/README.md) has more.
 
 ### Start with the AI assistant
 
 The AI assistant is a skill: a set of instructions and scripts that an AI chat assistant follows to
-take you through the same steps, in conversation. You add it to your assistant once, then use it in
-any chat.
+take you through the same steps, in conversation. You add it to your AI chat assistant like Claude or ChatGPT assistant once, then use it in any chat and it will know all about making a FAIRe workbook and be ready to help.
 
 **1. Download the zip for your assistant** (each is built from the latest release):
 
@@ -133,9 +127,7 @@ not ([notes for testing](skill/README.md#microsoft-365-copilot-not-offered-yet))
 
 ## The tools
 
-The Galaxy tools wrap the community's scripts, and add a FAIRe mapper that turns a lab's own tables
-into a FAIRe workbook. The Galaxy eDNA Lab is at edna.dev.gvl.org.au. The table lists them in the
-order you would use them: make a workbook, check it, then convert it for where your data are going.
+The Galaxy tools wrap scripts already made availableby the eDNA community, and add a FAIRe mapper that turns your own  eDNA data tables and documents into a FAIRe workbook. The Galaxy eDNA Lab is at edna.dev.gvl.org.au. The table below lists them in the order they are used: make a workbook, check it, then convert it for where your data are going.
 
 | Directory | Tools | What it does | Upstream | Status |
 |---|---|---|---|---|
