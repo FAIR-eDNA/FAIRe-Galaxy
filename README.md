@@ -79,7 +79,7 @@ the browser, so nothing is installed and nothing you load leaves your computer. 
 downloads Python and its packages (about 25 MB), so it takes up to a minute to start. To try it with example data
 first, press *Use the SEA-MES example*.
 
-The web app runs the full workbook creation with FAIRe mapper, FAIRe-fier (workbook checking). It offers exports to NCBI, ENA (samples), QIIME 2, and GBIF or OBIS (FAIRe to Darwin Core). For FAIRe-ator (worobook creation), and exports to MDT and OBIS, ENA experiments and runs, or to use a language model to help mapping, you will need to use Galaxy or the Shiny app. [The page's README](web/README.md) has more.
+The web app runs the full workbook creation with FAIRe mapper, FAIRe-fier (workbook checking). It offers exports to NCBI, ENA (samples), QIIME 2, and GBIF or OBIS (FAIRe to Darwin Core). For FAIRe-ator (workbook creation), and exports to MDT and OBIS, ENA experiments and runs, or to use a language model to help mapping, you will need to use Galaxy or the Shiny app. [The page's README](web/README.md) has more.
 
 ### Start with the AI assistant
 
