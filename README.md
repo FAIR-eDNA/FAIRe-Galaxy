@@ -7,7 +7,7 @@ of tools for creating FAIRe metadata and sharing it with the places where data a
 
 This project brings those tools together so researchers can use them without writing code, in four
 ways: in Galaxy, a free platform for data analysis that runs in a web browser; in an R Shiny app on their own
-computer; in a web app, or in a chat with an AI assistant. The Galaxy tools are built for the Galaxy Australia eDNA
+computer; in a web page, or in a chat with an AI assistant. The Galaxy tools are built for the Galaxy Australia eDNA
 Lab, in collaboration with Galaxy Australia and Bioplatforms Australia.
 
 With the tools you can **quickly**:
@@ -37,13 +37,6 @@ The same tools run in four different platforms - so there is something for every
 <a href="#start-with-the-ai-assistant"><img src="docs/images/way_ai.svg" width="250" alt="AI assistant, in a chat with Claude or ChatGPT: talks you through each decision, copes with untidy files. Your files go to the AI company. Select to start with the AI assistant."></a>
 </p>
 
-| | Which platform | Choose it if | Start here |
-|---|---|---|---|
-| 🟦 **Galaxy** | In your web browser, on Galaxy Australia's servers | you want nothing to install, a record of every step, or to join the FAIRe steps to your analysis workflows | [Start with Galaxy](#start-with-galaxy), below |
-| 🟩 **Shiny app** | On your own computer; needs R and Python | your data must stay with you, you want to work offline, or you'd like a first try | [Start with the Shiny app](#start-with-the-shiny-app), below |
-| 🟪 **Web page** | In your web browser, on your own computer; nothing to install | you want to map your sample information, build and check the workbook and export it, without installing anything, and with your files staying on your computer | [Start with the web page](#start-with-the-web-page), below |
-| 🟧 **AI assistant** | In a chat with Claude or ChatGPT; your files go to the AI company | you'd like to be talked through each decision, or your files are untidy or unusual | [Start with the AI assistant](#start-with-the-ai-assistant), below |
-
 All four platforms use the same review sheets, so you can start in one and finish in another.
 
 ### Start with Galaxy
@@ -51,7 +44,7 @@ All four platforms use the same review sheets, so you can start in one and finis
 The tools will be in the [Galaxy Australia eDNA Lab](https://edna.dev.gvl.org.au), which is being
 set up (estimated January 2027). Once they are there, open the Lab in your web browser and follow
 [the guide to the tools](docs/faire_tools_guide.md). It says which tool to start with, depending on
-what materials you already have, and the same guide is in each tool's help. Until then, the Shiny app, the web app and the
+what materials you already have, and the same guide is in each tool's help. Until then, the Shiny app, the web page and the
 AI assistant are available.
 
 ### Start with the Shiny app
@@ -79,12 +72,12 @@ the browser, so nothing is installed and nothing you load leaves your computer. 
 downloads Python and its packages (about 25 MB), so it takes up to a minute to start. To try it with example data
 first, press *Use the SEA-MES example*.
 
-The web app runs the full workbook creation with FAIRe mapper, FAIRe-fier (workbook checking). It offers exports to NCBI, ENA (samples), QIIME 2, and GBIF or OBIS (FAIRe to Darwin Core). For FAIRe-ator (workbook creation), and exports to MDT and OBIS, ENA experiments and runs, or to use a language model to help mapping, you will need to use Galaxy or the Shiny app. [The page's README](web/README.md) has more.
+The web page builds and checks the workbook and exports it for NCBI, ENA (samples), QIIME 2, and GBIF or OBIS. A few tools are only in Galaxy and the Shiny app ([the page's README](web/README.md) lists them).
 
 ### Start with the AI assistant
 
 The AI assistant is a skill: a set of instructions and scripts that an AI chat assistant follows to
-take you through the same steps, in conversation. You add it to your AI chat assistant like Claude or ChatGPT assistant once, then use it in any chat and it will know all about making a FAIRe workbook and be ready to help.
+take you through the same steps, in conversation. You add it to your AI chat assistant, such as Claude or ChatGPT, once, then use it in any chat and it will know all about making a FAIRe workbook and be ready to help.
 
 **1. Download the zip for your assistant** (each is built from the latest release):
 
@@ -109,7 +102,7 @@ can add skills.
   `faire-dataset.zip` and copy the `faire-dataset` folder into the assistant's skills folder, such as
   `.claude/skills/`.
 
-[Setting up the AI assistant](skill/README.md#setting-it-up), in the skill's README, has more on each.
+The skill's README has [more on setting it up](skill/README.md#setting-it-up).
 
 **3. Start a chat.** Attach your files (sample sheet, OTU tables or qPCR results, and methods, as many
 as you have) and ask something simple, such as:
@@ -121,29 +114,26 @@ questions: it works out what your files hold, asks about each decision the tools
 builds the workbook, checks it, and offers to convert it for GBIF, OBIS, NCBI or ENA.
 
 Your files go to the AI company that runs the assistant, so use it only for data you may share with
-that company. It has run whole sessions in Claude. It is not offered for Microsoft 365 Copilot yet:
-Copilot does not put a skill's scripts where they can run, so it needs extra steps that Claude does
-not ([notes for testing](skill/README.md#microsoft-365-copilot-not-offered-yet)).
+that company. It is not yet available for Microsoft 365 Copilot.
 
 ## The tools
 
-The Galaxy tools wrap scripts already made availableby the eDNA community, and add a FAIRe mapper that turns your own  eDNA data tables and documents into a FAIRe workbook. The Galaxy eDNA Lab is at edna.dev.gvl.org.au. The table below lists them in the order they are used: make a workbook, check it, then convert it for where your data are going.
+The Galaxy tools wrap scripts already made available by the eDNA community, and add a FAIRe mapper that turns your own eDNA data tables and documents into a FAIRe workbook. The table below lists them in the order they are used: make a workbook, check it, then convert it for where your data are going.
 
-| Directory | Tools | What it does | Upstream | Status |
-|---|---|---|---|---|
-| `tools/faireator` | FAIRe-ator | **Make.** Makes a blank FAIRe metadata workbook, an Excel template set up for your study's assays and sample types, ready to fill in. | [FAIR-eDNA/FAIRe-ator](https://github.com/FAIR-eDNA/FAIRe-ator) | Lint clean; 3/3 tests pass; CC BY 4.0 licence copied in (`LICENSE.upstream`); templates open cleanly in Excel, LibreOffice and Google Sheets |
-| `tools/faire_mapper` | Prepare files; Profile sample sheet columns; Map sample information; Review matches with a language model (optional); Find primers; Find method details; Build a primer table; Add DNA results and build the workbook | **Make.** Builds a FAIRe workbook from the tables you already have. It works out what each file is, proposes which FAIRe term each column of your sample table matches (for you to review), finds the primers and other method details in your methods text, and writes the workbook. | New code, from the project's `faire_mapper` prototype; bundled primer table from Takahashi et al. 2023 and a bacteria and archaea register | Lint clean; 85/85 tests pass (Galaxy 26.1); benchmarked, tried on four Dryad datasets, two Australian datasets, the SEA-MES record (16S, COI, 18S and Wilderlab), the day-night study of West et al. 2024 (16S and COI, `dev/faire_mapper_daynight/`) and nine FAIRe examples; model step not yet run against the API |
-| `tools/fairefier` | FAIRe-fier (with a new command-line version) | **Check.** Checks a FAIRe workbook against the FAIRe checklist and reports values that are missing or not in the expected form, so you can fix them before sharing. | [csiro/FAIRe-fier](https://github.com/csiro/FAIRe-fier) | Lint clean; 6/6 tests pass; outputs identical to the web app; offer the command line upstream |
-| `tools/faire_sense_check` | FAIRe sense check; FAIRe remove taxa | **Check.** Draws the workbook in a few small pictures (a map of the samples, dates, reads per sample, controls with reads, what was detected, qPCR Cq values) and lists what looks wrong, as an HTML page and a PDF, with a table of taxa to consider removing (people, pets and farm animals; reads in negative controls). FAIRe remove taxa takes the taxa you choose out of the final OTU tables, keeping them in the raw tables. Sits beside FAIRe-fier. | New code | Lint clean; 2 and 3 tests; tried on the four demonstration sets; needs its own BioContainers image (it adds WeasyPrint, for the PDF) |
-| `tools/faire2ena` | FAIRe2ENA: samples; FAIRe2ENA: experiments and runs | **Convert.** Turns the workbook into the files the European Nucleotide Archive (ENA) needs to register your samples, study, experiments and sequencing runs. | [FAIR-eDNA/FAIRe2ENA](https://github.com/FAIR-eDNA/FAIRe2ENA) | Lint clean; 13/13 tests pass; runs can be chosen by assay or sequencing run, and a library holding several assays gets one run; adds the units ENA's checklist asks for, and the size-fraction fields the right way round; paired-end and single-end runs; ENA's test server accepted samples, study, experiments and runs for three SEA-MES 18S samples |
-| `tools/faire2ncbi` | FAIRe2NCBI: BioSample; FAIRe2NCBI: SRA | **Convert.** Turns the workbook into the tables the NCBI Submission Portal needs to register your samples (BioSample) and sequence reads (SRA). | [aomlomics/FAIRe2NCBI](https://github.com/aomlomics/FAIRe2NCBI) | Lint clean; 20/20 tests pass; a library holding several assays gets one SRA row; needs a trial in the NCBI Submission Portal |
-| `tools/faire2qiime` | FAIRe2QIIME | **Convert.** Turns the workbook into QIIME 2 sample metadata and, if you like, manifests for importing your reads, ready for analysis in QIIME 2. | [aomlomics/faire2qiime](https://github.com/aomlomics/faire2qiime) | Lint clean; 8/8 tests pass; needs a trial importing its files into QIIME 2 |
-| `tools/faire2mdt` | FAIRe2MDT | **Convert.** Turns the workbook and an OTU table into the spreadsheet taken by GBIF's Metabarcoding Data Toolkit, which publishes eDNA records to GBIF. | [FAIR-eDNA/FAIRe2MDT](https://github.com/FAIR-eDNA/FAIRe2MDT) | Lint clean; 6/6 tests pass; leaves out control samples, as GBIF asks; ran on 11 assay and run combinations of the FAIRe examples; MDT trial reached an archive GBIF can index; CC BY 4.0 licence copied in (`LICENSE.upstream`) |
-| `tools/edna2obis` | edna2obis: match taxa; edna2obis: build Darwin Core tables | **Convert.** Matches your taxa to accepted names in WoRMS and GBIF, then builds the Darwin Core tables OBIS and GBIF use to publish species occurrence records. | [aomlomics/edna2obis](https://github.com/aomlomics/edna2obis) | Lint clean; 14/14 tests pass (Galaxy 26.1, with internet access); one request at a time to WoRMS and GBIF by default, at most 4; needs a trial on Galaxy Australia and an IPT |
-| `tools/faire2dwc` | FAIRe to Darwin Core | **Convert.** Turns the workbook into a Darwin Core archive of presence and absence records for GBIF and OBIS: qPCR and ddPCR results, or metabarcoding data published as presence. | New code (no upstream tool publishes qPCR results) | Lint clean; 5/5 tests pass (Galaxy 26.1); 162 records from the khapra beetle data (`demo/khapra`) and 1,046 with sequences from the eelgrass data; needs a trial in an IPT |
+| Tool | What it does | Written by |
+|---|---|---|
+| [FAIRe-ator](tools/faireator) | **Make.** Makes a blank FAIRe metadata workbook, an Excel template set up for your study's assays and sample types, ready to fill in. | Miwa Takahashi and Stephen Formel ([FAIR-eDNA/FAIRe-ator](https://github.com/FAIR-eDNA/FAIRe-ator)) |
+| [FAIRe mapper](tools/faire_mapper) | **Make.** Builds a FAIRe workbook from the tables you already have. It works out what each file is, proposes which FAIRe term each column of your sample table matches (for you to review), finds the primers and other method details in your methods text, and writes the workbook. | Oliver Berry (new) |
+| [FAIRe-fier](tools/fairefier) | **Check.** Checks a FAIRe workbook against the FAIRe checklist and reports values that are missing or not in the expected form, so you can fix them before sharing. | Suk Yee Yong ([csiro/FAIRe-fier](https://github.com/csiro/FAIRe-fier)) |
+| [FAIRe sense check](tools/faire_sense_check) | **Check.** Draws the workbook in a few small pictures (a map of the samples, dates, reads per sample, controls with reads, what was detected, qPCR Cq values) and lists what looks wrong, as an HTML page and a PDF, with a table of taxa to consider removing (people, pets and farm animals; reads in negative controls). FAIRe remove taxa takes the taxa you choose out of the final OTU tables, keeping them in the raw tables. Sits beside FAIRe-fier. | Oliver Berry (new) |
+| [FAIRe2ENA](tools/faire2ena) | **Convert.** Turns the workbook into the files the European Nucleotide Archive (ENA) needs to register your samples, study, experiments and sequencing runs. | Philipp Bayer ([FAIR-eDNA/FAIRe2ENA](https://github.com/FAIR-eDNA/FAIRe2ENA)) |
+| [FAIRe2NCBI](tools/faire2ncbi) | **Convert.** Turns the workbook into the tables the NCBI Submission Portal needs to register your samples (BioSample) and sequence reads (SRA). | NOAA 'Omics, AOML ([aomlomics/FAIRe2NCBI](https://github.com/aomlomics/FAIRe2NCBI)) |
+| [FAIRe2QIIME](tools/faire2qiime) | **Convert.** Turns the workbook into QIIME 2 sample metadata and, if you like, manifests for importing your reads, ready for analysis in QIIME 2. | NOAA 'Omics, AOML ([aomlomics/faire2qiime](https://github.com/aomlomics/faire2qiime)) |
+| [FAIRe2MDT](tools/faire2mdt) | **Convert.** Turns the workbook and an OTU table into the spreadsheet taken by GBIF's Metabarcoding Data Toolkit, which publishes eDNA records to GBIF. | Miwa Takahashi ([FAIR-eDNA/FAIRe2MDT](https://github.com/FAIR-eDNA/FAIRe2MDT)) |
+| [edna2obis](tools/edna2obis) | **Convert.** Matches your taxa to accepted names in WoRMS and GBIF, then builds the Darwin Core tables OBIS and GBIF use to publish species occurrence records. | NOAA 'Omics, AOML ([aomlomics/edna2obis](https://github.com/aomlomics/edna2obis)) |
+| [FAIRe to Darwin Core](tools/faire2dwc) | **Convert.** Turns the workbook into a Darwin Core archive of presence and absence records for GBIF and OBIS: qPCR and ddPCR results, or metabarcoding data published as presence. | Oliver Berry (new) |
 
-Each tool directory has its own README with what the wrapper adds, upstream issues found, and the
-steps still needed before deployment.
+In Galaxy, each tool's help says what it needs and links to [the guide to the tools](docs/faire_tools_guide.md).
 
 ## How to cite
 
@@ -164,6 +154,9 @@ If you use these tools, please cite three things:
 GitHub's *Cite this repository* button, on the right of the repository's front page, gives the
 citation in other formats.
 
+<details>
+<summary><b>Who wrote what</b></summary>
+
 The collection's authors are the people who wrote the tools it brings together:
 
 - Oliver Berry (CSIRO): the Galaxy wrappers, the FAIRe mapper, FAIRe to Darwin Core, the Shiny app
@@ -175,7 +168,16 @@ The collection's authors are the people who wrote the tools it brings together:
 - Clement Coclet, Luke Thompson, Katherine Silliman and Bayden Willms (NOAA 'Omics, AOML):
   FAIRe2NCBI, FAIRe2QIIME and edna2obis.
 
+</details>
+
 ## Use of AI
+
+The tools do not use AI unless you choose the AI assistant or the FAIRe mapper's optional language
+model step. Much of the new code was written with Claude (Anthropic), directed and tested by Oliver
+Berry.
+
+<details>
+<summary><b>More on the use of AI</b></summary>
 
 Much of the new code and documentation in this repository (the Galaxy wrappers, the FAIRe mapper,
 FAIRe to Darwin Core, the Shiny app and the AI assistant skill) was written with Claude, an AI model
@@ -189,6 +191,8 @@ The tools themselves do not use AI, with two exceptions that the user chooses: t
 language model* step of the FAIRe mapper, and the AI assistant skill in `skill/`. Both send data to
 the AI service the user picks, and say so before they do.
 
+</details>
+
 ## For evaluators and developers
 
 You don't need the sections below to use the tools. They are notes for Galaxy Australia, developers
@@ -198,6 +202,22 @@ and anyone checking how the tools were built and tested. Select a heading to ope
 <summary><b>Evaluating the tools</b></summary>
 
 Notes for Galaxy Australia and other evaluators.
+
+- **The tools, their upstream code and their status.** Each tool directory has its own README with
+  what the wrapper adds, upstream issues found, and the steps still needed before deployment.
+
+| Directory | Tools | What it does | Upstream | Status |
+  |---|---|---|---|---|
+  | `tools/faireator` | FAIRe-ator | **Make.** Makes a blank FAIRe metadata workbook, an Excel template set up for your study's assays and sample types, ready to fill in. | [FAIR-eDNA/FAIRe-ator](https://github.com/FAIR-eDNA/FAIRe-ator) | Lint clean; 3/3 tests pass; CC BY 4.0 licence copied in (`LICENSE.upstream`); templates open cleanly in Excel, LibreOffice and Google Sheets |
+  | `tools/faire_mapper` | Prepare files; Profile sample sheet columns; Map sample information; Review matches with a language model (optional); Find primers; Find method details; Build a primer table; Add DNA results and build the workbook | **Make.** Builds a FAIRe workbook from the tables you already have. It works out what each file is, proposes which FAIRe term each column of your sample table matches (for you to review), finds the primers and other method details in your methods text, and writes the workbook. | New code, from the project's `faire_mapper` prototype; bundled primer table from Takahashi et al. 2023 and a bacteria and archaea register | Lint clean; 85/85 tests pass (Galaxy 26.1); benchmarked, tried on four Dryad datasets, two Australian datasets, the SEA-MES record (16S, COI, 18S and Wilderlab), the day-night study of West et al. 2024 (16S and COI, `dev/faire_mapper_daynight/`) and nine FAIRe examples; model step not yet run against the API |
+  | `tools/fairefier` | FAIRe-fier (with a new command-line version) | **Check.** Checks a FAIRe workbook against the FAIRe checklist and reports values that are missing or not in the expected form, so you can fix them before sharing. | [csiro/FAIRe-fier](https://github.com/csiro/FAIRe-fier) | Lint clean; 6/6 tests pass; outputs identical to the web app; offer the command line upstream |
+  | `tools/faire_sense_check` | FAIRe sense check; FAIRe remove taxa | **Check.** Draws the workbook in a few small pictures (a map of the samples, dates, reads per sample, controls with reads, what was detected, qPCR Cq values) and lists what looks wrong, as an HTML page and a PDF, with a table of taxa to consider removing (people, pets and farm animals; reads in negative controls). FAIRe remove taxa takes the taxa you choose out of the final OTU tables, keeping them in the raw tables. Sits beside FAIRe-fier. | New code | Lint clean; 2 and 3 tests; tried on the four demonstration sets; needs its own BioContainers image (it adds WeasyPrint, for the PDF) |
+  | `tools/faire2ena` | FAIRe2ENA: samples; FAIRe2ENA: experiments and runs | **Convert.** Turns the workbook into the files the European Nucleotide Archive (ENA) needs to register your samples, study, experiments and sequencing runs. | [FAIR-eDNA/FAIRe2ENA](https://github.com/FAIR-eDNA/FAIRe2ENA) | Lint clean; 13/13 tests pass; runs can be chosen by assay or sequencing run, and a library holding several assays gets one run; adds the units ENA's checklist asks for, and the size-fraction fields the right way round; paired-end and single-end runs; ENA's test server accepted samples, study, experiments and runs for three SEA-MES 18S samples |
+  | `tools/faire2ncbi` | FAIRe2NCBI: BioSample; FAIRe2NCBI: SRA | **Convert.** Turns the workbook into the tables the NCBI Submission Portal needs to register your samples (BioSample) and sequence reads (SRA). | [aomlomics/FAIRe2NCBI](https://github.com/aomlomics/FAIRe2NCBI) | Lint clean; 20/20 tests pass; a library holding several assays gets one SRA row; needs a trial in the NCBI Submission Portal |
+  | `tools/faire2qiime` | FAIRe2QIIME | **Convert.** Turns the workbook into QIIME 2 sample metadata and, if you like, manifests for importing your reads, ready for analysis in QIIME 2. | [aomlomics/faire2qiime](https://github.com/aomlomics/faire2qiime) | Lint clean; 8/8 tests pass; needs a trial importing its files into QIIME 2 |
+  | `tools/faire2mdt` | FAIRe2MDT | **Convert.** Turns the workbook and an OTU table into the spreadsheet taken by GBIF's Metabarcoding Data Toolkit, which publishes eDNA records to GBIF. | [FAIR-eDNA/FAIRe2MDT](https://github.com/FAIR-eDNA/FAIRe2MDT) | Lint clean; 6/6 tests pass; leaves out control samples, as GBIF asks; ran on 11 assay and run combinations of the FAIRe examples; MDT trial reached an archive GBIF can index; CC BY 4.0 licence copied in (`LICENSE.upstream`) |
+  | `tools/edna2obis` | edna2obis: match taxa; edna2obis: build Darwin Core tables | **Convert.** Matches your taxa to accepted names in WoRMS and GBIF, then builds the Darwin Core tables OBIS and GBIF use to publish species occurrence records. | [aomlomics/edna2obis](https://github.com/aomlomics/edna2obis) | Lint clean; 14/14 tests pass (Galaxy 26.1, with internet access); one request at a time to WoRMS and GBIF by default, at most 4; needs a trial on Galaxy Australia and an IPT |
+  | `tools/faire2dwc` | FAIRe to Darwin Core | **Convert.** Turns the workbook into a Darwin Core archive of presence and absence records for GBIF and OBIS: qPCR and ddPCR results, or metabarcoding data published as presence. | New code (no upstream tool publishes qPCR results) | Lint clean; 5/5 tests pass (Galaxy 26.1); 162 records from the khapra beetle data (`demo/khapra`) and 1,046 with sequences from the eelgrass data; needs a trial in an IPT |
 
 - **Where to start.** The table above lists the tools. Each tool folder's README says what the
   wrapper adds, what was tested and what is still to do. `docs/faire_tools_guide.md` is the guide

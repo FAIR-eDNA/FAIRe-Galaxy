@@ -10,6 +10,30 @@ visits. To try it first, press *Use the SEA-MES example*.
 
 ## What it does
 
+The page takes you through six steps, and each step says what to do:
+
+1. **Your files.** Build a workbook from your files, check a FAIRe workbook you already have, or
+   download a blank FAIRe template.
+2. **Map sample information.** Say what kind of study it is, then accept, change or reject the
+   FAIRe term proposed for each column of your sample table.
+3. **Methods and project.** Find the primers and other method details in your methods, then give
+   the values for the whole project, including any mandatory terms still missing.
+4. **Add DNA results and build the workbook**, from your OTU or ASV tables or your qPCR or ddPCR
+   results.
+5. **Check and download.** FAIRe-fier checks the workbook, with a box to correct each finding on the
+   page, and the sense check draws your data in a few pictures and lists what looks wrong.
+6. **Export** for GBIF or OBIS (Darwin Core), NCBI (BioSample and SRA), ENA (samples) and QIIME 2.
+
+Hover over a FAIRe term to see its definition, or open *FAIRe terms and resources* in the header to
+search the checklist.
+
+It does not include FAIRe-ator or FAIRe2MDT (written in R), edna2obis (it looks names up in WoRMS and
+GBIF with packages that do not run in a browser), ENA experiments and runs (they need ENA's receipt
+for the samples), or *Review matches with a language model*. Use Galaxy or the Shiny app for these.
+
+<details>
+<summary><b>Each step in detail</b></summary>
+
 The page follows the FAIRe mapper's steps, then checks and exports the workbook:
 
 1. **Your files.** Three ways to start: build a workbook from your files, check a FAIRe workbook you
@@ -79,11 +103,14 @@ is always a violet button, at the end of the step you finish and in the step lis
    BioSample and SRA tables, and ENA sample XML. Analysis: QIIME 2 metadata and manifests. SRA and
    QIIME 2 are shown for metabarcoding studies only.
 
-It does not include FAIRe-ator or FAIRe2MDT (written in R), edna2obis (it looks names up in WoRMS and
-GBIF with packages that do not run in a browser), ENA experiments and runs (they need ENA's receipt
-for the samples), or *Review matches with a language model*. Use Galaxy or the Shiny app for these.
+</details>
 
-## How it stays in step with the tools
+## For developers
+
+<details>
+<summary><b>How it stays in step with the tools, its files, running it locally and publishing it</b></summary>
+
+### How it stays in step with the tools
 
 The page runs the tools' own scripts from `tools/`, with the same arguments as their Galaxy wrappers
 and the Shiny app (`engine.py` has one function for each step). At each release, the workflow
@@ -99,7 +126,7 @@ The page uses Pyodide's packages, which can be newer than those the Galaxy tools
 the page, 2.2 in Galaxy). The tests for both pass on the SEA-MES example, and a workbook built in
 the page matched one built in ordinary Python cell for cell.
 
-## Files
+### Files
 
 | File | What it is |
 |---|---|
@@ -110,7 +137,7 @@ the page matched one built in ordinary Python cell for cell.
 | `test_engine.py` | Runs the SEA-MES example through every step |
 | `requirements.txt` | The package versions for `test_engine.py`, the same as the page's |
 
-## Running it on your own computer
+### Running it on your own computer
 
 ```bash
 python web/build_site.py _site
@@ -120,8 +147,10 @@ cd _site && python -m http.server 8000
 Then open <http://localhost:8000> in your web browser. Pyodide loads from its website, so this needs
 an internet connection the first time.
 
-## Publishing it
+### Publishing it
 
 GitHub Pages must be turned on once: in the repository's *Settings > Pages*, set *Source* to
 *GitHub Actions*. After that, each published release updates the page. To update it between releases,
 run the *Web page* workflow from the *Actions* tab.
+
+</details>

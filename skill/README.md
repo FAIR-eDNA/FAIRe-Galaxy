@@ -1,15 +1,14 @@
 # FAIRe dataset skill for AI assistants
 
-A third way to make a FAIRe dataset, alongside the Galaxy tools and the Shiny app. The researcher
+One of [four ways to make a FAIRe dataset](https://github.com/FAIR-eDNA/FAIRe-Galaxy#four-ways-to-use-the-tools). The researcher
 talks with an AI assistant, which runs the same FAIRe tools in its own workspace, explains what they
 find, asks the questions only the researcher can answer, and records each decision. At the end the
 researcher gets the FAIRe workbook, checked by FAIRe-fier, and a README that says where every value
 came from. If they want, the assistant then converts the workbook for GBIF or OBIS, NCBI, ENA or
 QIIME 2; the researcher uploads the files with their own accounts.
 
-The package follows the open Agent Skills format (a folder with a `SKILL.md`), which Claude, ChatGPT
-and most coding assistants can load. One package serves all of them. Microsoft 365 Copilot can load
-it too, but is [not offered yet](#microsoft-365-copilot-not-offered-yet).
+The skill works in Claude, ChatGPT (paid plans) and coding assistants. It is not yet offered for
+Microsoft 365 Copilot.
 
 ## Setting it up
 
@@ -22,10 +21,9 @@ Download the zip for your assistant from the latest release of this repository:
 - [faire-dataset.zip](https://github.com/FAIR-eDNA/FAIRe-Galaxy/releases/latest/download/faire-dataset.zip),
   for Claude's *Skills* menu, ChatGPT and coding assistants;
 
-Each [release](https://github.com/FAIR-eDNA/FAIRe-Galaxy/releases) carries both, built from that
-release's code, and two files for testing in Copilot. Then follow the steps for your assistant below, and [start a chat](#using-it). The two
-*Source code* zips that GitHub adds to every release hold the whole repository, and an assistant finds
-no skill in them.
+Then follow the steps for your assistant below, and [start a chat](#using-it). The *Source code*
+zips that GitHub adds to every release hold the whole repository, and an assistant finds no skill in
+them.
 
 The skill does not update itself. When a session starts, it checks GitHub for a newer release, and the
 assistant tells you if there is one: download it here and replace the skill you added. Many chat
@@ -33,6 +31,12 @@ workspaces have no internet access, so the check often cannot run: look at the r
 then.
 
 ### Which assistants it works in
+
+So far it has been tested in Claude, on paid plans. Whether you can add it to an assistant depends on
+your subscription and your organisation's settings.
+
+<details>
+<summary><b>Trials so far</b></summary>
 
 So far the skill has been tested only in Claude, on paid plans. Whether you can add it to an
 assistant depends on your subscription and on your organisation's settings for that assistant.
@@ -45,6 +49,8 @@ Trials so far:
 | Microsoft 365 Copilot (Premium), agent | Works with the installer: release v1.7.3 on the day-night data. Copilot lists the skill's files (through its own interface) but does not copy them into the Python workspace (`/home/oai/skills` held only Copilot's own skills), and its chats take no `.zip`. Attached and run, `faire-dataset-installer.txt` unpacked the skill into `/mnt/data/faire-dataset`, and setup found every package (Python 3.12, pandas 2.2.2, numpy 1.26). An earlier run, v1.7.2, had the files in place without it: Copilot is not consistent. In that run Copilot showed every method value as one list; v1.7.3's `ASK NOW` makes the script say what to ask next |
 | Microsoft 365 Copilot Chat, personal skill | Without the installer, advisor mode only (v1.7.2 found no script and said so, then helped through the FAIRe tools web page; v1.7.1 built its own workbooks in Excel instead, which v1.7.2's rules stopped). Not yet tried with the installer. Use an agent |
 
+</details>
+
 ### Claude (claude.ai, desktop and mobile apps)
 
 1. Check that code execution is on: *Settings > Capabilities > Code execution and file creation*
@@ -56,8 +62,6 @@ Trials so far:
      `faire-dataset.zip`.
 3. In a new chat, attach your files and ask for it, as in [Using it](#using-it), below.
 
-Claude limits a skill's description to 200 characters; this one has 179.
-
 ### ChatGPT
 
 In *Skills*, choose *Create > Upload from your computer* and upload the zip. Skills need a paid
@@ -66,6 +70,12 @@ uploads. ChatGPT runs the scripts in its own Python workspace. Then start a chat
 it](#using-it). Not yet tried.
 
 ### Microsoft 365 Copilot (not offered yet)
+
+Not offered to researchers until it is as simple to use as Claude: today Copilot needs an agent, a
+skill upload and an extra file attached to every chat.
+
+<details>
+<summary><b>Notes for testing in Copilot</b></summary>
 
 Copilot is not offered to researchers until it is as simple to use as Claude. Copilot does not put a
 skill's scripts where they can run, so today it needs an agent, a skill upload and an extra file
@@ -125,6 +135,8 @@ new installer: a chat already open keeps the old version.
   most 350 files, only some file types, only scripts in `scripts/`, only `name` and `description` in
   the frontmatter, and instructions under 20,000 characters. The build checks all of these.
 
+</details>
+
 ### Coding assistants (Claude Code, Codex, GitHub Copilot in VS Code, Gemini CLI)
 
 Unpack `faire-dataset.zip` and copy its `faire-dataset` folder into the assistant's skills folder (for example
@@ -150,6 +162,14 @@ assistant guides you through the process with questions, in plain words, and tel
 doing at each step.
 
 ## How a session goes
+
+The assistant first says where your files go and lets you choose what to share. It then asks a few
+questions about your study, maps your sample table and methods with you one decision at a time,
+builds and checks the workbook, and offers the conversions. You get a zip with the workbook, the
+checks and a README of where every value came from.
+
+<details>
+<summary><b>The steps in detail</b></summary>
 
 1. The assistant says what it will do and gives the data notice: files go to the AI provider, so the
    researcher checks for unpublished data, sensitive species locations, biosecurity detections,
@@ -183,7 +203,34 @@ runs the tools out of sight, names a tool only with what it does, makes the tech
 and asks only what a researcher can answer from their study. It does this for everyone, including
 the tools' own developers, so testing it shows what a researcher would see.
 
-## What is in it
+</details>
+
+## Limits
+
+- Assistants vary, and so does the same assistant from one model version to the next. The rules in
+  SKILL.md (no invented values, every decision recorded, no check claimed that was not run) are the
+  safeguards, and the handover README lets a reviewer see what was decided and by whom.
+- ENVO terms come from an ENVO release bundled with the skill, so they need no internet. A term
+  added to ENVO since then has to be given by the researcher.
+- Chat tools limit the size of uploads. Very large OTU tables are better handled in the Shiny app or
+  Galaxy.
+- If a workspace lacks pandas, openpyxl and numpy and cannot install them, the tools cannot run
+  there; `setup` says so, and the assistant uses advisor mode.
+
+## Licences
+
+`SKILL.md`, `references/` and `faire_session.py` are MIT, as the rest of this repository. The bundled
+tools and data keep their own licences, listed in `references/licences.md`: the FAIRe checklist is
+CC BY 4.0, FAIRe-fier is BSD 3-Clause, FAIRe2NCBI and faire2qiime are CC0 1.0, FAIRe2ENA is MIT, and
+most rows of the primer table come from Takahashi et al.
+2023 under CC BY-NC 4.0.
+
+## For developers
+
+<details>
+<summary><b>What is in the skill, building the package, and testing it</b></summary>
+
+### What is in it
 
 ```
 faire-dataset/
@@ -214,7 +261,14 @@ propose mapping, find method details, find primers, apply mapping), FAIRe-fier a
 researcher's decisions in the same review sheets the Galaxy tools and the Shiny app use. A session
 can therefore be finished in the Shiny app or Galaxy, and a review made there can be brought back.
 
-## Building the package
+### Updating the ENVO terms
+
+The ENVO table is `assets/envo-terms.tsv` (searched with `envo`, and checked by `set`), kept in
+`tools/faire_mapper/envo/`, which the Shiny app and the web page search too; the build copies it into
+the skill. For a newer ENVO release, run `python dev/envo/make_envo_terms.py envo.obo` with the
+release's `envo.obo`, then rebuild.
+
+### Building the package
 
 ```
 python skill/build_skill.py            # writes skill/dist/faire-dataset.zip and skill/dist/faire-dataset-plugin.zip
@@ -236,7 +290,7 @@ publish the skill*) with the draft's tag: it publishes the release once the zips
 release never appears without them. A release published straight away gets its zips a minute or two
 later, and until then the download links fail.
 
-## Testing
+### Testing
 
 `skill/test_skill.sh` builds the package, unpacks it in a clean folder and runs three demonstration
 sets through every step, with the researcher's answers written into the script:
@@ -262,25 +316,4 @@ All three pass with Python 3.10, 3.12 and 3.13, pandas 2.2.2, 2.2.3 and 3.0, and
 a given assistant follows SKILL.md in conversation still needs trying with real researchers and
 their data, in each of Claude, ChatGPT and Copilot.
 
-## Limits
-
-- Assistants vary, and so does the same assistant from one model version to the next. The rules in
-  SKILL.md (no invented values, every decision recorded, no check claimed that was not run) are the
-  safeguards, and the handover README lets a reviewer see what was decided and by whom.
-- ENVO terms come from the ENVO release bundled in `assets/envo-terms.tsv` (searched with `envo`, and
-  checked by `set`), so they need no internet. A term added to ENVO after that release needs the
-  researcher, or a newer release: run `python dev/envo/make_envo_terms.py envo.obo` with the release's
-  `envo.obo`, then rebuild. The table is kept in `tools/faire_mapper/envo/`, which the Shiny app and the
-  web page search too, and the build copies it into the skill.
-- Chat tools limit the size of uploads. Very large OTU tables are better handled in the Shiny app or
-  Galaxy.
-- If a workspace lacks pandas, openpyxl and numpy and cannot install them, the tools cannot run
-  there; `setup` says so, and the assistant uses advisor mode.
-
-## Licences
-
-`SKILL.md`, `references/` and `faire_session.py` are MIT, as the rest of this repository. The bundled
-tools and data keep their own licences, listed in `references/licences.md`: the FAIRe checklist is
-CC BY 4.0, FAIRe-fier is BSD 3-Clause, FAIRe2NCBI and faire2qiime are CC0 1.0, FAIRe2ENA is MIT, and
-most rows of the primer table come from Takahashi et al.
-2023 under CC BY-NC 4.0.
+</details>
