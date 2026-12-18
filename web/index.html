@@ -32,6 +32,10 @@ button{min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--s
 button.quiet{background:transparent;color:var(--ink);border-color:var(--line)}
 button.next{background:var(--next);border-color:var(--next);color:var(--nextink)}
 button.next::after{content:" \2192"}
+/* the one thing to press or fill in next, ringed in the next-step colour: a few pulses when it is ringed, then steady */
+.cue{outline:3px solid var(--next);outline-offset:3px;animation:cue 1.2s ease-in-out 4}
+@keyframes cue{50%{outline-offset:7px}}
+summary.cue{border-radius:6px}
 button.small{padding:0 12px;font-size:14px;font-weight:600}
 .pill{display:inline-block;font-size:13px;font-weight:600;line-height:1.5;padding:1px 10px;border-radius:999px;white-space:nowrap;background:var(--sea2);color:var(--ink)}
 .pill.error{background:var(--errbg);color:var(--errink)}.pill.warning,.pill.check{background:var(--warnbg);color:var(--warnink)}
@@ -710,6 +714,51 @@ function setNext(step, text) {
   r.hidden = !step;
   if (step) { const b = r.querySelector('button'); b.dataset.go = step; b.textContent = text || STEPS[step]; }
 }
+// The one thing to press or fill in next, ringed in violet (.cue) until it is done, so a quiet button such as
+// "Add the ticked pairs" is not missed. Worked out again from the page after every change: the first of these
+// that is on the page and can be used, in the order of the steps; otherwise the violet next button at the end
+// of the step just finished. A ring inside a closed fold goes on the fold's heading.
+function cueTarget() {
+  const on = (x) => { const el = typeof x === 'string' ? $(x) : x; return el && !el.disabled && el.getClientRects().length ? el : null; };
+  const filled = (sel) => [...document.querySelectorAll(sel)].filter((i) => i.value.trim() && i.value !== i.defaultValue);
+  const own = S.built?.own, building = !S.built || S.stale;
+  const missing = filled('#pv-missing input[data-miss]');
+  const rules = own ? [] : [
+    // 2. map the sample sheet (again, for a corrected copy)
+    () => (!S.review.length || S.tableReplaced) && on('run-map'),
+    // 3a. find the primers, then add the pairs used
+    () => S.review.length && !S.primersRun && on('run-primers'),
+    () => S.primersRun && !S.pairsAdded && !S.detailsRun && on('add-pairs'),
+    // 3b. find the other method details, then add the values kept
+    () => S.review.length && !S.detailsRun && on('run-details'),
+    () => S.detailsRun && !S.mdAdded && building && on('add-md'),
+    // 3c. a mandatory value typed in and not yet added
+    () => missing.length && (missing.length > 1 && on('miss-all') || on(missing[0].closest('.miss-row')?.querySelector('[data-miss-add]'))),
+    // 4. a project ID, then build
+    () => building && on('run-build') && !$('b-pid').value.trim() && on('b-pid'),
+    () => building && on('run-build')];
+  rules.push(
+    // 5. corrections typed in, or taxa ticked to remove
+    () => filled('#check-out input[data-fix]').length && on('apply-fixes'),
+    () => document.querySelector('input[data-rt]:checked') && on('rt-go'));
+  for (const r of rules) { const el = r(); if (el) return el; }
+  const go = $('rail-next').hidden ? '' : $('rail-next').querySelector('button').dataset.go;
+  return go ? [...document.querySelectorAll(`main button.next[data-go="${go}"]`)].find((b) => on(b)) : null;
+}
+let cueEl = null, cueQueued = false;
+function cue() {
+  cueQueued = false;
+  const el = cueTarget() || null;
+  const t = el?.closest('details:not([open])')?.querySelector(':scope > summary') || el;
+  if (t === cueEl && t?.isConnected) return;
+  cueEl?.classList.remove('cue');
+  cueEl = t;
+  t?.classList.add('cue');
+}
+const queueCue = () => { if (!cueQueued) { cueQueued = true; requestAnimationFrame(cue); } };
+new MutationObserver(queueCue).observe(document.querySelector('main'), { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'hidden', 'open'] });
+for (const ev of ['input', 'change', 'click']) document.addEventListener(ev, queueCue);
+new MutationObserver(queueCue).observe($('rail-next'), { attributes: true, subtree: true, attributeFilter: ['hidden', 'data-go'] });
 document.addEventListener('click', (e) => {
   const b = e.target.closest?.('[data-go]');
   if (b && b.dataset.go) $(b.dataset.go).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
@@ -923,7 +972,7 @@ $('run-primers').onclick = async () => {
   busy('primers-work', 'Searching the methods for primers');
   const r = await call('primers', texts()); busy('primers-work');
   if (!r.ok) return fail('primers-out', r);
-  S.primers = r.rows; S.primerFields = r.fields;
+  S.primers = r.rows; S.primerFields = r.fields; S.primersRun = true; S.pairsAdded = false;
   const shown = S.primers.map((x, i) => [x, i]).filter(([x]) => likely(x) !== 'less likely');
   const ampNames = $('m-type').value === 'targeted' ? [...new Set(S.amps.flatMap((o) => o.info?.assays || []))] : [];
   $('primers-out').innerHTML = shown.length ? shown.map(([x, i]) => `<div class="pair"><div class="top"><input type="checkbox" id="pp${i}" ${likely(x) === 'exact match' && (!S.demo || pairName(x) === 'Fish16S') ? 'checked' : ''}><label for="pp${i}"><strong>${esc(x.pcr_primer_name_forward)} / ${esc(x.pcr_primer_name_reverse)}</strong> · ${esc(x.target_gene)}</label> <span class="pill ${likely(x) === 'exact match' ? 'ok' : 'check'}">${esc(likely(x))}</span></div>
@@ -943,6 +992,7 @@ $('run-primers').onclick = async () => {
       n++;
       for (const a of names.length ? names : ['']) for (const f of S.primerFields) if ((x[f] || '').trim() && !setPv(f, x[f], a, true)) kept.push(f);
     }
+    S.pairsAdded = true;
     drawPv();
     $('pairs-added').innerHTML = `<span class="added">✓ ${n} pair${n === 1 ? '' : 's'} added to 3c.${esc(keptNote(kept))} Now 3b: find method details.</span>`;
     partState('p-primers', 'done'); partState('p-details', 'now');
@@ -952,7 +1002,7 @@ $('run-details').onclick = async () => {
   busy('details-work', 'Searching the methods for other details');
   const r = await call('method_details', texts(), assayNames().join(','), $('m-type').value); busy('details-work');
   if (!r.ok) return fail('details-out', r);
-  S.details = r.rows;
+  S.details = r.rows; S.detailsRun = true; S.mdAdded = false;
   // env_broad_scale, env_local_scale and env_medium come as a few ENVO classes each: one list per term, with
   // "None of these" chosen until the person picks one, as several classes may fit and the choice is theirs
   const envOf = {};
@@ -1018,6 +1068,7 @@ $('run-details').onclick = async () => {
       const u = $('md-u' + i);
       if (u && u.value.trim()) { setPv(u.dataset.unit, u.value.trim(), x.assay || ''); units++; }
     });
+    S.mdAdded = true;
     drawPv();
     $('md-added').innerHTML = `<span class="added">✓ ${n} value${n === 1 ? '' : 's'}${units ? ` and ${units} unit${units === 1 ? '' : 's'}` : ''} added to 3c.${esc(keptNote(kept))}</span>`;
     partState('p-primers', $('p-primers').classList.contains('done') ? 'done' : 'later'); partState('p-details', 'done'); partState('p-values', 'now');

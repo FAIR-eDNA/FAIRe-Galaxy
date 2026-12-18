@@ -68,6 +68,30 @@ check("7 missing: states the number", grepl("^3 mandatory terms still missing", 
 check("7 missing: goes to the missing terms", j$next_step$action$target, "missing")
 check("7 missing: building waits for a project ID", unname(status(j)["build"]), "blocked")
 
+# 7a. Working down d. Methods and project information: the button to press next, ringed on the page
+d0 <- with(n_pv = 0, project_id = "", written = FALSE, workbook = "", checked = NULL, check_current = FALSE)
+j <- journey_status(d0)
+check("7a nothing yet: find the primers", j$next_step$do, "run_primers")
+j <- journey_status(modifyList(d0, list(primers_run = TRUE, primers_found = TRUE)))
+check("7a primers found: add the pairs", j$next_step$do, "pr_add")
+check("7a primers found: the card says so", j$next_step$title, "Add the primer pairs you used")
+j <- journey_status(modifyList(d0, list(primers_run = TRUE, primers_found = FALSE)))
+check("7a no primers found: find the method details", j$next_step$do, "run_details")
+miss <- with(n_pv = 13, missing = c("recordedBy", "project_contact"), project_id = "", written = FALSE, workbook = "",
+             checked = NULL, check_current = FALSE, primers_run = TRUE, primers_found = TRUE, primers_added = TRUE)
+j <- journey_status(miss)
+check("7a pairs added: find the method details", j$next_step$do, "run_details")
+check("7a pairs added: the card says so", j$next_step$title, "Find the other method details")
+j <- journey_status(modifyList(miss, list(details_run = TRUE, details_found = TRUE)))
+check("7a details found: add the values kept", j$next_step$do, "md_add")
+j <- journey_status(modifyList(miss, list(details_run = TRUE, details_found = TRUE, details_added = TRUE)))
+check("7a values added: nothing to press until a value is typed", j$next_step$do, "")
+check("7a values added: the card asks for the missing terms", j$next_step$title, "Complete the mandatory project information")
+j <- journey_status(modifyList(miss, list(details_run = TRUE, details_found = TRUE, details_added = TRUE, missing_typed = TRUE)))
+check("7a a missing value typed: add it", j$next_step$do, "mt_add")
+j <- journey_status(modifyList(miss, list(details_run = TRUE, primers_found = TRUE, primers_added = FALSE)))
+check("7a pairs never added, details found since: no longer asks for the pairs", j$next_step$do == "pr_add", FALSE)
+
 # 8. Sample and project information ready, no DNA results
 j <- journey_status(with(n_dna = 0, written = FALSE, workbook = "", checked = NULL, check_current = FALSE))
 check("8 no DNA results: next step", j$next_step$title, "Add your DNA results")

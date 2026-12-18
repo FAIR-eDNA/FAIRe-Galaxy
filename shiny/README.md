@@ -7,7 +7,7 @@ more tools and a record of every step; the app suits someone who wants to format
 or to try the tools before using them in Galaxy.
 
 It runs the same tools as Galaxy, with the same settings, so the two give the same results.
-The current version is 0.21.0 (14 December 2026). The [version history](CHANGELOG.md) lists the changes.
+The current version is 0.21.1 (18 December 2026). The [version history](CHANGELOG.md) lists the changes.
 
 ## Downloading and running it
 

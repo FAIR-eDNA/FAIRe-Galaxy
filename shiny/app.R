@@ -25,7 +25,7 @@ local({
   shiny::onStop(function() compiler::enableJIT(jit))
 })
 
-APP_VERSION <- "0.21.0"
+APP_VERSION <- "0.21.1"
 
 # Colours from the logo: petrol, teal, navy, red, orange and yellow (darkened where white text sits
 # on them, to keep it readable).
@@ -1247,6 +1247,7 @@ server <- function(input, output, session) {
     rv$pr_run <- rv$pr_run + 1
     rv$res$primers <- res
     rv$primers <- if (res$ok) read_tsv(res$outputs$candidates) else NULL
+    rv$pr_added <- FALSE
   })
   primer_fields <- c("targetTaxonomicAssay", "targetTaxonomicScope", "target_gene", "target_subfragment",
                      "pcr_primer_name_forward", "pcr_primer_forward", "pcr_primer_reference_forward",
@@ -1410,6 +1411,7 @@ server <- function(input, output, session) {
                                                   paste(kept, collapse = ", ")) else "",
                         if (length(use) == 1) "it" else "them"), duration = 8)
     for (i in use) updateCheckboxInput(session, pr_id("use", i), value = FALSE)
+    rv$pr_added <- TRUE
   })
 
   # The project terms of the chosen section of the checklist (PCR and primers first), or all of them
@@ -1583,6 +1585,7 @@ server <- function(input, output, session) {
                                                               md_assay_type()))
     rv$res$details <- res
     rv$details <- if (res$ok) read_tsv(res$outputs$proposals) else NULL
+    rv$md_added <- FALSE
   })
   # Method details are read with the terms of the assay type chosen in b. Map sample information (the one the
   # mapping was run with, or the one on b's form before then); it is shown here, not asked again.
@@ -1707,6 +1710,7 @@ server <- function(input, output, session) {
     keep <- !paste(rv$md_prov$term, rv$md_prov$assay) %in% paste(prov$term, prov$assay)
     rv$md_prov <- rbind(rv$md_prov[keep, , drop = FALSE], prov)
     session$sendCustomMessage("md_tick", FALSE)
+    rv$md_added <- TRUE
   }
   observeEvent(input$md_add, {
     d <- rv$details; req(d)
@@ -3316,7 +3320,12 @@ server <- function(input, output, session) {
          n_dna = length(if (targeted) e_files("amp", rv$amp_n) else e_files("otu", rv$otu_n)),
          written = !is.null(rv$written) && identical(rv$workbook_from, "written by the FAIRe mapper"),
          stale = wb_stale(), workbook = in_use, checked = ck, check_current = current, converted = unname(CONVERSIONS[done]),
-         table_replaced = rv$table_replaced %||% "")
+         table_replaced = rv$table_replaced %||% "",
+         primers_run = isTRUE(rv$res$primers$ok), primers_found = !is.null(rv$primers) && nrow(rv$primers) > 0,
+         primers_added = isTRUE(rv$pr_added), details_run = isTRUE(rv$res$details$ok),
+         details_found = !is.null(rv$details) && nrow(rv$details) > 0, details_added = isTRUE(rv$md_added),
+         missing_typed = any(vapply(pv_left(), function(t) nzchar(trimws(paste(input[[mt_id(t)]] %||% "", collapse = ""))),
+                                    logical(1))))
   })
   # Kept only when it changes, so the card and the bar are redrawn only then (and keep keyboard focus)
   journey_now <- reactiveVal(journey_status(list(n_files = 0)))
@@ -3325,6 +3334,8 @@ server <- function(input, output, session) {
   output$next_step_side <- renderUI(next_step_ui(journey_now(), "side"))
   output$next_step_top <- renderUI(next_step_ui(journey_now(), "top"))
   output$next_float <- renderUI(next_float_ui(journey_now()))
+  # The button to press next, ringed in the next-step colour until it is pressed (app.js)
+  observe(session$sendCustomMessage("next_cue", journey_now()$next_step$do %||% ""))
   outputOptions(output, "next_step_top", suspendWhenHidden = FALSE)
   # Going to a stage, from the bar or the card: a recommendation, never a gate, so every stage can be opened
   go_step <- function(step) { nav_select("main", "FAIRe mapper: from your own tables"); nav_select("mapper_steps", step) }
@@ -3376,7 +3387,7 @@ server <- function(input, output, session) {
     rv$review_saved_d <- NULL; rv$changed <- NULL; rv$written <- NULL; rv$fixes <- list(); rv$build_done <- character()
     rv$taxa_removed <- NULL; rv$taxa_names <- ""
     rm(list = ls(fix_drafts), envir = fix_drafts)
-    rv$model <- NULL; rv$model_used <- character(); rv$primers <- NULL; rv$demo <- ""; rv$demo_examples <- FALSE; rv$eo_mapping <- NULL; rv$eo_changes <- NULL
+    rv$model <- NULL; rv$model_used <- character(); rv$primers <- NULL; rv$pr_added <- FALSE; rv$md_added <- FALSE; rv$demo <- ""; rv$demo_examples <- FALSE; rv$eo_mapping <- NULL; rv$eo_changes <- NULL
     rv$pv <- data.frame(term = character(), value = character(), assay = character()); rv$pv_own <- character()
     rv$md_prov <- rv$md_prov[0, , drop = FALSE]
     rv$otu_n <- 1; rv$lib_n <- 1; rv$amp_n <- 0; rv$block_version <- rv$block_version + 1

@@ -262,7 +262,17 @@ window.faireToggleGroup = function (id) {
     if (t) t.click();
     setTimeout(then, 450);
   }
+  // The button to press next (the next step's do, from the server), ringed until it is pressed: a few pulses
+  // when it is ringed, then a steady ring. A button in a closed section rings the section's heading.
+  var cueId = '';
+  function cue() {
+    var el = cueId && document.getElementById(cueId);
+    var t = onPage(el) ? (folded(el) ? folded(el).closest('.accordion-item').querySelector('.accordion-button') : el) : null;
+    Array.prototype.forEach.call(document.querySelectorAll('.next-cue'), function (x) { if (x !== t) x.classList.remove('next-cue'); });
+    if (t && !t.classList.contains('next-cue')) t.classList.add('next-cue');
+  }
   function refresh() {
+    cue();
     var b = document.querySelector('.next-float .nf-go');
     if (!b) return;
     var own = b.dataset.do && document.getElementById(b.dataset.do);
@@ -297,7 +307,9 @@ window.faireToggleGroup = function (id) {
     if (card) ring(card.dataset.do, 800);   // its own onclick goes to the page
   });
   document.addEventListener('DOMContentLoaded', function () {
-    if (window.jQuery) jQuery(document).on('shiny:idle shiny:value shown.bs.tab', function () { setTimeout(refresh, 50); });
+    if (window.Shiny && Shiny.addCustomMessageHandler)
+      Shiny.addCustomMessageHandler('next_cue', function (id) { cueId = id || ''; setTimeout(refresh, 50); });
+    if (window.jQuery) jQuery(document).on('shiny:idle shiny:value shown.bs.tab shown.bs.collapse hidden.bs.collapse', function () { setTimeout(refresh, 50); });
     setInterval(refresh, 1500);   // a tab shown by other means, or a button enabled
   });
 })();
