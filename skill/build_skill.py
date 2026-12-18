@@ -73,7 +73,7 @@ CONVERTERS = {
     'faire2dwc': ['faire2dwc.py', 'faire2dwc_terms.tsv', 'LICENSE'],
     'faire2qiime': ['faire2qiime.py', 'faire2qiime_by_assay.py', 'faire2qiime_run.py', 'normalise_faire.py',
                     'LICENSE', 'LICENSE.upstream'],
-    'faire_sense_check': ['faire_sense_check.py', 'LICENSE'],   # and its coastline, unzipped (below)
+    'faire_sense_check': ['faire_sense_check.py', 'faire_remove_taxa.py', 'LICENSE'],   # and its coastline, unzipped (below)
 }
 
 

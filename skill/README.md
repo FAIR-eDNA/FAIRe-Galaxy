@@ -186,7 +186,9 @@ checks and a README of where every value came from.
    methods answer are offered as one optional checklist.
 7. The workbook is built with the OTU tables or qPCR results, and checked with FAIRe-fier. The sense
    check then draws the data in pictures and lists what looks wrong, which the assistant goes through
-   with the researcher.
+   with the researcher. It also lists likely contaminants (people, pets, farm animals, reads in
+   negative controls); the ones the researcher chooses go from the final tables with FAIRe remove taxa,
+   as on the other platforms.
 8. Once every mandatory term is filled and FAIRe-fier finds no errors, the assistant offers to
    convert the workbook: a Darwin Core archive for GBIF or OBIS,
    BioSample and SRA tables for NCBI, sample XML for ENA, or QIIME 2 metadata. It asks for what each

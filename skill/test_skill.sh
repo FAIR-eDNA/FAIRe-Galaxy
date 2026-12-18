@@ -139,16 +139,31 @@ else echo "FAIL day-night: drop-rows"; fail=1; fi
 if $S --work "$X" table drop-rows --file "$D/Day_night_16S_LCA_output.txt" > /dev/null 2>&1; then
     echo "FAIL day-night: drop-rows ran without --where"; fail=1
 fi
-$S --work "$W" build \
-    --otu "$D/Day_night_16S_LCA_output.txt" assay=16S_Fish run=AGRF_NovaSeq6000_SP sequences="$D/Day_night_16S_ASV.fasta" \
-    --otu "$D/Day_night_COI_LCA_output.txt" assay=COI_Leray run=AGRF_NovaSeq6000_SP sequences="$D/Day_night_COI_ASV.fasta" \
-    --library "$D/fastq_file_names.txt" assay=16S_Fish filter=16S_Fish run=AGRF_NovaSeq6000_SP \
-    --library "$D/fastq_file_names.txt" assay=COI_Leray filter=COI_Leray run=AGRF_NovaSeq6000_SP > /dev/null
+dn_build=(build
+    --otu "$D/Day_night_16S_LCA_output.txt" assay=16S_Fish run=AGRF_NovaSeq6000_SP sequences="$D/Day_night_16S_ASV.fasta"
+    --otu "$D/Day_night_COI_LCA_output.txt" assay=COI_Leray run=AGRF_NovaSeq6000_SP sequences="$D/Day_night_COI_ASV.fasta"
+    --library "$D/fastq_file_names.txt" assay=16S_Fish filter=16S_Fish run=AGRF_NovaSeq6000_SP
+    --library "$D/fastq_file_names.txt" assay=COI_Leray filter=COI_Leray run=AGRF_NovaSeq6000_SP)
+$S --work "$W" "${dn_build[@]}" > /dev/null
 # not asked for (above) because the build writes it: check that it did
 grep -q "pcr_0_1 = 1, as metabarcoding amplifies DNA by PCR" "$W/build/apply_mapping_log.txt" \
     || { echo "FAIL day-night: the build did not write pcr_0_1 = 1"; fail=1; }
 nxt=$($S --work "$W" check | tail -1) || true
 grep -q "^NEXT: Step 7: sense-check" <<< "$nxt" || { echo "FAIL day-night: check does not end with the next step ($nxt)"; fail=1; }
+# FAIRe remove taxa: the sense check numbers the taxa to consider removing; the first chosen goes from the
+# final tables (not the raw ones), is listed in Taxa removed, and is removed again when the workbook is built again
+$S --work "$W" sense-check > "$out/daynight_sense.txt"
+if grep -qE "^ +1\. " "$out/daynight_sense.txt" && $S --work "$W" remove-taxa --pick 1 > "$out/daynight_removed.txt" \
+   && $S --work "$W" "${dn_build[@]}" > "$out/daynight_rebuild.txt" && grep -q "Removed again the 1 taxa" "$out/daynight_rebuild.txt" \
+   && "$py" - "$W"/build/*_FAIRe.xlsx <<'PY'
+import sys, openpyxl
+wb = openpyxl.load_workbook(sys.argv[1], read_only=True)
+rows = [r for r in wb['Taxa removed'].iter_rows(values_only=True) if any(r)]
+sys.exit(0 if len(rows) >= 2 else 1)
+PY
+then echo "ok   day-night: remove-taxa takes a chosen taxon out of the final tables, and again at the next build"
+else echo "FAIL day-night: remove-taxa"; cat "$out/daynight_sense.txt" "$out/daynight_removed.txt" 2>/dev/null | tail -20; fail=1; fi
+$S --work "$W" check > /dev/null || true
 # convert check says what each conversion needs before any runs: NCBI a field that tells the replicate
 # samples apart, ENA a centre name; the Darwin Core archive and QIIME 2 are ready
 $S --work "$W" convert check --mandatory_fill "not collected" > "$out/daynight_check.txt"

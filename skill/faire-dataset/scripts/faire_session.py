@@ -1936,6 +1936,13 @@ def cmd_build(args):
     save_state(w, s)
     log_event(w, 'build', out_xlsx.name)
     print(f'Wrote {out_xlsx.name}.')
+    rm = s.get('removed')
+    if rm and (rm.get('picks') or rm.get('names')):
+        try:
+            got = _remove_taxa(w, out_xlsx, rm.get('picks'), rm.get('names'), rm.get('method', ''))
+            print(f'Removed again the {len(got)} taxa chosen earlier (remove-taxa --clear to keep them).')
+        except Stop as e:
+            print(f'The taxa chosen earlier could not be removed again: {e}')
     if open_cols:
         print(f"Columns with no decision ({len(open_cols)}), applied as the mapper called them (matches for review "
               f"left out): {', '.join(open_cols)}")
@@ -2050,13 +2057,13 @@ def cmd_sense_check(args):
             if k:
                 print(f'  {why} ({len(k)}):')
                 for r in k[:15]:
-                    print(f"    - {r['taxon']} ({r['seq_id']}, {r['otu_sheet']}): {r['reads_in_samples']} reads in samples, "
+                    print(f"    {cand.index(r) + 1}. {r['taxon']} ({r['seq_id']}, {r['otu_sheet']}): {r['reads_in_samples']} reads in samples, "
                           f"{r['reads_in_negative_controls']} in negative controls")
                 if len(k) > 15:
                     print(f'    ... and {len(k) - 15} more')
         print('Offer them as a checklist, none assumed: some can be real detections (dingoes, feral pigs), and removing '
-              'a taxon found in controls and in samples is a choice about the analysis. Remove the chosen ones from a '
-              'copy of the OTU table with table drop-rows --file, then build and check again.')
+              'a taxon found in controls and in samples is a choice about the analysis. Remove the chosen ones with '
+              'remove-taxa --pick and their numbers (1,3), or --taxa NAMES, then check again.')
     return 0
 
 
@@ -2289,6 +2296,80 @@ def mandatory_empty(w):
         return []
     lines = [ln[2:].strip() for ln in part[1].split('\n## ', 1)[0].splitlines() if ln.startswith('- ')]
     return list(dict.fromkeys(re.split(r' \(|:', x)[0].strip() for x in lines if x != 'none'))
+
+
+def _remove_taxa(w, wbk, picks, names, method=''):
+    """Runs FAIRe remove taxa on the workbook, in place: the picks (rows of the sense check's candidates) and
+    names go from otuFinal and taxaFinal, and stay in the raw tables. Returns the taxa removed."""
+    d = w / 'remove_taxa'
+    d.mkdir(parents=True, exist_ok=True)
+    targs = [wbk, '--output', wbk, '--removed', d / 'removed.tsv']
+    if picks:
+        with open(d / 'remove.tsv', 'w', encoding='utf-8', newline='') as f:
+            wr = csv.DictWriter(f, fieldnames=['otu_sheet', 'seq_id', 'taxon', 'why'], delimiter='\t',
+                                extrasaction='ignore', lineterminator='\n')
+            wr.writeheader()
+            wr.writerows(picks)
+        targs += ['--remove', d / 'remove.tsv']
+    if names:
+        targs += ['--taxa', names]
+    if method:
+        targs += ['--method', method]
+    (d / 'removed.tsv').unlink(missing_ok=True)
+    code, out = run_tool(TOOLS / 'faire_sense_check' / 'faire_remove_taxa.py', targs, d, quiet=True)
+    if code != 0:
+        msg = [ln for ln in out.strip().splitlines() if ln.strip()]
+        raise Stop('Removing the taxa stopped: ' + (msg[-1] if msg else 'see remove_taxa/'))
+    return read_tsv(d / 'removed.tsv') if (d / 'removed.tsv').exists() else []
+
+
+def cmd_remove_taxa(args):
+    """FAIRe remove taxa: takes the taxa the researcher chooses (likely contaminants) out of the workbook's final
+    tables, as the web page, the FAIRe tools app and Galaxy do. The raw tables keep them, the sheet Taxa removed
+    lists them and screen_contam_method says what was done. The choice is kept, and made again at each build."""
+    w = work_dir(args)
+    s = load_state(w)
+    kept = s.get('removed') or {'picks': [], 'names': '', 'method': ''}
+    if args.clear:
+        s.pop('removed', None)
+        save_state(w, s)
+        log_event(w, 'remove-taxa', 'cleared')
+        print('Forgot the taxa chosen for removal. Build again to put them back in the final tables.')
+        return 0
+    wbk = Path(s.get('workbook', ''))
+    if not s.get('workbook') or not wbk.exists():
+        raise Stop('No workbook yet. Run build, then sense-check, first.')
+    picks = []
+    if args.pick:
+        cand_path = w / 'sense' / 'candidates.tsv'
+        if not cand_path.exists():
+            raise Stop('Run sense-check first: --pick numbers the taxa it lists.')
+        cand = read_tsv(cand_path)
+        for n in [x.strip() for x in args.pick.split(',') if x.strip()]:
+            if not n.isdigit() or not 1 <= int(n) <= len(cand):
+                raise Stop(f'{n} is not one of the taxa sense-check listed (1 to {len(cand)}).')
+            picks.append({k: cand[int(n) - 1].get(k, '') for k in ('otu_sheet', 'seq_id', 'taxon', 'why')})
+    names = ', '.join(x.strip() for x in (args.taxa or '').replace('|', ',').split(',') if x.strip())
+    if not picks and not names:
+        raise Stop('Say which taxa to remove: --pick with the numbers sense-check listed, or --taxa NAMES.')
+    got = _remove_taxa(w, wbk, picks, names, args.method or '')
+    key = lambda p: f"{p.get('otu_sheet')}|{p.get('seq_id')}"
+    have = {key(p) for p in kept['picks']}
+    kept['picks'] += [{k: p.get(k, '') for k in ('otu_sheet', 'seq_id', 'taxon', 'why')} for p in got if key(p) not in have]
+    if names:
+        kept['names'] = ', '.join(dict.fromkeys([x.strip() for x in (kept['names'] + ',' + names).split(',') if x.strip()]))
+    if args.method:
+        kept['method'] = args.method
+    s['removed'] = kept
+    s.pop('checked', None)
+    save_state(w, s)
+    log_event(w, 'remove-taxa', f'{len(got)} taxa')
+    print(f'Removed {len(got)} taxa from the final tables of {wbk.name} (the raw tables keep them):')
+    for r in got:
+        print(f"  - {r.get('taxon') or r.get('seq_id')} ({r.get('seq_id')}, {r.get('otu_sheet')}): {r.get('why')}")
+    print('The sheet Taxa removed lists them, and screen_contam_method says what was done. They are removed again '
+          'each time the workbook is built. Next: check (FAIRe-fier) again.')
+    return 0
 
 
 def cmd_convert(args):
@@ -2818,6 +2899,13 @@ def main(argv=None):
     p = sub.add_parser('sense-check', help='the workbook in pictures, with a list of things that look wrong')
     p.add_argument('--workbook')
     p.set_defaults(fn=cmd_sense_check)
+
+    p = sub.add_parser('remove-taxa', help="take taxa the researcher chooses (likely contaminants) out of the final tables")
+    p.add_argument('--pick', help="numbers of the taxa sense-check listed, such as 1,3")
+    p.add_argument('--taxa', help="other taxa by name, separated by commas, such as 'Homo, Bos'")
+    p.add_argument('--method', help='the text for screen_contam_method (default: says what was removed)')
+    p.add_argument('--clear', action='store_true', help='forget the taxa chosen, so the next build keeps them')
+    p.set_defaults(fn=cmd_remove_taxa)
 
     p = sub.add_parser('convert', help='convert the checked workbook for a database or archive')
     p.add_argument('target', choices=['check', 'ncbi', 'ena', 'gbif', 'qiime'],

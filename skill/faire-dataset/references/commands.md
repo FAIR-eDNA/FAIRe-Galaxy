@@ -38,7 +38,7 @@ session's progress.
 | `table add-column NAME [--value V]` | Adds a column, empty or with V in every row. |
 | `table drop-column NAME` | Leaves a column out of the copy. |
 | `table add-row --cells 'COLUMN=VALUE' ...` | Adds a row, such as a blank that is in the OTU table but not the sample sheet. |
-| `table drop-rows --where 'COLUMN~PATTERN' [--file OTU_TABLE]` | Removes the rows that match `--where` from a copy (`--where` is required). With `--file`, takes taxa out of a copy of an OTU table, such as `--where 'genus~^(Homo\|Bos\|Canis)$'` for ASVs the researcher treats as contaminants; record how with `set screen_contam_method`. |
+| `table drop-rows --where 'COLUMN~PATTERN' [--file OTU_TABLE]` | Removes the rows that match `--where` from a copy (`--where` is required). With `--file`, takes rows out of a copy of an OTU table before the build, such as `--where 'genus~^(Trachinops)$'`. For likely contaminants use `remove-taxa` instead, after the build: it keeps them in the raw tables and lists them. |
 | `table rename-column NAME --value NEW` | Renames a column. |
 | `table set COLUMN --template '{Assay}{machine}' --all` | Fills cells from other cells of the same row (also with `add-column`). `--all` changes every row. |
 | `table ... --file RESULTS.csv` | Corrects a copy of another table, such as qPCR results, in place of the sample table. `build` then uses the corrected copy when given the original's path. |
@@ -138,6 +138,7 @@ build --otu PATH [assay=NAME] [run=RUN_ID] [stage=final|raw] [sequences=FASTA] [
 |---|---|
 | `check [--show N]` | Runs FAIRe-fier on the workbook and lists the errors and warnings, grouped. The full list is in `faire_work/check/fairefier_issues.tsv`, and `fairefier_highlighted.xlsx` there is the workbook with each problem cell filled yellow (warning) or red (error), each extra column (a note: kept under the researcher's own heading) blue, and a note giving the message. |
 | `sense-check [--workbook PATH]` | Draws the workbook's data in a few pictures and lists what looks wrong (problems, checks and notes): samples plotted on land, dates in the future, reads in negative controls, Cq values above the cycles run. Writes `faire_work/sense/<workbook>_sense_check.html`, a PDF beside it when WeasyPrint is installed, and `flags.tsv`. |
+| `remove-taxa [--pick 1,3] [--taxa NAMES] [--method TEXT] [--clear]` | FAIRe remove taxa: takes the taxa the researcher chooses, by the numbers `sense-check` lists or by name, out of the workbook's final tables (otuFinal and taxaFinal). The raw tables keep them, a sheet *Taxa removed* lists them and screen_contam_method says what was done. The choice is kept and made again at each `build`; `--clear` forgets it. |
 | `summary` | Writes `faire_work/handover/` (workbook, review sheets, values, logs, FAIRe-fier results, the sense check, converted files and a README of where every value came from) and a zip of it. |
 
 ## Converting
