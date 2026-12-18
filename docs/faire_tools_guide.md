@@ -57,6 +57,7 @@ Each FAIRe tool in Galaxy does one step of the job: it makes the metadata workbo
 
      FAIRe-fier's description calls it step 6 and the converters' descriptions call them step 7, which are steps 2 and 3 below.
 2. **Check the workbook with FAIRe-fier.** It lists missing mandatory fields and values in the wrong format, and suggests corrections. Fix the workbook and check it again until it passes. GBIF, OBIS, NCBI and ENA accept a dataset only when every mandatory term has a value, or a FAIRe missing-value term where it is truly unknown (such as *missing: not collected*).
+   Then look it over with **FAIRe sense check**, which draws the data in a few pictures and lists what looks wrong, such as samples plotted on land or reads in a negative control. It also lists taxa you may want to remove as likely contaminants: reads of people, pets or farm animals, and taxa with reads in negative controls. To take the ones you choose out of the final tables, use **FAIRe remove taxa** (optional), then check the workbook again.
 3. **Convert the checked workbook** to a format that suits where your data are going: a sequence archive (NCBI or ENA), a biodiversity database (GBIF or OBIS), or an analysis in QIIME 2. Each destination has its own tool, as the table under *Which tool for which destination* below shows.
 
 The tools are named here as they appear in Galaxy's tool panel. Search the panel for *FAIRe* or *edna2obis* to find them.
@@ -73,6 +74,8 @@ FAIRe-fier and the conversion tools all take the FAIRe workbook (.xlsx), except 
 - **FAIRe-ator** needs nothing uploaded. On the form, give a project ID, the assay names (short, with no spaces), the assay type (metabarcoding or targeted), the sample types and the requirement levels to include.
 - **FAIRe mapper** needs your sample table, and can also use a data dictionary, methods text, values for the whole project, and OTU and taxonomy tables. Its own guide explains each of these.
 - **FAIRe-fier** needs the FAIRe workbook, laid out as FAIRe templates are (in sampleMetadata, the field names are on row 3). If it finds problems, it returns a workbook (*fairefier_warn_error*) with the sheets to fix. This holds a list of the errors and warnings, and a copy of each problem sheet with those cells highlighted, red for errors and yellow for warnings. Correct the copies and give that workbook back to check it again.
+- **FAIRe sense check** needs the FAIRe workbook. It writes a page of pictures with a list of what looks wrong, and a table of *taxa to consider removing*.
+- **FAIRe remove taxa** needs a metabarcoding workbook with final OTU tables, and the taxa to remove: the sense check's table with a column **remove** marked yes on the rows you choose, or names such as *Homo, Bos*. The taxa go from otuFinal and taxaFinal and stay in the raw tables; a sheet *Taxa removed* lists them, and screen_contam_method says what was done. Some names on the list can be real detections, so decide each one.
 
 ### Depositing your FAIR eDNA data
 

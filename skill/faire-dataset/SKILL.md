@@ -262,9 +262,9 @@ columns: ask if each should stay, as some repositories refuse extra terms.
 
 Then run `sense-check` (the data in pictures, and what looks wrong). Go through its flags one at a
 time, and give the researcher the page. It also lists taxa to consider removing (people, pets, farm
-animals; reads in negative controls): offer them as a checklist. Remove the chosen ones with
-`table drop-rows --file OTU_TABLE --where 'genus~^(Homo|Bos)$'`, record how with
-`set screen_contam_method`, then build and check again.
+animals; reads in negative controls): offer them as a checklist, none chosen, as some can be real.
+Remove the chosen ones with `remove-taxa --pick 1,3` (or `--taxa NAMES`); the raw tables keep them and
+each build removes them again. Then check again.
 
 ## Step 8. Offer conversion
 
