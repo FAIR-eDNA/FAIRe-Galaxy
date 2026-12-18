@@ -40,7 +40,8 @@ name_list <- function(x, n = 4) {
 #   valid and errors), check_current (that check was of the workbook in use, after it was written),
 #   converted (the conversions written), table_replaced (the sample table mapped, added again since, or "").
 #   checked can instead say FAIRe-fier would not check the workbook, as two samples share a name
-#   (repeated_name).
+#   (repeated_name). For d. Methods and project information: primers_run, primers_found, primers_added,
+#   details_run, details_found, details_added and missing_typed (a mandatory value typed and not yet added).
 journey_status <- function(f) {
   g <- function(k, d) if (is.null(f[[k]])) d else f[[k]]
   n_files <- g("n_files", 0); n_unid <- g("n_unidentified", 0); mapped <- isTRUE(f$mapped)
@@ -115,6 +116,21 @@ journey_status <- function(f) {
 }
 g2 <- function(x) if (is.null(x) || is.na(x)) 0 else x
 
+# The button to press next in d. Methods and project information, working down its parts: find the primers,
+# add the pairs used, find the other method details, add the values kept, then add the mandatory values typed
+# in. "" when nothing there is waiting to be pressed.
+project_do <- function(f) {
+  if (isTRUE(f$primers_found) && !isTRUE(f$primers_added) && !isTRUE(f$details_run)) return("pr_add")
+  if (!isTRUE(f$primers_run) && g2(f$n_pv) == 0) return("run_primers")
+  if (!isTRUE(f$details_run)) return("run_details")
+  if (isTRUE(f$details_found) && !isTRUE(f$details_added)) return("md_add")
+  if (isTRUE(f$missing_typed)) return("mt_add")
+  ""
+}
+# The card's title for a button found but not yet pressed
+PROJECT_DO_TITLE <- c(pr_add = "Add the primer pairs you used", run_details = "Find the other method details",
+                      md_add = "Add the method details you kept", mt_add = "Add the values you typed")
+
 # The one action the card offers: go to a stage (or another page), open the file chooser, or download.
 go_action <- function(label, target) list(type = "go", label = label, target = target)
 
@@ -130,6 +146,10 @@ next_step <- function(path, st, f) {
          more = more, state = state, done = if (length(before)) before[1] else "", do = do)
   }
   targeted <- identical(f$assay_type, "targeted")
+  pdo <- project_do(f)
+  # run_details is named on the card once the primers have been looked for, as the part after them
+  ptitle <- function(t) if (pdo %in% names(PROJECT_DO_TITLE) && (pdo != "run_details" || isTRUE(f$primers_run)))
+                          PROJECT_DO_TITLE[[pdo]] else t
   if (path == "empty")
     return(out("files", "Add your files to start", "No files yet.",
                "The tools read your sample table, methods and DNA results as they are, in your own formats.",
@@ -167,17 +187,17 @@ next_step <- function(path, st, f) {
                         "Your decisions set which FAIRe term each column of your table goes to.",
                         go_action("Go to c. Review the matches", "review"), do = "save_review"),
       project = if (g2(f$n_pv) == 0)
-                  out("project", "Find the primers and method details", "No method or project values yet.",
+                  out("project", ptitle("Find the primers and method details"), "No method or project values yet.",
                       "Most of the project information comes from your methods: the primers, kits, PCR and sequencing.",
-                      go_action("Go to d. Methods and project information", "project"), do = "run_primers")
+                      go_action("Go to d. Methods and project information", "project"), do = pdo)
                 else if (length(f$missing))
-                  out("project", "Complete the mandatory project information",
+                  out("project", ptitle("Complete the mandatory project information"),
                       paste0(plural(length(f$missing), "mandatory term"), " still missing: ", name_list(f$missing), "."),
                       "FAIRe needs every mandatory term, and repositories refuse a dataset without them.",
-                      go_action("Give them in d. Methods and project information", "missing"))
-                else out("project", "Give a project ID", "The project has no project_id yet.",
+                      go_action("Give them in d. Methods and project information", "missing"), do = pdo)
+                else out("project", ptitle("Give a project ID"), "The project has no project_id yet.",
                          "It names the workbook and is part of every record's identifier.",
-                         go_action("Give it in d. Methods and project information", "missing")),
+                         go_action("Give it in d. Methods and project information", "missing"), do = pdo),
       build = if (s("build") == "stale")
                 out("build", "Rebuild the workbook", "The review or project values changed after the workbook was built.",
                     "The workbook in use does not have your latest changes yet.",

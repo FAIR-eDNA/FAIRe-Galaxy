@@ -2,6 +2,16 @@
 
 Newest first. The app's [README](README.md) describes the current version.
 
+## 0.21.1 (18 December 2026)
+
+The button to press next is ringed in the next-step colour (violet) until it is pressed: a few pulses
+when it is ringed, then a steady ring. It was ringed only for a moment after the next-step card or the
+floating button was used. In *d. Methods and project information* the ring follows the parts in turn:
+Find primers, *Add the ticked pairs*, Find method details, *Add the ticked values*, then *Add these
+values* once a missing mandatory value is typed. A button in a closed section rings the section's
+heading. The next-step card names each of these as it comes (Add the primer pairs you used, say).
+`tests/test_journey.R` checks the order.
+
 ## 0.21.0 (14 December 2026)
 
 Goes with the sense check 0.3.0 and the new FAIRe remove taxa 0.3.0 (at the sense check's version,

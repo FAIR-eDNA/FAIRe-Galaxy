@@ -421,7 +421,10 @@ h6.group-head { margin: 0.6rem 0 0.1rem; font-weight: 600; color: var(--faire-na
 /* the step's own button, when the next step brings it into view */
 .next-ring { outline: 4px solid var(--faire-next) !important; outline-offset: 3px; animation: next-pulse 1.2s ease-in-out 3; }
 @keyframes next-pulse { 50% { outline-offset: 7px; } }
-@media (prefers-reduced-motion: reduce) { .next-ring { animation: none; } }
+/* the button to press next, ringed until it is pressed: a few pulses, then steady (app.js) */
+.next-cue { outline: 3px solid var(--faire-next) !important; outline-offset: 3px; animation: next-pulse 1.2s ease-in-out 4; }
+.accordion-button.next-cue { outline-offset: -4px; animation: none; }
+@media (prefers-reduced-motion: reduce) { .next-ring, .next-cue { animation: none; } }
 @media (max-width: 575.98px) { .next-float { left: 0.6rem; right: 0.6rem; bottom: 0.6rem; } .nf-text { display: none; }
   .nf-go { width: 100%; } }
 @media print { .next-float { display: none; } }
