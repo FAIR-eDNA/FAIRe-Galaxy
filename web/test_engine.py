@@ -252,6 +252,22 @@ step('Map a sheet with a repeated sample name', E.map_table('repeated_names.csv'
      lambda r: None if any(c['check'] == 'repeated sample names' and c['rows'] == 'M056 (rows 2 and 3)' for c in r['checks'])
      else f"no repeated name found: {[c['check'] for c in r['checks']]}")
 
+# The day-night sample sheet names its controls (Filtration control 1 + 2 ...) but no column marks them: the
+# mapping says so, and a Sample type column clears it
+DAYNIGHT = ROOT / 'demo' / 'daynight' / 'Day_night_Tasmania_sample_data.xlsx'
+shutil.copy(DAYNIGHT, E.IN / 'daynight_samples.xlsx')
+step('Map a sheet with controls named but not marked', E.map_table('daynight_samples.xlsx', 'metabarcoding', 'Water', 1),
+     lambda r: None if any(c['check'] == 'controls not marked' and c['rows'].startswith('Filtration control 1 + 2')
+                           for c in r['checks']) else f"no unmarked controls found: {[c['check'] for c in r['checks']]}")
+import pandas as _pd  # noqa: E402
+_dn = _pd.read_excel(DAYNIGHT)
+_dn.insert(1, 'Sample type', ['filtration control' if 'control' in str(v).lower() else 'sample' for v in _dn['Sample ID']])
+_dn.to_excel(E.IN / 'daynight_marked.xlsx', index=False)
+step('Map the same sheet with a Sample type column', E.map_table('daynight_marked.xlsx', 'metabarcoding', 'Water', 1),
+     lambda r: None if not any(c['check'] == 'controls not marked' for c in r['checks'])
+     and any(x['Input term'] == 'Sample type' and x['Proposed FAIRe term'] == 'samp_category' for x in r['review'])
+     else 'the controls are still not marked')
+
 # A targeted study: the khapra beetle qPCR results (766 reactions, four assays named in the assay_name column)
 E.reset()
 KHAPRA = Path(__file__).resolve().parent.parent / 'shiny' / 'demo' / 'khapra'
