@@ -1,0 +1,57 @@
+# A test that the four platforms build the same workbook: this part runs the SEA-MES demonstration
+# through the Galaxy tools on a real Galaxy (planemo run), with the same decisions and mandatory project
+# values as the Shiny app, the web page and the AI assistant (dev/cross_platform). Runs on a push to the
+# cross-platform-galaxy branch only, and keeps the outputs as an artifact.
+name: Cross-platform test (Galaxy)
+on:
+  push:
+    branches: [cross-platform-galaxy]
+env:
+  RUN: planemo run --galaxy_branch release_26.1 --conda_dependency_resolution --conda_auto_install --conda_auto_init
+jobs:
+  galaxy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+    - run: pip install planemo openpyxl
+    - name: Propose mapping
+      run: |
+        $RUN --output_directory out/map --output_json out/map.json tools/faire_mapper/faire_mapper_map.xml dev/cross_platform/map_job.yml
+        ls -l out/map
+    - name: Review, as a person would in Excel
+      run: |
+        sheet=$(ls out/map/*review_sheet* | head -1)
+        python dev/cross_platform/fill_review.py "$sheet" dev/cross_platform/decisions.tsv out/reviewed.xlsx
+    - name: Apply mapping
+      run: |
+        cat > out/apply_job.yml <<YML
+        table: {class: File, path: $PWD/shiny/demo/seames/SEA-MES_10L_samples.csv, filetype: csv}
+        crosswalk: {class: File, path: $PWD/out/reviewed.xlsx, filetype: xlsx}
+        study: {assay_type: metabarcoding, sample_types: [Water], project_id: SEA-MES_eDNA, assay_name: Fish16S}
+        otu_tables:
+          - otu: {class: File, path: $PWD/shiny/demo/seames/5_SEA_MES_Fish16S_Tax_Feb_27_2025.csv, filetype: csv}
+            otu_assay: Fish16S
+            otu_run: AGRF_2024-12
+            otu_stage: final
+        project:
+          project_values:
+            - {class: File, path: $PWD/dev/cross_platform/project_values.tsv, filetype: tabular}
+        YML
+        cat out/apply_job.yml
+        $RUN --output_directory out/apply --output_json out/apply.json tools/faire_mapper/faire_mapper_apply.xml out/apply_job.yml
+        ls -l out/apply
+    - name: FAIRe-fier
+      run: |
+        wb=$(ls out/apply/*workbook* | head -1)
+        printf 'input_file: {class: File, path: %s, filetype: xlsx}\n' "$PWD/$wb" > out/ff_job.yml
+        $RUN --output_directory out/fairefier --output_json out/fairefier.json tools/fairefier/fairefier.xml out/ff_job.yml
+        ls -l out/fairefier
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: galaxy-outputs
+        path: out

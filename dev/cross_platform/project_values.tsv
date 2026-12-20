@@ -1,0 +1,6 @@
+term	value	assay
+recordedBy	Bruce Deagle	
+project_contact	Bruce Deagle (Bruce.Deagle@csiro.au)	
+targetTaxonomicAssay	Fish (teleosts and elasmobranchs)	Fish16S
+pcr_primer_forward	GACCCTATGGAGCTTTAGAC	Fish16S
+pcr_primer_reverse	CGCTGTTATCCCTADRGTAACT	Fish16S

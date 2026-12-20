@@ -1,0 +1,6 @@
+table:
+  class: File
+  path: ../../shiny/demo/seames/SEA-MES_10L_samples.csv
+  filetype: csv
+assay_type: metabarcoding
+sample_types: [Water]

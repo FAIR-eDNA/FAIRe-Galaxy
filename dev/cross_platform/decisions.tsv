@@ -1,0 +1,13 @@
+input	decision
+replicate	Reject
+bioproject_accession	Reject
+*depth	Accept
+samp_vol_we_dna_ext	Accept
+Location	Leave out
+Control_Neg	Accept
+sample_title	Reject
+*organism	Reject
+Voyage	Reject
+CTD	Reject
+OP	Reject
+Tube	Reject
