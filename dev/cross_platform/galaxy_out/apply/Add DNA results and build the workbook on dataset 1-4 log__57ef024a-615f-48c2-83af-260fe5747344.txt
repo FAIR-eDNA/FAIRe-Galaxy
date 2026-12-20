@@ -1,0 +1,93 @@
+FAIRe mapper 0.20.0 (Add DNA results and build the workbook)
+
+Check the workbook before you submit it anywhere. FAIRe mapper matched and converted these values, and some may need correcting: this log lists every change, the values left out and the mandatory terms still empty. The workbook's What the mapper changed sheet lists each value of sampleMetadata it converted, beside the value as written. Run FAIRe-fier on the workbook too: it checks the format and the required fields, not whether the values are right.
+
+## Inputs
+
+- table: SEA-MES_10L_samples.csv, 13 rows and 23 columns
+- review sheet: 14 accepted, 8 rejected, 0 changed, 1 left out
+- crosswalk: the review sheet reviewed.xlsx, with the reviewer's decisions
+- assay type metabarcoding; sample types Water; project ID SEA-MES_eDNA; assays Fish16S
+- comments with each term's definition added to 321 term names, as FAIRe-ator adds them
+- drop-down lists added to 53 columns and rows, from the Drop-down values sheet, as FAIRe-ator adds them
+- the What the mapper changed sheet lists the 35 values of sampleMetadata converted from your table, for you to check
+
+## Review
+
+- column mapping: 14 accepted, 0 changed, 8 rejected and 1 left out by the reviewer
+
+## Columns written
+
+- '*sample_name' to samp_name (sampleMetadata)
+- '*collection_date' to eventDate (sampleMetadata)
+- '*depth' to minimumDepthInMeters (sampleMetadata)
+- '*depth' to maximumDepthInMeters (sampleMetadata)
+- '*env_broad_scale' to env_broad_scale (sampleMetadata)
+- '*env_local_scale' to env_local_scale (sampleMetadata)
+- '*env_medium' to env_medium (sampleMetadata)
+- '*geo_loc_name' to geo_loc_name (sampleMetadata)
+- '*lat_lon' to decimalLatitude (the latitude) (sampleMetadata): the latitude part of each cell, south as negative, e.g. '37.67486667 S 150.1370633 E' as '-37.67486667'
+- '*lat_lon' to decimalLongitude (the longitude) (sampleMetadata): the longitude part of each cell, west as negative, e.g. '37.67486667 S 150.1370633 E' as '150.1370633'
+- 'salinity' to salinity (sampleMetadata)
+- 'samp_vol_we_dna_ext' to samp_vol_we_dna_ext (sampleMetadata)
+- 'size_frac_low' to size_frac_low (sampleMetadata)
+- 'temp' to temp (sampleMetadata)
+- 'Control_Neg' to samp_category (sampleMetadata): yes written as negative control (2 rows), no as sample, e.g. 'Y' as 'negative control'
+- 'Negative control type' to neg_cont_type (sampleMetadata)
+- kept as user-defined fields in sampleMetadata: sample_title, replicate, bioproject_accession, '*organism' as organism, Voyage, CTD, OP, Tube
+
+## Project values
+
+- recordedBy = Bruce Deagle (projectMetadata)
+- project_contact = Bruce Deagle (Bruce.Deagle@csiro.au) (projectMetadata)
+- targetTaxonomicAssay = Fish (teleosts and elasmobranchs) (projectMetadata)
+- pcr_primer_forward = GACCCTATGGAGCTTTAGAC (projectMetadata)
+- pcr_primer_reverse = CGCTGTTATCCCTADRGTAACT (projectMetadata)
+- project_contact = Bruce.Deagle@csiro.au, the email in 'Bruce Deagle (Bruce.Deagle@csiro.au)'
+- neg_cont_0_1 = 1 (projectMetadata): 2 samples are negative controls
+- assay_name = Fish16S (every sample)
+- pcr_0_1 = 1, as metabarcoding amplifies DNA by PCR
+- checkls_ver is written as the number 1, as the checklist defines it; the README sheet names the exact checklist (FAIRe_checklist_v1.0.2.xlsx)
+
+## Values from find primers
+
+- none
+
+## Values from find method details
+
+- none
+
+## Commonly confused terms
+
+- targetTaxonomicAssay = Fish (teleosts and elasmobranchs) (from the values for the whole project): Often confused with targetTaxonomicScope (the taxa the study set out to detect, which can be narrower than what the primers amplify; teleost fish for a fish survey that uses vertebrate primers). Does this describe what the primers amplify, or the taxa the study set out to detect? A fish survey with vertebrate primers has vertebrates as targetTaxonomicAssay and teleost fish as targetTaxonomicScope
+
+## Library tables
+
+- none
+
+## OTU and taxonomy tables
+
+- 5_SEA_MES_Fish16S_Tax_Feb_27_2025.csv: 6 columns of counts are not samples of the sample table and are left out: CN021, CN022, CN065, CN066, CN165 ...
+- 5_SEA_MES_Fish16S_Tax_Feb_27_2025.csv: samples as columns; 48 sequences or taxa, 13 samples
+- 5_SEA_MES_Fish16S_Tax_Feb_27_2025.csv: taxonomy from the OTU table (phylum, class, order, family, genus, New_Name)
+- 5_SEA_MES_Fish16S_Tax_Feb_27_2025.csv: columns not used (no FAIRe taxonomy term): Common_Name, Sp_Level
+- 5_SEA_MES_Fish16S_Tax_Feb_27_2025.csv: taxonRank read from the names given, for 48 rows; 16 names such as 'Trachurus Sp' or 'Diaphus Sp1' are named to their first word (a genus, family or order), and kept as written in verbatimIdentification
+- 5_SEA_MES_Fish16S_Tax_Feb_27_2025.csv: WARNING 1 name has a genus that differs from the genus column; the name's genus is written. Check for spelling mistakes: Emmelicthys nitidus (genus column Emmelichthys)
+- 5_SEA_MES_Fish16S_Tax_Feb_27_2025.csv: written as otuFinal and taxaFinal (assay Fish16S)
+- 5_SEA_MES_Fish16S_Tax_Feb_27_2025.csv: WARNING dna_sequence (mandatory in FAIRe) is empty for 48 of 48 rows
+- experimentRunMetadata: 13 rows made from the OTU tables (samp_name, assay_name, seq_run_id)
+- lib_id is the library name, assay_name and seq_run_id (e.g. M056_Fish16S_AGRF_2024-12), as FAIRe takes a library to be one amplicon of a sample; samp_name stands in for the library name in 13 rows (give a library table for the lab's names)
+- output_read_count, output_otu_num, otu_num_tax_assigned for 13 libraries, from 5_SEA_MES_Fish16S_Tax_Feb_27_2025.csv (Fish16S): the reads in each sample's column, the sequences with reads, and those of them named to any rank (scientificName)
+
+## Left out
+
+- 1 column left out of the workbook, as the reviewer decided: 'Location'
+
+## Warnings
+
+- env_broad_scale: 'Marine biome [ENVO:01000020]' (13 rows): the label says Marine biome, but ENVO:01000020 is estuarine biome; marine biome is ENVO:00000447.
+- env_local_scale: 3 terms in one cell for 13 samples (Neritic Pelagic Zone Biome [ENVO:01000032]; Oceanic Pelagic Zone Biome [ENVO:01000033]; Marine Neritic Benthic Zone Biome [ENVO:01000025]), one of them given twice. FAIRe allows several, separated by |, but check that each applies; the cells have a drop-down of these terms, to pick one where one is meant. FAIRe asks for ENVO layer terms here (marine pelagic zone, for example); biome terms belong in env_broad_scale.
+
+## Mandatory terms with no value
+
+- none

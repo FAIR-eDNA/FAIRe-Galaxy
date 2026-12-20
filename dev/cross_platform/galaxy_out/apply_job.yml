@@ -1,0 +1,11 @@
+table: {class: File, path: /home/runner/work/FAIRe-Galaxy/FAIRe-Galaxy/shiny/demo/seames/SEA-MES_10L_samples.csv, filetype: csv}
+crosswalk: {class: File, path: /home/runner/work/FAIRe-Galaxy/FAIRe-Galaxy/out/reviewed.xlsx, filetype: xlsx}
+"study|assay_type": metabarcoding
+"study|sample_types": Water
+"study|project_id": SEA-MES_eDNA
+"study|assay_name": Fish16S
+"otu_tables_0|otu": {class: File, path: /home/runner/work/FAIRe-Galaxy/FAIRe-Galaxy/shiny/demo/seames/5_SEA_MES_Fish16S_Tax_Feb_27_2025.csv, filetype: csv}
+"otu_tables_0|otu_assay": Fish16S
+"otu_tables_0|otu_run": AGRF_2024-12
+"otu_tables_0|otu_stage": final
+"project|project_values": {class: File, path: /home/runner/work/FAIRe-Galaxy/FAIRe-Galaxy/dev/cross_platform/project_values.tsv, filetype: tabular}

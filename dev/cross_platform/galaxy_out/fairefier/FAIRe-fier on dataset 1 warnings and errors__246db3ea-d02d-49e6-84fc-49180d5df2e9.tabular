@@ -1,0 +1,9 @@
+worksheet	level	record	term	input	type	message	suggested
+sampleMetadata	note	ALL	bioproject_accession			You have included an extra column with your own heading that doesn't map to FAIRe or MIxS. Please check you want to include it, as some repositories will not accept extra terms.	
+sampleMetadata	note	ALL	Voyage			You have included an extra column with your own heading that doesn't map to FAIRe or MIxS. Please check you want to include it, as some repositories will not accept extra terms.	
+sampleMetadata	note	ALL	OP			You have included an extra column with your own heading that doesn't map to FAIRe or MIxS. Please check you want to include it, as some repositories will not accept extra terms.	
+sampleMetadata	note	ALL	Tube			You have included an extra column with your own heading that doesn't map to FAIRe or MIxS. Please check you want to include it, as some repositories will not accept extra terms.	
+sampleMetadata	note	ALL	CTD			You have included an extra column with your own heading that doesn't map to FAIRe or MIxS. Please check you want to include it, as some repositories will not accept extra terms.	
+sampleMetadata	note	ALL	organism			You have included an extra column with your own heading that doesn't map to FAIRe or MIxS. Please check you want to include it, as some repositories will not accept extra terms.	
+sampleMetadata	note	ALL	sample_title			You have included an extra column with your own heading that doesn't map to FAIRe or MIxS. Please check you want to include it, as some repositories will not accept extra terms.	
+sampleMetadata	note	ALL	replicate			You have included an extra column with your own heading that doesn't map to FAIRe or MIxS. Please check you want to include it, as some repositories will not accept extra terms.	
