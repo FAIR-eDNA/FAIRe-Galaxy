@@ -1,0 +1,604 @@
+[
+ {
+  "column": "sample_title",
+  "values": [
+   "SM1_Filt_Control_07/07",
+   "SM1_CTD32_Bottom_a",
+   "SM1_CTD32_DCM",
+   "SM1_CTD32_Surface",
+   "SM1_CTD35_Bottom_a"
+  ],
+  "profile": "unique per row",
+  "proposed": null,
+  "candidates": [
+   {
+    "term": "samp_name",
+    "description": "Sample Name is a name that you choose for the sample. It can have any format, but we suggest that you make it concise, unique and consistent within your lab, and as informative as possible. Every Sample Name from a single Submitter must be unique.",
+    "type": "free text",
+    "allowed_values": [],
+    "example": "S01_1",
+    "sheet": "sampleMetadata;ampData;stdData;experimentRunMetadata"
+   },
+   {
+    "term": "materialSampleID",
+    "description": "An identifier for the physical sample (as opposed to the extracted DNA sample defined by samp_name). In the absence of a persistent global unique identifier, construct one from a combination of identifiers in the record.",
+    "type": "free text",
+    "allowed_values": [],
+    "example": "GOMECC4_27N_Sta1_Deep",
+    "sheet": "sampleMetadata"
+   },
+   {
+    "term": "geo_loc_name",
+    "description": "The geographical origin of the sample as defined by the country or sea name followed by regions and localities. Country or sea names should be chosen from the INSDC Geographic Location Name List INSDC country list (http://insdc.org/country.html). Fixed format following <country or sea names>:<region>,<locality>. E.g., \"USA: Maryland, Bethesda\" , \"Atlantic Ocean:Charlie Gibbs Fracture Zone\"",
+    "type": "fixed format",
+    "allowed_values": [],
+    "example": "USA: Maryland, Bethesda",
+    "sheet": "sampleMetadata"
+   },
+   {
+    "term": "env_medium",
+    "description": "Environmental material or materials (pipe separated) immediately surrounded your sample prior to sampling. Select from ENVO's environmental material class (entity/ continuant/ independent continuant/ material entity/ environmental material): http://purl.obolibrary.org/obo/ENVO_00010483. Examples include; soil [ENVO:00001998], marine sediment [ENVO:03000033], air [ENVO:00002005], sea water [ENVO:00002149], fresh water [ENVO:00002011], tap water [ENVO:00003096], fecal material [ENVO:00002003], digestive tract environment [ENVO:2100002], intestine environment [ENVO:2100002], planktonic material [ENVO:01000063]",
+    "type": "fixed format",
+    "allowed_values": [
+     "http://purl.obolibrary.org/obo/ENVO_00010483"
+    ],
+    "example": "soil [ENVO:00001998]",
+    "sheet": "sampleMetadata"
+   },
+   {
+    "term": "project_name",
+    "description": "Name of the project within which the sequencing was organized",
+    "type": "free text",
+    "allowed_values": [],
+    "example": "Forest soil metagenome",
+    "sheet": "projectMetadata"
+   }
+  ],
+  "instruction": "Choose the FAIRe term that this column holds, from the candidates only, or null if none fits. Use the values as well as the header. Several columns may share geo_loc_name when each holds one part of it (country, region or locality). Reply as JSON: {\"column\": ..., \"term\": <candidate or null>, \"reason\": ...}"
+ },
+ {
+  "column": "replicate",
+  "values": [
+   "SM1_Filt_Control_07/07",
+   "SM1_CTD32_Bottom_a",
+   "SM1_CTD32_DCM",
+   "SM1_CTD32_Surface",
+   "SM1_CTD35_Bottom_a"
+  ],
+  "profile": "unique per row",
+  "proposed": "biological_rep",
+  "candidates": [
+   {
+    "term": "biological_rep",
+    "description": "The number of biological replicates collected at each sampling point and/or for each experimental treatment in the study.",
+    "type": "integer",
+    "allowed_values": [],
+    "example": "5",
+    "sheet": "projectMetadata"
+   },
+   {
+    "term": "biological_rep_relation",
+    "description": "This term lists the samp_name of biological replicates associated with the current sample. For example, if three biological replicates (\"S01_1\", \"S01_2\", and \"S01_3\") were collected from the same sampling site, the value for biological_rep_relation in each of these replicates would be \"S01_1 | S01_2 | S01_3\".",
+    "type": "fixed format",
+    "allowed_values": [],
+    "example": "S01_1 | S01_2 | S01_3",
+    "sheet": "sampleMetadata"
+   },
+   {
+    "term": "samp_name",
+    "description": "Sample Name is a name that you choose for the sample. It can have any format, but we suggest that you make it concise, unique and consistent within your lab, and as informative as possible. Every Sample Name from a single Submitter must be unique.",
+    "type": "free text",
+    "allowed_values": [],
+    "example": "S01_1",
+    "sheet": "sampleMetadata;ampData;stdData;experimentRunMetadata"
+   },
+   {
+    "term": "lib_id",
+    "description": "An identifier of a library (an amplicon of a sample with unique MIDs)",
+    "type": "free text",
+    "allowed_values": [],
+    "example": "S01_MiSeq_run20230922",
+    "sheet": "experimentRunMetadata"
+   },
+   {
+    "term": "materialSampleID",
+    "description": "An identifier for the physical sample (as opposed to the extracted DNA sample defined by samp_name). In the absence of a persistent global unique identifier, construct one from a combination of identifiers in the record.",
+    "type": "free text",
+    "allowed_values": [],
+    "example": "GOMECC4_27N_Sta1_Deep",
+    "sheet": "sampleMetadata"
+   }
+  ],
+  "instruction": "Choose the FAIRe term that this column holds, from the candidates only, or null if none fits. Use the values as well as the header. Reply as JSON: {\"column\": ..., \"term\": <candidate or null>, \"reason\": ...}"
+ },
+ {
+  "column": "bioproject_accession",
+  "values": [
+   "PRJNA1263580"
+  ],
+  "profile": "constant",
+  "proposed": "associatedSequences",
+  "candidates": [
+   {
+    "term": "associatedSequences",
+    "description": "A list (concatenated and separated) of identifiers (publication, global unique identifier, URI) of genetic sequence information associated with the samp_name",
+    "type": "free text",
+    "allowed_values": [],
+    "example": "https://www.ncbi.nlm.nih.gov/sra/SRR26148187 | https://www.ncbi.nlm.nih.gov/biosample/SAMN37516094 | https://www.ncbi.nlm.nih.gov/bioproject/PRJNA887898",
+    "sheet": "experimentRunMetadata"
+   },
+   {
+    "term": "accessRights",
+    "description": "Information about who can access the resource or an indication of its security status.",
+    "type": "free text",
+    "allowed_values": [],
+    "example": "not-for-profit use only",
+    "sheet": "projectMetadata"
+   },
+   {
+    "term": "env_broad_scale",
+    "description": "Major environmental system your sample came from. The systems identified should have a coarse spatial grain, to provide the general environmental context of where the sampling was done. Select from ENVO\u2019s biome class: http://purl.obolibrary.org/obo/ENVO_00000428. Examples include; estuarine biome [ENVO:01000020], tropical moist broadleaf forest biome [ENVO:01000228],",
+    "type": "fixed format",
+    "allowed_values": [
+     "http://purl.obolibrary.org/obo/ENVO_00000428"
+    ],
+    "example": "estuarine biome [ENVO:01000020]",
+    "sheet": "sampleMetadata"
+   },
+   {
+    "term": "env_local_scale",
+    "description": "The entity or entities which are in your sample or specimen\u2019s local vicinity and which you believe have significant causal influences on your sample. Select from ENVO's layer class: http://purl.obolibrary.org/obo/ENVO_01000281. Examples include;  marine pelagic zone [ENVO:00000208], estuarine coastal surface layer [ENVO:01001302], shrub layer [ENVO:01000336]",
+    "type": "fixed format",
+    "allowed_values": [
+     "http://purl.obolibrary.org/obo/ENVO_01000281"
+    ],
+    "example": "estuarine coastal surface layer [ENVO:01001302]",
+    "sheet": "sampleMetadata"
+   },
+   {
+    "term": "env_medium",
+    "description": "Environmental material or materials (pipe separated) immediately surrounded your sample prior to sampling. Select from ENVO's environmental material class (entity/ continuant/ independent continuant/ material entity/ environmental material): http://purl.obolibrary.org/obo/ENVO_00010483. Examples include; soil [ENVO:00001998], marine sediment [ENVO:03000033], air [ENVO:00002005], sea water [ENVO:00002149], fresh water [ENVO:00002011], tap water [ENVO:00003096], fecal material [ENVO:00002003], digestive tract environment [ENVO:2100002], intestine environment [ENVO:2100002], planktonic material [ENVO:01000063]",
+    "type": "fixed format",
+    "allowed_values": [
+     "http://purl.obolibrary.org/obo/ENVO_00010483"
+    ],
+    "example": "soil [ENVO:00001998]",
+    "sheet": "sampleMetadata"
+   }
+  ],
+  "instruction": "Choose the FAIRe term that this column holds, from the candidates only, or null if none fits. Use the values as well as the header. Reply as JSON: {\"column\": ..., \"term\": <candidate or null>, \"reason\": ...}"
+ },
+ {
+  "column": "*organism",
+  "values": [
+   "marine metagenome"
+  ],
+  "profile": "constant",
+  "proposed": null,
+  "candidates": [
+   {
+    "term": "org_nitro_unit",
+    "description": "The unit of org_nitro",
+    "type": "controlled vocabulary",
+    "allowed_values": [
+     "\u00b5M",
+     "mol/m3",
+     "mmol/m3",
+     "\u00b5mol/m3",
+     "mol/L",
+     "mmol/L",
+     "\u00b5mol/L",
+     "mg/L",
+     "\u00b5g/L",
+     "\u00b5mol/kg",
+     "mmol/kg",
+     "parts per million"
+    ],
+    "example": "\u00b5mol/L",
+    "sheet": "sampleMetadata"
+   },
+   {
+    "term": "org_carb_unit",
+    "description": "The unit of org_carb",
+    "type": "controlled vocabulary",
+    "allowed_values": [
+     "\u00b5M",
+     "mol/m3",
+     "mmol/m3",
+     "\u00b5mol/m3",
+     "mol/L",
+     "mmol/L",
+     "\u00b5mol/L",
+     "mg/L",
+     "\u00b5g/L",
+     "\u00b5mol/kg",
+     "mmol/kg",
+     "parts per million"
+    ],
+    "example": "\u00b5g/L",
+    "sheet": "sampleMetadata"
+   },
+   {
+    "term": "org_matter_unit",
+    "description": "The unit of org_matter",
+    "type": "controlled vocabulary",
+    "allowed_values": [
+     "\u00b5M",
+     "mol/m3",
+     "mmol/m3",
+     "\u00b5mol/m3",
+     "mol/L",
+     "mmol/L",
+     "\u00b5mol/L",
+     "mg/L",
+     "\u00b5g/L",
+     "\u00b5mol/kg",
+     "mmol/kg",
+     "parts per million"
+    ],
+    "example": "other:mg/m3",
+    "sheet": "sampleMetadata"
+   },
+   {
+    "term": "tot_org_c_meth",
+    "description": "Reference or method used in determining total organic carbon",
+    "type": "free text",
+    "allowed_values": [],
+    "example": "https://www.epa.gov/sites/default/files/2015-12/documents/9060a.pdf",
+    "sheet": "sampleMetadata"
+   },
+   {
+    "term": "tot_org_carb_unit",
+    "description": "The unit of tot_org_carb",
+    "type": "controlled vocabulary",
+    "allowed_values": [
+     "\u00b5M",
+     "mol/m3",
+     "mmol/m3",
+     "\u00b5mol/m3",
+     "mol/L",
+     "mmol/L",
+     "\u00b5mol/L",
+     "mg/L",
+     "\u00b5g/L",
+     "\u00b5mol/kg",
+     "mmol/kg",
+     "parts per million"
+    ],
+    "example": "other:gram Carbon per kg sample material",
+    "sheet": "sampleMetadata"
+   },
+   {
+    "term": "diss_org_nitro_unit",
+    "description": "The unit of diss_org_nitro",
+    "type": "controlled vocabulary",
+    "allowed_values": [
+     "\u00b5M",
+     "mol/m3",
+     "mmol/m3",
+     "\u00b5mol/m3",
+     "mol/L",
+     "mmol/L",
+     "\u00b5mol/L",
+     "mg/L",
+     "\u00b5g/L",
+     "\u00b5mol/kg",
+     "mmol/kg",
+     "parts per million"
+    ],
+    "example": "\u00b5mol/L",
+    "sheet": "sampleMetadata"
+   },
+   {
+    "term": "diss_org_carb_unit",
+    "description": "The unit of diss_org_carb",
+    "type": "controlled vocabulary",
+    "allowed_values": [
+     "\u00b5M",
+     "mol/m3",
+     "mmol/m3",
+     "\u00b5mol/m3",
+     "mol/L",
+     "mmol/L",
+     "\u00b5mol/L",
+     "mg/L",
+     "\u00b5g/L",
+     "\u00b5mol/kg",
+     "mmol/kg",
+     "parts per million"
+    ],
+    "example": "\u00b5mol/L",
+    "sheet": "sampleMetadata"
+   },
+   {
+    "term": "part_org_nitro_unit",
+    "description": "The unit of part_org_nitro",
+    "type": "controlled vocabulary",
+    "allowed_values": [
+     "\u00b5M",
+     "mol/m3",
+     "mmol/m3",
+     "\u00b5mol/m3",
+     "mol/L",
+     "mmol/L",
+     "\u00b5mol/L",
+     "mg/L",
+     "\u00b5g/L",
+     "\u00b5mol/kg",
+     "mmol/kg",
+     "parts per million"
+    ],
+    "example": "\u00b5mol/L",
+    "sheet": "sampleMetadata"
+   },
+   {
+    "term": "part_org_carb_unit",
+    "description": "The unit of part_org_carb",
+    "type": "controlled vocabulary",
+    "allowed_values": [
+     "\u00b5M",
+     "mol/m3",
+     "mmol/m3",
+     "\u00b5mol/m3",
+     "mol/L",
+     "mmol/L",
+     "\u00b5mol/L",
+     "mg/L",
+     "\u00b5g/L",
+     "\u00b5mol/kg",
+     "mmol/kg",
+     "parts per million"
+    ],
+    "example": "\u00b5mol/L",
+    "sheet": "sampleMetadata"
+   },
+   {
+    "term": "env_broad_scale",
+    "description": "Major environmental system your sample came from. The systems identified should have a coarse spatial grain, to provide the general environmental context of where the sampling was done. Select from ENVO\u2019s biome class: http://purl.obolibrary.org/obo/ENVO_00000428. Examples include; estuarine biome [ENVO:01000020], tropical moist broadleaf forest biome [ENVO:01000228],",
+    "type": "fixed format",
+    "allowed_values": [
+     "http://purl.obolibrary.org/obo/ENVO_00000428"
+    ],
+    "example": "estuarine biome [ENVO:01000020]",
+    "sheet": "sampleMetadata"
+   }
+  ],
+  "instruction": "Choose the FAIRe term that this column holds, from the candidates only, or null if none fits. Use the values as well as the header. Reply as JSON: {\"column\": ..., \"term\": <candidate or null>, \"reason\": ...}"
+ },
+ {
+  "column": "*depth",
+  "values": [
+   "135",
+   "15",
+   "5",
+   "90",
+   "17"
+  ],
+  "profile": "numeric; range 5 to 135",
+  "proposed": "minimumDepthInMeters",
+  "candidates": [
+   {
+    "term": "minimumDepthInMeters",
+    "description": "The lesser depth of a range of depth (vertical distance below the local surface) at which a sample was collected. For sediment or soil samples depth is measured from sediment or soil surface, respectively. If there is only one single point of depth (no range), the values in minimumDepthInMeters and maximumDepthInMeters are the same. Unit = meter",
+    "type": "numeric",
+    "allowed_values": [],
+    "example": "0.2",
+    "sheet": "sampleMetadata"
+   },
+   {
+    "term": "tot_depth_water_col",
+    "description": "Measurement of total depth of water column. For example, if a sea surface water sample was collected at a sampling site where the water depth was 15m, enter 15 here and 0 under the terms minimumDepthInMeters and maximumDepthInMeters. Unit = meter",
+    "type": "numeric",
+    "allowed_values": [],
+    "example": "15.0",
+    "sheet": "sampleMetadata"
+   },
+   {
+    "term": "maximumDepthInMeters",
+    "description": "The greater depth of a range of depth (vertical distance below the local surface) at which a sample was collected. For sediment or soil samples depth is measured from sediment or soil surface, respectively. If there is only one single point of depth (no range), the values in minimumDepthInMeters and maximumDepthInMeters are the same. Unit = meter",
+    "type": "numeric",
+    "allowed_values": [],
+    "example": "0.2",
+    "sheet": "sampleMetadata"
+   },
+   {
+    "term": "samp_store_temp",
+    "description": "Temperature at which the sample was stored. Enter either the fixed term \"ambient temperature\" or a numeric value. Note: If a sample was processed before DNA extraction (e.g., filtration, homogenisation, subsampling), enter the storage temperature before the process here, and the storage temperature of the processed sample (i.e., filter paper) under a term prepped_samp_store_temp. Unit = degree Celsius",
+    "type": "numeric or controlled vocabulary",
+    "allowed_values": [
+     "numeric value",
+     "ambient temperature"
+    ],
+    "example": "-80.0",
+    "sheet": "sampleMetadata"
+   },
+   {
+    "term": "precip_temp_prep",
+    "description": "Temperature used in precipitation at the sample preparation step prior to DNA extraction, if precipitation was performed. Unit = degree Celsius",
+    "type": "numeric or controlled vocabulary",
+    "allowed_values": [
+     "numeric value",
+     "ambient temperature"
+    ],
+    "example": "10.0",
+    "sheet": "sampleMetadata"
+   }
+  ],
+  "instruction": "Choose the FAIRe term that this column holds, from the candidates only, or null if none fits. Use the values as well as the header. Reply as JSON: {\"column\": ..., \"term\": <candidate or null>, \"reason\": ...}"
+ },
+ {
+  "column": "samp_vol_we_dna_ext",
+  "values": [
+   "10000"
+  ],
+  "profile": "constant; numeric; range 10000 to 10000",
+  "proposed": "samp_vol_we_dna_ext",
+  "candidates": [
+   {
+    "term": "samp_vol_we_dna_ext",
+    "description": "Volume or mass of sample or subsamples that was processed for DNA extraction. For example, if 1L of water was collected and filtered, and half of the filter paper was used for DNA extraction, the entries of samp_size and samp_vol_we_dna_ext should be 1L and 500mL respectively. Specify the unit under the term samp_vol_ext_unit.",
+    "type": "numeric",
+    "allowed_values": [],
+    "example": "1500.0",
+    "sheet": "sampleMetadata"
+   },
+   {
+    "term": "samp_size",
+    "description": "Amount or size of original sample (volume, mass or area) that was collected from the environment. Specify the unit under the term samp_size_unit. Note: the amount or size of (sub)sample processed for DNA extraction should be entered under the term samp_vol_we_dna_ext.",
+    "type": "numeric",
+    "allowed_values": [],
+    "example": "5.0",
+    "sheet": "sampleMetadata"
+   },
+   {
+    "term": "nucl_acid_ext",
+    "description": "A link to a literature reference, electronic resource or a standard operating procedure (SOP), that describes the material separation to recover the nucleic acid fraction from a sample. If a custom extraction method has been developed and applied to the samples within this dataset, it is Highly recommended to make the SOP available and provide the link here.",
+    "type": "free text",
+    "allowed_values": [],
+    "example": "https://www.qiagen.com/us/resources/resourcedetail?id=5a0517a7-711d-4085-8a28-2bb25fab828a&lang=en",
+    "sheet": "sampleMetadata"
+   },
+   {
+    "term": "pcr_dna_vol",
+    "description": "Volume of DNA added in each PCR reaction. Unit = \u00b5L",
+    "type": "numeric",
+    "allowed_values": [],
+    "example": "2.0",
+    "sheet": "projectMetadata"
+   },
+   {
+    "term": "pcr2_dna_vol",
+    "description": "(If bacroding_pcr_appr = \"two-step PCR\") Volume of DNA added in each reaction in the second step PCR. Unit = \u00b5L",
+    "type": "numeric",
+    "allowed_values": [],
+    "example": "2.0",
+    "sheet": "projectMetadata"
+   }
+  ],
+  "instruction": "Choose the FAIRe term that this column holds, from the candidates only, or null if none fits. Use the values as well as the header. Reply as JSON: {\"column\": ..., \"term\": <candidate or null>, \"reason\": ...}"
+ },
+ {
+  "column": "Location",
+  "values": [
+   "N33.2",
+   "N35.2",
+   "S3.1"
+  ],
+  "profile": "",
+  "proposed": "sequencing_location",
+  "candidates": [
+   {
+    "term": "geo_loc_name",
+    "description": "The geographical origin of the sample as defined by the country or sea name followed by regions and localities. Country or sea names should be chosen from the INSDC Geographic Location Name List INSDC country list (http://insdc.org/country.html). Fixed format following <country or sea names>:<region>,<locality>. E.g., \"USA: Maryland, Bethesda\" , \"Atlantic Ocean:Charlie Gibbs Fracture Zone\"",
+    "type": "fixed format",
+    "allowed_values": [],
+    "example": "USA: Maryland, Bethesda",
+    "sheet": "sampleMetadata"
+   },
+   {
+    "term": "samp_store_loc",
+    "description": "Location at which sample was stored, usually name of a specific freezer/room",
+    "type": "free text",
+    "allowed_values": [],
+    "example": "UWA, IOMRC, Lv4 -80Freezer1",
+    "sheet": "sampleMetadata"
+   },
+   {
+    "term": "sequencing_location",
+    "description": "The location the sequencing run was performed. Indicate the name of the lab or core facility where samples were sequenced",
+    "type": "free text",
+    "allowed_values": [],
+    "example": "University of Maryland Genomics Resource Center",
+    "sheet": "projectMetadata"
+   },
+   {
+    "term": "dna_store_loc",
+    "description": "Location at which extracted DNA was stored, usually name of a specific freezer/room",
+    "type": "free text",
+    "allowed_values": [],
+    "example": "UWA, IOMRC, Lv4 -80Freezer2",
+    "sheet": "sampleMetadata"
+   },
+   {
+    "term": "env_broad_scale",
+    "description": "Major environmental system your sample came from. The systems identified should have a coarse spatial grain, to provide the general environmental context of where the sampling was done. Select from ENVO\u2019s biome class: http://purl.obolibrary.org/obo/ENVO_00000428. Examples include; estuarine biome [ENVO:01000020], tropical moist broadleaf forest biome [ENVO:01000228],",
+    "type": "fixed format",
+    "allowed_values": [
+     "http://purl.obolibrary.org/obo/ENVO_00000428"
+    ],
+    "example": "estuarine biome [ENVO:01000020]",
+    "sheet": "sampleMetadata"
+   }
+  ],
+  "instruction": "Choose the FAIRe term that this column holds, from the candidates only, or null if none fits. Use the values as well as the header. Several columns may share geo_loc_name when each holds one part of it (country, region or locality). Reply as JSON: {\"column\": ..., \"term\": <candidate or null>, \"reason\": ...}"
+ },
+ {
+  "column": "Control_Neg",
+  "values": [
+   "Y",
+   "N"
+  ],
+  "profile": "boolean",
+  "proposed": "samp_category",
+  "candidates": [
+   {
+    "term": "neg_cont_0_1",
+    "description": "Were negative controls applied during the project? Yes = 1, No = 0. For further details, record the types of negative controls under the term neg_cont_type in sampleMetadata",
+    "type": "Boolean",
+    "allowed_values": [
+     "0",
+     "1"
+    ],
+    "example": "1",
+    "sheet": "projectMetadata"
+   },
+   {
+    "term": "neg_cont_type",
+    "description": "A negative control type used in an investigation. See Table 2 in Klymus et al. 2024 (DOI: 10.3897/mbmg.8.128689) for the description of each control type, how and why it's created. For example, process negative is a sample added during processing that lacks target DNA, such as blank filter papers.",
+    "type": "controlled vocabulary",
+    "allowed_values": [
+     "site negative",
+     "field negative",
+     "process negative",
+     "extraction negative",
+     "PCR negative"
+    ],
+    "example": "field negative | process negative | extraction negative | PCR negative",
+    "sheet": "sampleMetadata"
+   },
+   {
+    "term": "samp_category",
+    "description": "A type/category of a sample. 'Sample\" includes biological and technical replicates. If negative or positive control was selected, provide further information under the terms fill neg_cont_type and pos_cont_type.",
+    "type": "controlled vocabulary",
+    "allowed_values": [
+     "sample",
+     "negative control",
+     "positive control",
+     "PCR standard"
+    ],
+    "example": "sample",
+    "sheet": "sampleMetadata"
+   },
+   {
+    "term": "pos_cont_0_1",
+    "description": "Were positive controls applied during the project? Yes = 1, No = 0. For further details, record the types of positive controls under the term pos_cont_type in sampleMetadata",
+    "type": "Boolean",
+    "allowed_values": [
+     "0",
+     "1"
+    ],
+    "example": "1",
+    "sheet": "projectMetadata"
+   },
+   {
+    "term": "pos_cont_type",
+    "description": "A positive control type used in an investigation. See Table 2 in Klymus et al. 2024 (DOI: 10.3897/mbmg.8.128689) for the description of each control type, how and why it's created. For example, PCR positive is a introduced target material to monitor for PCR success, including moch community samples. Provide further details (e.g., synthetic DNA) where applicable.",
+    "type": "free text",
+    "allowed_values": [],
+    "example": "PCR positive of synthetic DNA",
+    "sheet": "sampleMetadata"
+   }
+  ],
+  "instruction": "Choose the FAIRe term that this column holds, from the candidates only, or null if none fits. Use the values as well as the header. Reply as JSON: {\"column\": ..., \"term\": <candidate or null>, \"reason\": ...}"
+ }
+]
