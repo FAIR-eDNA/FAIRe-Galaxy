@@ -3,4 +3,4 @@ table:
   path: ../../shiny/demo/seames/SEA-MES_10L_samples.csv
   filetype: csv
 assay_type: metabarcoding
-sample_types: [Water]
+sample_types: Water
