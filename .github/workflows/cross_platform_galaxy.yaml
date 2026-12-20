@@ -20,7 +20,7 @@ jobs:
     - run: pip install planemo openpyxl
     - name: Propose mapping
       run: |
-        $RUN --output_directory out/map --output_json out/map.json tools/faire_mapper/faire_mapper_map.xml dev/cross_platform/map_job.yml
+        $RUN --output_directory out/map --output_json out/map.json $PWD/tools/faire_mapper/faire_mapper_map.xml dev/cross_platform/map_job.yml
         ls -l out/map
     - name: Review, as a person would in Excel
       run: |
@@ -42,13 +42,13 @@ jobs:
             - {class: File, path: $PWD/dev/cross_platform/project_values.tsv, filetype: tabular}
         YML
         cat out/apply_job.yml
-        $RUN --output_directory out/apply --output_json out/apply.json tools/faire_mapper/faire_mapper_apply.xml out/apply_job.yml
+        $RUN --output_directory out/apply --output_json out/apply.json $PWD/tools/faire_mapper/faire_mapper_apply.xml out/apply_job.yml
         ls -l out/apply
     - name: FAIRe-fier
       run: |
         wb=$(ls out/apply/*workbook* | head -1)
         printf 'input_file: {class: File, path: %s, filetype: xlsx}\n' "$PWD/$wb" > out/ff_job.yml
-        $RUN --output_directory out/fairefier --output_json out/fairefier.json tools/fairefier/fairefier.xml out/ff_job.yml
+        $RUN --output_directory out/fairefier --output_json out/fairefier.json $PWD/tools/fairefier/fairefier.xml out/ff_job.yml
         ls -l out/fairefier
     - uses: actions/upload-artifact@v4
       if: always()
