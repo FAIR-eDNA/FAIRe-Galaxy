@@ -8,6 +8,8 @@ on:
     branches: [cross-platform-galaxy]
 env:
   RUN: planemo run --galaxy_branch release_26.1 --conda_dependency_resolution --conda_auto_install --conda_auto_init --no_paste_test_data_paths
+permissions:
+  contents: write
 jobs:
   galaxy:
     runs-on: ubuntu-latest
@@ -20,12 +22,12 @@ jobs:
     - run: pip install planemo openpyxl
     - name: Propose mapping
       run: |
-        mkdir -p out
+        mkdir -p out/map out/apply out/fairefier
         $RUN --output_directory out/map --output_json out/map.json $PWD/tools/faire_mapper/faire_mapper_map.xml dev/cross_platform/map_job.yml
-        ls -l out/map
+        cat out/map.json; ls -lR out/map
     - name: Review, as a person would in Excel
       run: |
-        sheet=$(ls out/map/*review_sheet* | head -1)
+        sheet=$(find out/map -iname '*review*sheet*' | head -1); echo "review sheet: $sheet"
         python dev/cross_platform/fill_review.py "$sheet" dev/cross_platform/decisions.tsv out/reviewed.xlsx
     - name: Apply mapping
       run: |
@@ -44,15 +46,17 @@ jobs:
         YML
         cat out/apply_job.yml
         $RUN --output_directory out/apply --output_json out/apply.json $PWD/tools/faire_mapper/faire_mapper_apply.xml out/apply_job.yml
-        ls -l out/apply
+        cat out/apply.json; ls -lR out/apply
     - name: FAIRe-fier
       run: |
-        wb=$(ls out/apply/*workbook* | head -1)
+        wb=$(find out/apply -iname '*workbook*' | head -1); echo "workbook: $wb"
         printf 'input_file: {class: File, path: %s, filetype: xlsx}\n' "$PWD/$wb" > out/ff_job.yml
         $RUN --output_directory out/fairefier --output_json out/fairefier.json $PWD/tools/fairefier/fairefier.xml out/ff_job.yml
-        ls -l out/fairefier
-    - uses: actions/upload-artifact@v4
+        cat out/fairefier.json; ls -lR out/fairefier
+    # The outputs go back to this branch, so they can be read without downloading an artifact
+    - name: Keep the outputs on the branch
       if: always()
-      with:
-        name: galaxy-outputs
-        path: out
+      run: |
+        mkdir -p dev/cross_platform/galaxy_out && cp -r out/* dev/cross_platform/galaxy_out/ || true
+        git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
+        git add -f dev/cross_platform/galaxy_out && git commit -m "Galaxy outputs of the cross-platform test" && git push || true
