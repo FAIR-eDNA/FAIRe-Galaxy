@@ -7,7 +7,7 @@ on:
   push:
     branches: [cross-platform-galaxy]
 env:
-  RUN: planemo run --galaxy_branch release_26.1 --conda_dependency_resolution --conda_auto_install --conda_auto_init
+  RUN: planemo run --galaxy_branch release_26.1 --conda_dependency_resolution --conda_auto_install --conda_auto_init --no_paste_test_data_paths
 jobs:
   galaxy:
     runs-on: ubuntu-latest
