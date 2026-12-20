@@ -20,6 +20,7 @@ jobs:
     - run: pip install planemo openpyxl
     - name: Propose mapping
       run: |
+        mkdir -p out
         $RUN --output_directory out/map --output_json out/map.json $PWD/tools/faire_mapper/faire_mapper_map.xml dev/cross_platform/map_job.yml
         ls -l out/map
     - name: Review, as a person would in Excel
