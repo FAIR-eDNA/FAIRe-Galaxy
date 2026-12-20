@@ -41,8 +41,7 @@ jobs:
             otu_run: AGRF_2024-12
             otu_stage: final
         project:
-          project_values:
-            - {class: File, path: $PWD/dev/cross_platform/project_values.tsv, filetype: tabular}
+          project_values: {class: File, path: $PWD/dev/cross_platform/project_values.tsv, filetype: tabular}
         YML
         cat out/apply_job.yml
         $RUN --output_directory out/apply --output_json out/apply.json $PWD/tools/faire_mapper/faire_mapper_apply.xml out/apply_job.yml
