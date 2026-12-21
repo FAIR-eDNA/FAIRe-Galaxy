@@ -135,6 +135,11 @@ The Galaxy tools wrap scripts already made available by the eDNA community, and 
 
 In Galaxy, each tool's help says what it needs and links to [the guide to the tools](docs/faire_tools_guide.md).
 
+The tools make Darwin Core archives with an occurrence core, as GBIF recommends for DNA-derived data.
+OBIS now also accepts an event core for eDNA. edna2obis offers one as a trial, and we will add it to
+the other tools once GBIF and OBIS have settled how eDNA data should be published in that layout
+([more in the guide](docs/faire_tools_guide.md#occurrence-core-or-event-core)).
+
 ## How to cite
 
 If you use these tools, please cite three things:
