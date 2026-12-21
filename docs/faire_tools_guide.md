@@ -115,7 +115,13 @@ The tools write the files, and you then upload them to the archive or database y
 
 GBIF can take the same metabarcoding data by either route. MDT turns its own workbook into Darwin Core, while edna2obis writes the Darwin Core in Galaxy, and its output also suits OBIS. Neither takes qPCR or ddPCR results: FAIRe to Darwin Core does, and also metabarcoding data with no read counts.
 
+
 </details>
+
+### Occurrence core or event core
+
+The tools make occurrence-core archives: one record for each detection, with the DNA-derived data extension, and an eventID that links the records from one sample. This is the layout GBIF recommends for DNA-derived data, and OBIS accepts it. Since 2026 OBIS also accepts event-core archives for eDNA, where each sample is recorded once as an event and its detections are linked to it, but GBIF does not yet accept the DNA-derived data extension with an event core, and the conventions for eDNA in this layout are still being settled. edna2obis: build Darwin Core tables offers an event core (*Darwin Core archive layout*), but treat it as a trial for now: the edna2obis developers have open issues on how read totals and dates are placed on the events ([#41](https://github.com/aomlomics/edna2obis/issues/41), [#44](https://github.com/aomlomics/edna2obis/issues/44)). We will add the event core to the other tools once GBIF and OBIS have settled how eDNA data should be published in it.
+
 
 ## Where to find more
 
