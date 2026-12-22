@@ -1,0 +1,12 @@
+name: data_manager_ednaflow_lca_taxonomy
+owner: fair-edna
+description: Loads NCBI taxonomy (rankedlineage.dmp and nodes.dmp) for eDNAFlow LCA
+long_description: |
+  Takes an NCBI new_taxdump archive (uploaded to Galaxy), checks it and registers rankedlineage.dmp and
+  nodes.dmp, with their checksums, in the ednaflow_lca_taxonomy data table used by the
+  eDNAFlow LCA tool (ednaflow_lca).
+homepage_url: https://github.com/csiro/ednaflow-lca
+remote_repository_url: https://github.com/FAIR-eDNA/FAIRe-Galaxy/tree/main/data_managers/data_manager_ednaflow_lca_taxonomy
+type: unrestricted
+categories:
+  - Data Managers

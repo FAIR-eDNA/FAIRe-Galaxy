@@ -1,0 +1,14 @@
+name: ednaflow_lca
+owner: fair-edna
+description: eDNAFlow LCA - lowest-common-ancestor taxonomy from BLAST results
+long_description: |
+  Assigns taxonomy to eDNA metabarcoding features (OTUs, zOTUs or ASVs) from BLAST results by
+  the lowest common ancestor, using NCBI taxonomy. A Galaxy version of the LCA step of eDNAFlow
+  (Mousavi-Derazmahalleh et al. 2021). Taxonomy comes from a snapshot loaded by the
+  data_manager_ednaflow_lca_taxonomy Data Manager, or from a file the user supplies.
+homepage_url: https://github.com/csiro/ednaflow-lca
+remote_repository_url: https://github.com/FAIR-eDNA/FAIRe-Galaxy/tree/main/tools/ednaflow_lca
+type: unrestricted
+categories:
+  - Metagenomics
+  - Ecology
