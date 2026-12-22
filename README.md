@@ -370,7 +370,8 @@ replace functions inside the upstream code while it runs; their READMEs say whic
   MIT). Each tool folder has the MIT `LICENSE`, and every `<tool>` element says `license="MIT"`,
   which Galaxy defines as the licence of the wrapper. Upstream scripts keep their own licences in
   `LICENSE.upstream`; `fairefier_cli.py`, derived from FAIRe-fier's code, keeps its BSD 3-Clause
-  licence. The repository's own `LICENSE` (MIT, added by Miwa Takahashi on 11 November 2026) names
+  licence. eDNAFlow LCA and its Data Manager, copied from csiro/ednaflow-lca, keep that
+  repository's GPL-3.0 `LICENSE` and `NOTICE`. The repository's own `LICENSE` (MIT, added by Miwa Takahashi on 11 November 2026) names
   CSIRO; the `LICENSE` in each tool folder and the workflows' creator still read "FAIRe Galaxy
   project contributors".
 - **Upstream licences** (as given by the authors, 4 and 6 November 2026; the FAIRe-ator, FAIRe

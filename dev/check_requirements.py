@@ -10,6 +10,9 @@ three sets, and each set has one image:
 - edna2obis: edna2obis, whose packages would make the Python image much larger
 - sense_check: FAIRe sense check, whose PDF needs WeasyPrint (and its drawing libraries)
 
+A tool with a single Bioconda package (SINGLE below) needs no shared set: BioContainers builds an
+image for every Bioconda package. eDNAFlow LCA is one.
+
 Each Tool Shed repository is a folder of its own, so each folder carries its own copy of its set,
 in its macros.xml or in the tool. This script checks the copies against the sets below. To change
 a set, change it here and in every folder that uses it, bump each tool's version suffix, and request
@@ -35,6 +38,7 @@ SETS = {
 FOLDERS = {'faire_mapper': 'python', 'fairefier': 'python', 'faire2ncbi': 'python', 'faire2ena': 'python',
            'faire2qiime': 'python', 'faire2dwc': 'python', 'faireator': 'r', 'faire2mdt': 'r',
            'edna2obis': 'edna2obis', 'faire_sense_check': 'sense_check'}
+SINGLE = {'ednaflow_lca': ('ednaflow-lca', '0.1.0')}
 
 
 def folder_requirements(folder):
@@ -60,7 +64,7 @@ def main():
     tools = Path(__file__).resolve().parent.parent / 'tools'
     problems = []
     folders = sorted(p for p in tools.iterdir() if p.is_dir())
-    for name in sorted(set(FOLDERS) - {p.name for p in folders}):
+    for name in sorted((set(FOLDERS) | set(SINGLE)) - {p.name for p in folders}):
         problems.append(f'{name}: listed in dev/check_requirements.py but not in tools/')
     for folder in folders:
         found = folder_requirements(folder)
@@ -69,6 +73,12 @@ def main():
             if folder.name in FOLDERS:
                 problems.append(f'{folder.name}: no package requirements in its XML files (expected the '
                                 f'{FOLDERS[folder.name]} set)')
+            continue
+        if folder.name in SINGLE:
+            if found == [SINGLE[folder.name]]:
+                print(f'ok  {folder.name}: its own package, {SINGLE[folder.name][0]} {SINGLE[folder.name][1]}')
+            else:
+                problems.append(f'{folder.name}: expected only {SINGLE[folder.name]}, found {found}')
             continue
         name = FOLDERS.get(folder.name)
         if name is None:
